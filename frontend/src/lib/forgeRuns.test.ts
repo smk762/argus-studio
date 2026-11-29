@@ -8,6 +8,7 @@ import {
   eventLine,
   newIdempotencyKey,
   newestFirst,
+  responseOrder,
   runDuration,
   startBlockedReason,
 } from "@/lib/forgeRuns";
@@ -134,5 +135,24 @@ describe("Idempotency-Key per confirmation", () => {
     expect(a).not.toBe(b);
     // forge accepts 1-200 printable ASCII characters.
     expect(a).toMatch(/^[\x20-\x7e]{1,200}$/);
+  });
+});
+
+describe("responseOrder", () => {
+  it("drops an answer that lands after a newer one", () => {
+    const order = responseOrder();
+    const slow = order.issue();
+    const fast = order.issue();
+    expect(order.accept(fast)).toBe(true);
+    expect(order.accept(slow)).toBe(false);
+  });
+
+  it("drops a poll that left before a local update, and takes the next one", () => {
+    const order = responseOrder();
+    const poll = order.issue();
+    order.supersede(); // Start answered: its run is listed locally
+    const after = order.issue();
+    expect(order.accept(poll)).toBe(false);
+    expect(order.accept(after)).toBe(true);
   });
 });

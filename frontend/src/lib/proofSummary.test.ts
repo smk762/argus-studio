@@ -1,6 +1,14 @@
 import { describe, expect, it } from "vitest";
 
-import { applyEdits, needsReviewFrames, summaryFromReport, withReportSummary, type HitlEdit, type ReportSummary } from "@/lib/proofApi";
+import {
+  applyEdits,
+  needsReviewFrames,
+  summariesAfterPurge,
+  summaryFromReport,
+  withReportSummary,
+  type HitlEdit,
+  type ReportSummary,
+} from "@/lib/proofApi";
 import { DEMO_REPORT, DEMO_SUMMARY } from "@/lib/proofSample";
 
 // The /proof run list must agree with the open report after "Apply review".
@@ -25,6 +33,16 @@ function reviewedSample() {
   const edits = new Map<string, HitlEdit>([[pending.image_id, { hitl_rating: 5, reject_reasons: [] }]]);
   return applyEdits(DEMO_REPORT, edits, null);
 }
+
+describe("summariesAfterPurge", () => {
+  it("drops only the run removed by name", () => {
+    expect(summariesAfterPurge([OTHER, DEMO_SUMMARY], OTHER.run_id)).toEqual([DEMO_SUMMARY]);
+  });
+
+  it("keeps the list after a bulk purge whose refresh failed, rather than empty it", () => {
+    expect(summariesAfterPurge([OTHER, DEMO_SUMMARY], null)).toEqual([OTHER, DEMO_SUMMARY]);
+  });
+});
 
 describe("summaryFromReport", () => {
   it("matches the bundled demo summary", () => {

@@ -22,6 +22,7 @@ import {
   eventLine,
   LOG_LIMIT,
   newestFirst,
+  responseOrder,
   RUN_STATUS_LABEL,
   runDuration,
   startBlockedReason,
@@ -96,17 +97,23 @@ export function TrainingRuns({
   const selectedId = selected?.run_id ?? null;
   const blocked = startBlockedReason({ exportDir, atRoot, runnable, trainerLabel: TRAINER_LABELS[trainer], active });
 
-  const refresh = useCallback(async (signal?: AbortSignal) => {
-    try {
-      const next = await listRuns(signal);
-      if (signal?.aborted) return;
-      setRuns(next);
-      setListError(null);
-    } catch (caught) {
-      if (signal?.aborted) return;
-      setListError(caught instanceof Error ? caught.message : String(caught));
-    }
-  }, []);
+  // Run-list answers can land out of order; only the newest is applied (responseOrder).
+  const [order] = useState(responseOrder);
+  const refresh = useCallback(
+    async (signal?: AbortSignal) => {
+      const seq = order.issue();
+      try {
+        const next = await listRuns(signal);
+        if (signal?.aborted || !order.accept(seq)) return;
+        setRuns(next);
+        setListError(null);
+      } catch (caught) {
+        if (signal?.aborted) return;
+        setListError(caught instanceof Error ? caught.message : String(caught));
+      }
+    },
+    [order],
+  );
 
   // The run list: on mount, then on a slow poll. Fetch-only effect.
   useEffect(() => {
@@ -200,6 +207,8 @@ export function TrainingRuns({
         // List the new run at once, so the selection (and its log stream) moves
         // straight to it rather than reopening another run's log until the
         // refresh below lands.
+        // A poll already in flight predates the run, so its answer is dropped.
+        order.supersede();
         setRuns((cur) => (cur?.some((run) => run.run_id === started.run_id) ? cur : [...(cur ?? []), started]));
         setChosen(started.run_id);
         pinned.current = true;

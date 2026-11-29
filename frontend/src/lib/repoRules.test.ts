@@ -31,19 +31,43 @@ const hasRepo = existsSync(join(repo, "compose.yaml"));
 
 /**
  * The name of the call whose argument list holds position `at` directly (the innermost unclosed `(` to its left),
- * or null. `f(a, devMode())` gives "f"; `f(g(devMode()))` gives "g".
+ * or null. `f(a, devMode())` gives "f"; `f(g(devMode()))` gives "g". Inside an object or array literal the value is
+ * not a direct argument, so an unclosed `{` or `[` gives null: `f({ blur: devMode() })` and `f([devMode()])`.
  */
 export function enclosingCall(line: string, at: number): string | null {
   let depth = 0;
   for (let j = at - 1; j >= 0; j -= 1) {
     const c = line[j];
-    if (c === ")") depth += 1;
-    else if (c === "(") {
-      if (depth === 0) return /([A-Za-z_$][\w$]*)\s*$/.exec(line.slice(0, j))?.[1] ?? null;
+    if (c === ")" || c === "}" || c === "]") depth += 1;
+    else if (c === "(" || c === "{" || c === "[") {
+      if (depth === 0) return c === "(" ? (/([A-Za-z_$][\w$]*)\s*$/.exec(line.slice(0, j))?.[1] ?? null) : null;
       depth -= 1;
     }
   }
   return null;
+}
+
+const ENV_IMPORT = /import\s*(?:type\s*)?\{([^}]*)\}\s*from\s*["']@\/lib\/curatorEnv["'];?/g;
+
+/**
+ * Where a source uses curatorEnv's `devMode` other than by calling it: an alias in its import
+ * (`devMode as d`), or a bare reference (`const d = devMode`, `useX(devMode)`) that a later call
+ * could reach. Each is `line` (1-based); the import itself is not a use.
+ */
+export function devModeReferences(text: string): number[] {
+  const found: number[] = [];
+  const lineAt = (i: number) => text.slice(0, i).split("\n").length;
+  let imports = false;
+  for (const m of text.matchAll(ENV_IMPORT)) {
+    if (!/\bdevMode\b/.test(m[1])) continue;
+    imports = true;
+    if (/\bdevMode\s+as\b/.test(m[1])) found.push(lineAt(m.index));
+  }
+  if (!imports) return found;
+  // Blank the imports (keeping their newlines) so their specifiers are not read as references.
+  const body = text.replace(ENV_IMPORT, (imp) => imp.replace(/[^\n]/g, " "));
+  for (const m of body.matchAll(/(?<![\w$.])devMode\b(?!\s*\()/g)) found.push(lineAt(m.index));
+  return found;
 }
 
 /** Each service of a compose file (comments already dropped), by name: the text of its block. */
@@ -165,6 +189,11 @@ describe("repo rules", () => {
     }
     expect(stray).toEqual([]);
     expect(uses).toBeGreaterThan(0);
+    // Nor may the accessor be aliased or passed along, which would hide the calls from the scan above.
+    const references = files
+      .filter((file) => rel(file) !== "src/lib/curatorEnv.ts")
+      .flatMap((file) => devModeReferences(read(file)).map((line) => `${rel(file)}:${line}`));
+    expect(references).toEqual([]);
   });
 });
 
@@ -178,5 +207,32 @@ describe("enclosingCall", () => {
     expect(enclosingCall(line, at(line, 1))).toBe("nsfwBlur");
     expect(enclosingCall("offeredPolicies(wrap(devMode()))", at("offeredPolicies(wrap(devMode()))"))).toBe("wrap");
     expect(enclosingCall("const x = devMode();", at("const x = devMode();"))).toBeNull();
+  });
+
+  // Audit pack-argus-studio-941ae39724: a literal argument is not a direct one.
+  it("gives null inside an object or array literal argument", () => {
+    for (const line of ["offeredPolicies(p, { blur: devMode() })", "offeredPolicies(p, [devMode()])", "offeredPolicies(p, { a: [devMode()] })"]) {
+      expect(enclosingCall(line, at(line)), line).toBeNull();
+    }
+    const after = "offeredPolicies(p, { a: [1] }, [2], devMode())";
+    expect(enclosingCall(after, at(after))).toBe("offeredPolicies");
+  });
+});
+
+describe("devModeReferences", () => {
+  const imp = 'import { devMode } from "@/lib/curatorEnv";\n';
+  it("passes a file that only calls devMode, or does not import it", () => {
+    expect(devModeReferences(`${imp}offeredPolicies(p, c, devMode());`)).toEqual([]);
+    expect(devModeReferences("function f(devMode: boolean) { if (devMode) return; }")).toEqual([]);
+    expect(devModeReferences(`${imp}cfg.devMode;`)).toEqual([]);
+  });
+
+  it("finds an alias or a bare reference that could be called later", () => {
+    expect(devModeReferences(`${imp}const d = devMode;\nd();`)).toEqual([2]);
+    expect(devModeReferences(`${imp}useX(devMode);`)).toEqual([2]);
+    // Shorthand passes the accessor itself; a file importing devMode has no other use for the name.
+    expect(devModeReferences(`${imp}const o = { devMode };`)).toEqual([2]);
+    expect(devModeReferences('import { devMode as d } from "@/lib/curatorEnv";\nd();')).toEqual([1]);
+    expect(devModeReferences('import {\n  lensUrl,\n  devMode,\n} from "@/lib/curatorEnv";\nconst x = devMode;')).toEqual([5]);
   });
 });

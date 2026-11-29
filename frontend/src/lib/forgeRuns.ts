@@ -125,3 +125,26 @@ export function attemptFor(
   if (prev && prev.export_dir === req.export_dir && prev.trainer === req.trainer) return prev;
   return { key: mint(), export_dir: req.export_dir, trainer: req.trainer };
 }
+
+/**
+ * Orders run-list responses: `issue()` numbers a request as it is sent, `accept(n)`
+ * says whether its answer is still the newest, and `supersede()` marks a local
+ * update (a just-started run) as newer than every request already in flight. A
+ * poll that left before Start answered would otherwise land last and drop the
+ * new run, moving the selection and its log to another run until the next poll.
+ */
+export function responseOrder() {
+  let issued = 0;
+  let applied = 0;
+  return {
+    issue: () => (issued += 1),
+    accept(n: number): boolean {
+      if (n <= applied) return false;
+      applied = n;
+      return true;
+    },
+    supersede() {
+      applied = issued;
+    },
+  };
+}
