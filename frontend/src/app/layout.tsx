@@ -5,6 +5,7 @@ import { connection } from "next/server";
 import "./globals.css";
 import { runtimeConfig, runtimeConfigScript } from "@/lib/runtimeConfig";
 import { DEMO_SITE_URL, STATIC_DEMO } from "@/lib/staticDemo";
+import { OG_SHARED, TWITTER_SHARED } from "@/lib/pageMeta";
 import { DemoStrip } from "@/components/DemoStrip";
 import { CSP_ENV, cspMode, trustedTypesFor } from "@/lib/csp";
 import { trustedTypesPolicyScript } from "@/lib/trustedTypes";
@@ -45,17 +46,8 @@ export const metadata: Metadata = STATIC_DEMO
       metadataBase: new URL(DEMO_SITE_URL),
       title: { default: "Argus Studio demo · Dragonhound Labs", template: "%s · Argus Studio demo" },
       description: DEMO_DESCRIPTION,
-      openGraph: {
-        type: "website",
-        siteName: "Argus Studio",
-        description: DEMO_DESCRIPTION,
-        images: [{ url: "/og.png", width: 1200, height: 630, alt: "Argus Studio caption view" }],
-      },
-      twitter: {
-        card: "summary_large_image",
-        description: DEMO_DESCRIPTION,
-        images: ["/og.png"],
-      },
+      openGraph: { ...OG_SHARED, description: DEMO_DESCRIPTION },
+      twitter: { ...TWITTER_SHARED, description: DEMO_DESCRIPTION },
     }
   : {
       title: { default: "Argus Studio", template: "%s · Argus Studio" },
