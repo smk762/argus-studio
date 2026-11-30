@@ -82,6 +82,30 @@ function keyName(name: ts.PropertyName | undefined): string | null | undefined {
   return null;
 }
 
+/**
+ * The method an object-literal init sends, read the way JavaScript does: the last
+ * property that can set `method` wins. A spread, a computed key that is not a
+ * literal, a shorthand `method` or a non-literal value could each set any method,
+ * so the method is `null` (unknown) when one of them has the last word. No such
+ * property at all is "GET", fetch's default.
+ */
+function initMethod(init: ts.ObjectLiteralExpression): string | null {
+  let method: string | null = "GET";
+  for (const prop of init.properties) {
+    if (ts.isSpreadAssignment(prop)) {
+      method = null;
+      continue;
+    }
+    const name = keyName(prop.name);
+    if (name === undefined) method = null;
+    else if (name === "method") {
+      method =
+        ts.isPropertyAssignment(prop) && ts.isStringLiteral(prop.initializer) ? prop.initializer.text.toUpperCase() : null;
+    }
+  }
+  return method;
+}
+
 /** A `fetch` that is not provably a GET: any `method` but the literal "GET". */
 function isWrite(call: ts.CallExpression): boolean {
   if (!isFetch(call)) return false;
@@ -89,41 +113,28 @@ function isWrite(call: ts.CallExpression): boolean {
   if (!init) return false;
   // An init passed by name could carry any method, so it counts as a write.
   if (!ts.isObjectLiteralExpression(init)) return true;
-  for (const prop of init.properties) {
-    if (ts.isSpreadAssignment(prop)) return true;
-    const name = keyName(prop.name);
-    if (name === undefined) return true;
-    if (name !== "method") continue;
-    if (ts.isShorthandPropertyAssignment(prop)) return true;
-    return !(
-      ts.isPropertyAssignment(prop) &&
-      ts.isStringLiteral(prop.initializer) &&
-      prop.initializer.text.toUpperCase() === "GET"
-    );
-  }
-  return false;
+  return initMethod(init) !== "GET";
 }
 
-/** The literal method of a write, or null when it is not a literal. */
+/** The method of a write, or null when it is not known to be a literal (an init by name, a spread after it, …). */
 function methodOf(call: ts.CallExpression): string | null {
   const init = call.arguments[1];
   if (!init || !ts.isObjectLiteralExpression(init)) return null;
-  for (const prop of init.properties) {
-    if (ts.isPropertyAssignment(prop) && keyName(prop.name) === "method" && ts.isStringLiteral(prop.initializer)) {
-      return prop.initializer.text.toUpperCase();
-    }
-  }
-  return null;
+  return initMethod(init);
 }
 
 /**
- * A write that removes something: a DELETE, a URL with a `/purge` or `/delete`
- * segment, or a function named for it (the purge helpers take their path as an
- * argument, so only the name says what they do).
+ * A write that removes something: a DELETE, or a method that cannot be read and
+ * so could be one, a URL with a `/purge` or `/delete` segment, or a function
+ * named for it (the purge helpers take their path as an argument, so only the
+ * name says what they do).
  */
 function isDestructive(fn: Fn, writes: ts.CallExpression[]): boolean {
   if (/purge|delete|remove/i.test(fn.name)) return true;
-  return writes.some((w) => methodOf(w) === "DELETE" || /\/(purge|delete)\b/.test(w.arguments[0]?.getText() ?? ""));
+  return writes.some((w) => {
+    const method = methodOf(w);
+    return method === null || method === "DELETE" || /\/(purge|delete)\b/.test(w.arguments[0]?.getText() ?? "");
+  });
 }
 
 interface Writer {
@@ -133,9 +144,50 @@ interface Writer {
   confirmed: boolean | null;
 }
 
+/** The name a function goes by: its own, or that of the declaration, property or method that holds it. */
+function nameOf(fn: ts.Node): string {
+  const line = fn.getSourceFile().getLineAndCharacterOfPosition(fn.getStart()).line + 1;
+  for (let n: ts.Node = fn; !ts.isSourceFile(n); n = n.parent) {
+    const named = n as ts.Node & { name?: ts.PropertyName | ts.BindingName };
+    if (named.name && (ts.isIdentifier(named.name) || ts.isStringLiteral(named.name))) return named.name.text;
+    if (ts.isExportAssignment(n) || (ts.isFunctionDeclaration(n) && !n.name)) return "default";
+    // Climb through a call that wraps the function (`withRetry(async () => …)`) to whatever holds it.
+    if (n !== fn && (ts.isFunctionLike(n) || ts.isBlock(n))) break;
+  }
+  return `<anonymous:${line}>`;
+}
+
+/**
+ * Writes outside every function {@link topLevelFunctions} knows (an object-literal
+ * or class method, an arrow wrapped in a call, an unnamed default export, or a
+ * statement at module scope), each grouped under its nearest enclosing function,
+ * or the module itself, so they are checked like any other writer.
+ */
+function strayWriters(source: ts.SourceFile, fns: Fn[]): Fn[] {
+  const known = fns.map((fn) => fn.body);
+  const strays = new Map<ts.Node, Fn>();
+  for (const call of calls(source).filter(isWrite)) {
+    if (known.some((body) => call.getStart() >= body.getStart() && call.getEnd() <= body.getEnd())) continue;
+    const isFn = (n: ts.Node): n is ts.FunctionLikeDeclaration => ts.isFunctionLike(n) && "body" in n && !!n.body;
+    let owner: ts.Node = call.parent;
+    while (!isFn(owner) && !ts.isSourceFile(owner.parent)) owner = owner.parent;
+    if (strays.has(owner)) continue;
+    if (!isFn(owner)) {
+      // At module scope: the statement itself is the unit, named for what it declares.
+      const decl = ts.isVariableStatement(owner) ? owner.declarationList.declarations[0] : undefined;
+      const name = decl && ts.isIdentifier(decl.name) ? decl.name.text : `<module:${source.getLineAndCharacterOfPosition(owner.getStart()).line + 1}>`;
+      strays.set(owner, { name, body: owner, params: [] });
+    } else {
+      strays.set(owner, { name: nameOf(owner), body: owner.body!, params: paramTypes(owner) });
+    }
+  }
+  return [...strays.values()];
+}
+
 function writersIn(file: string, text: string): Writer[] {
   const source = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true);
-  const fns = topLevelFunctions(source);
+  const top = topLevelFunctions(source);
+  const fns = [...top, ...strayWriters(source, top)];
 
   // A guard is requireCapability, or a function of this file that calls one.
   const guards = new Set(["requireCapability"]);
@@ -230,16 +282,59 @@ describe("write gate coverage", () => {
       { key: "x.ts gated", gated: true, confirmed: false },
       { key: "x.ts late", gated: false, confirmed: null },
       { key: "x.ts bare", gated: false, confirmed: null },
-      { key: "x.ts byName", gated: false, confirmed: null },
-      { key: "x.ts spread", gated: false, confirmed: null },
-      { key: "x.ts arrow", gated: false, confirmed: null },
+      // A method that cannot be read could be a DELETE, so it needs the user's confirm.
+      { key: "x.ts byName", gated: false, confirmed: false },
+      { key: "x.ts spread", gated: false, confirmed: false },
+      { key: "x.ts arrow", gated: false, confirmed: false },
       // Audit pack-argus-studio-6b90a662eb: a member-expression fetch is a fetch.
       { key: "x.ts viaWindow", gated: false, confirmed: null },
       { key: "x.ts viaGlobal", gated: false, confirmed: false },
       // Audit pack-argus-studio-e2949a586f: a quoted or computed key can name the method too.
       { key: "x.ts quoted", gated: false, confirmed: null },
       { key: "x.ts computed", gated: false, confirmed: false },
-      { key: "x.ts anyKey", gated: false, confirmed: null },
+      { key: "x.ts anyKey", gated: false, confirmed: false },
+    ]);
+  });
+
+  // Audit pack-argus-studio-d9eb9a24eb: the last property to set the method wins.
+  it("reads the method the way fetch does: the last word wins", () => {
+    const sample = `
+      export async function getThenSpread(o) { return fetch(u, { method: "GET", ...o }); }
+      export async function getThenKey(k) { return fetch(u, { method: "GET", [k]: "POST" }); }
+      export async function postThenSpread(o) { return fetch(u, { method: "POST", ...o }); }
+      export async function spreadThenGet(o) { return fetch(u, { ...o, method: "GET" }); }
+      export async function spreadThenPost(o) { return fetch(u, { ...o, method: "POST" }); }
+      export async function getThenPost() { return fetch(u, { method: "GET", method: "POST" }); }
+    `;
+    expect(writersIn("x.ts", sample)).toEqual([
+      { key: "x.ts getThenSpread", gated: false, confirmed: false },
+      { key: "x.ts getThenKey", gated: false, confirmed: false },
+      { key: "x.ts postThenSpread", gated: false, confirmed: false },
+      { key: "x.ts spreadThenPost", gated: false, confirmed: null },
+      { key: "x.ts getThenPost", gated: false, confirmed: null },
+    ]);
+  });
+
+  // Audit pack-argus-studio-fe7ef6d550: a writer need not be a top-level function or const.
+  it("finds writers in methods, wrapped arrows, default exports and module scope", () => {
+    const sample = `
+      export const api = { async del() { return fetch(u, { method: "DELETE" }); }, "save": async () => fetch(u, { method: "POST" }) };
+      export class Client { async post() { await requireCapability(m, a, "no"); return fetch(u, { method: "POST" }); } }
+      export const wrapped = withRetry(async () => fetch(u, { method: "POST" }));
+      export default async function (confirmed: Confirmed) { spendConfirmation(confirmed); return fetch(u, { method: "DELETE" }); }
+      export const pending = fetch(u, { method: "POST" });
+      export async function outer() { await requireCapability(m, a, "no"); return retry(() => fetch(u, { method: "POST" })); }
+      void fetch(u, { method: "DELETE" });
+    `;
+    expect(writersIn("x.ts", sample)).toEqual([
+      { key: "x.ts outer", gated: true, confirmed: null },
+      { key: "x.ts del", gated: false, confirmed: false },
+      { key: "x.ts save", gated: false, confirmed: null },
+      { key: "x.ts post", gated: true, confirmed: null },
+      { key: "x.ts wrapped", gated: false, confirmed: null },
+      { key: "x.ts default", gated: false, confirmed: true },
+      { key: "x.ts pending", gated: false, confirmed: null },
+      { key: "x.ts <module:8>", gated: false, confirmed: false },
     ]);
   });
 

@@ -119,6 +119,19 @@ describe("applyEdits", () => {
     expect(r.aggregate.pass_rate).toBe(1);
   });
 
+  it("judges the run by the report's own gate, not the default rate", () => {
+    const half = [image("a", { passed: true }), image("b", { passed: false })];
+    const strict = applyEdits({ ...report(half), gate: { run_pass_rate: 0.5 } }, new Map(), null);
+    expect(strict.verdict.passed).toBe(true);
+    expect(strict.verdict.reasons[0]).toContain("threshold 0.50");
+    expect(applyEdits(report(half), new Map(), null).verdict.passed).toBe(false);
+    const pendingAt = (rate: number) =>
+      applyEdits({ ...report([image("a", { passed: true }), image("b")]), gate: { run_pass_rate: rate } }, new Map(), null)
+        .verdict.pending;
+    expect(pendingAt(0.9)).toBe(true);
+    expect(pendingAt(1.1)).toBe(false);
+  });
+
   it("falls back to the gate's decision when a rating is cleared", () => {
     const edits = new Map<string, HitlEdit>([["a", { hitl_rating: null, reject_reasons: [] }]]);
     const r = applyEdits(report([image("a", { passed: false, hitl_rating: 5 })]), edits, null);

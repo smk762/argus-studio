@@ -121,4 +121,12 @@ describe("buildScanBody", () => {
     const crops = { ...defaultCrops(), enabled: true };
     expect(buildScanBody("f", form({ prefilter, crops }))).toMatchObject({ prefilter, crops });
   });
+
+  it("sends the prefilter when any one rule is on, junk included", () => {
+    expect(buildScanBody("f", form({}))).not.toHaveProperty("prefilter");
+    for (const rule of Object.keys(defaultPrefilter()) as (keyof ReturnType<typeof defaultPrefilter>)[]) {
+      const prefilter = { ...defaultPrefilter(), [rule]: true };
+      expect(buildScanBody("f", form({ prefilter }))).toMatchObject({ prefilter });
+    }
+  });
 });
