@@ -105,7 +105,7 @@ services:
     profiles: ["lens", "full"]
     # Default: pull the published standalone image (baked EXTRAS=server,local).
     # For a source build (or a different LENS_EXTRAS) add compose.build.yaml.
-    image: ghcr.io/smk762/argus-lens:${LENS_TAG:-0.13.0}
+    image: ghcr.io/smk762/argus-lens:${LENS_TAG:-0.16.0}
     ports:
       - "${LENS_PORT:-8100}:8100"
     # How the suite finds this service (argus-cortex#212): argus-iris's node agents
