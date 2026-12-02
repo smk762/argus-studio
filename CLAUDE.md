@@ -48,6 +48,7 @@ Each rule names what fails when it is broken. **UNENFORCED** means only this fil
 | Let dev mode loosen viewing, move, bakes, fetches or NSFW | `repoRules.test.ts` (`devMode()` reaches only `offeredPolicies`) |
 | Delete without the user's confirm | Typecheck: every fetcher that deletes takes a `Confirmed` (`lib/confirmed.ts`), minted only by `askConfirm` or the user's own click. `writeGateCoverage.test.ts` finds the deleting fetchers; `writeGates.test.ts` proves a forged or spent one sends nothing |
 | Render a darkroom image for a deleted, omitted, refused or failed record, or a removed one | `components/darkroom/recordImages.test.ts` renders every view for every fixture record and reads the markup; `lib/darkroom/outcome.test.ts` pins `hasImage()`; Bombadil `darkroomWithholdsImages` checks the pages it reaches |
+| Push to `dev` or `main` outside a PR, merge one on red CI, or merge into `main` other than by a merge commit | GitHub rulesets on both branches (`check`, `static-overflow`, `bombadil` required; no bypass) |
 | Hand-edit `src/lib/generated/` | CI `npm run wire:check` |
 | Hand-edit `frontend/vendor/dh/` | CI `dh-shared` job, `dhShared.test.ts` |
 | Hand-edit recorded demo output, or move curator's wire pin without its recording | `demoRecordings.test.ts` |
@@ -111,7 +112,9 @@ Backends default to **published GHCR images**. `frontend` has no published image
 
 ## Branches
 
-`dev` is the default branch and the base for every PR. The one exception is a PR stacked on another open PR into `dev`: it targets that PR's branch, then is retargeted to `dev` once its parent merges. Never open a PR against `main` or push to it directly. `main` only moves by fast-forwarding to `dev` (`git push origin origin/dev:main`), so it stays an ancestor of `dev`. If `main` is ever protected so that a release needs a PR from `dev`, the merge commit it leaves on `main` (one commit ahead of `dev`, identical tree) is allowed too: leave it and don't merge `main` back into `dev`. Anything else on `main` that `dev` lacks is a mistake. A branch cut from `main` must be rebased or merged onto `origin/dev`, never the other way round.
+`dev` is the default branch and the base for every PR. The one exception is a PR stacked on another open PR into `dev`: it targets that PR's branch, then is retargeted to `dev` once its parent merges. Nothing is pushed to `dev` or `main` directly. A GitHub ruleset on each branch takes changes only through a PR whose `check`, `static-overflow` and `bombadil` checks pass. No review is needed, so a PR merges once CI is green. The rulesets also refuse force-pushes and deletion, and they bind admins too.
+
+`main` moves only by a release PR from `dev`, merged with a merge commit. Its ruleset allows no other method, because squash or rebase would rewrite `dev`'s commits. So `main` is `dev` plus those merge commits (identical tree): leave them, and never merge `main` back into `dev`. Anything else on `main` that `dev` lacks is a mistake. The ruleset can't check where a PR into `main` comes from, so open one only from `dev`. **Before merging a `dev` → `main` PR, run `/code-review --fix` on it.** The fixes can't be pushed to `dev` itself: commit them on a branch, PR that into `dev`, and merge it on green, which updates the release PR. Then merge the release PR. A branch cut from `main` must be rebased or merged onto `origin/dev`, never the other way round.
 
 ## CI / release
 
