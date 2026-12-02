@@ -197,7 +197,16 @@ services:
       # iris unloads lens's model through POST /admin/unload (lens 0.13+),
       # behind this token when it is set.
       - ARGUS_ADMIN_TOKEN=${ARGUS_ADMIN_TOKEN:-}
+    # The suite file (argus-cortex ADR-0009): /etc/argus/suite.env, owned by root, group
+    # argus (gid 8120), mode 640, holds what every Argus service on the host shares (peer
+    # URLs, the GPU broker URL and token), read after the environment below. The
+    # directory is mounted, not the file, so a replaced file is seen, and a host without
+    # /etc/argus still starts (Docker creates it empty). `python -m argus_cortex.settings
+    # --container` prints the host steps. An image on cortex older than 0.17 ignores it.
+    group_add:
+      - "8120"
     volumes:
+      - /etc/argus:/etc/argus:ro
       - ${ARGUS_GPU_LOCK_DIR:-/tmp/argus-gpu}:/run/argus-gpu
       # Shared dataset (RW so lens can write caption sidecars next to source images).
       - ${DATASET_DIR:-./data}:/data/images
@@ -329,7 +338,11 @@ services:
       - ARGUS_GPU_BROKER_TOKEN=${ARGUS_GPU_BROKER_TOKEN:-}
       - ARGUS_GPU_TENANT_MANIFEST=${ARGUS_GPU_TENANT_MANIFEST:-/app/gpu-tenant.yaml}
       - ARGUS_GPU_BROKER_FALLBACK=${ARGUS_GPU_BROKER_FALLBACK:-lease}
+    # The suite file's group (argus-cortex ADR-0009; see argus-lens).
+    group_add:
+      - "8120"
     volumes:
+      - /etc/argus:/etc/argus:ro
       - ${ARGUS_GPU_LOCK_DIR:-/tmp/argus-gpu}:/run/argus-gpu
       - ${DATASET_DIR:-./data}:/data/images
       # Resolve argus-quarry's published symlinks (they point into the raw pool).
@@ -374,7 +387,11 @@ services:
       # Same deal as CURATOR_CORS_ORIGINS above: default mirrors the image's
       # --cors (localhost:3000); add other browser origins comma-separated.
       - FORGE_CORS_ORIGINS=${FORGE_CORS_ORIGINS:-http://localhost:3000}
+    # The suite file's group (argus-cortex ADR-0009; see argus-lens).
+    group_add:
+      - "8120"
     volumes:
+      - /etc/argus:/etc/argus:ro
       # ro: only read here — source images + the caption sidecars lens wrote
       # next to them (forge copies those into the export dir).
       - ${DATASET_DIR:-./data}:/data/images:ro
@@ -441,7 +458,11 @@ services:
       ARGUS_GPU_BROKER_TOKEN: ${ARGUS_GPU_BROKER_TOKEN:-}
       ARGUS_GPU_TENANT_MANIFEST: ${ARGUS_GPU_TENANT_MANIFEST:-/app/gpu-tenant.yaml}
       ARGUS_GPU_BROKER_FALLBACK: ${ARGUS_GPU_BROKER_FALLBACK:-lease}
+    # The suite file's group (argus-cortex ADR-0009; see argus-lens).
+    group_add:
+      - "8120"
     volumes:
+      - /etc/argus:/etc/argus:ro
       # ro: proof only reads the curated source images (score references).
       - ${DATASET_DIR:-./data}:/data/images:ro
       # Resolve argus-quarry's published symlinks (they point into the raw pool).
@@ -489,7 +510,11 @@ services:
       COMFYUI_BASE_URL: ${COMFYUI_BASE_URL:-http://host.docker.internal:8188}
       # The image's --cors allows http://localhost:3000; widen for a LAN origin.
       ATLAS_CORS_ORIGINS: ${ATLAS_CORS_ORIGINS:-http://localhost:3000}
+    # The suite file's group (argus-cortex ADR-0009; see argus-lens).
+    group_add:
+      - "8120"
     volumes:
+      - /etc/argus:/etc/argus:ro
       # RW: POST /osm (when allowed) writes extracts under /data/dem/osm/.
       - ${DEM_DIR:-./dem}:/data/dem
       - ${OUTPUT_DIR:-./out}:/data/out
@@ -525,7 +550,11 @@ services:
       SURVEY_ALLOW_PROCESS: ${SURVEY_ALLOW_PROCESS:-}
       # The browser origin of argus-sightline.
       SURVEY_CORS_ORIGINS: ${SURVEY_CORS_ORIGINS:-http://localhost:3107}
+    # The suite file's group (argus-cortex ADR-0009; see argus-lens).
+    group_add:
+      - "8120"
     volumes:
+      - /etc/argus:/etc/argus:ro
       # Inputs read-only (argus-survey never modifies them); jobs under the shared output volume.
       # Create both first (`mkdir -p survey-in out/survey`): docker would make missing ones root-owned.
       - ${SURVEY_IN_DIR:-./survey-in}:/data/in:ro
@@ -590,7 +619,11 @@ services:
       ARGUS_DARKROOM_DEVMODE: ${DARKROOM_DEVMODE-${ARGUS_DEVMODE-${DEVMODE:-}}}
       # Name each origin: a wildcard allows reads and refuses every write.
       ARGUS_DARKROOM_CORS_ORIGINS: ${DARKROOM_CORS_ORIGINS:-http://localhost:3000}
+    # The suite file's group (argus-cortex ADR-0009; see argus-lens).
+    group_add:
+      - "8120"
     volumes:
+      - /etc/argus:/etc/argus:ro
       - argus-darkroom:/data
       # ro: the checkpoints/ + loras/ tree ComfyUI lists, hashed for the record.
       # With extra_model_paths, that can differ from MODELS_DIR.
@@ -633,7 +666,11 @@ services:
       # TTS stream for POST /speak (empty: /speak answers 422; /push needs none).
       ARGUS_MASK_TTS_URL: ${MASK_TTS_URL:-}
       ARGUS_MASK_TTS_VOICE: ${MASK_TTS_VOICE:-}
+    # The suite file's group (argus-cortex ADR-0009; see argus-lens).
+    group_add:
+      - "8120"
     volumes:
+      - /etc/argus:/etc/argus:ro
       # ro: the faces, one directory per face (the image ships none). Consent
       # records live under <assets>/.consent; the server only reads them, and
       # `argus-mask consent` writes them from the CLI. Mask keeps no database.
@@ -662,7 +699,11 @@ services:
       - DATASET_DIR=/data/images
       - QUARRY_MAX_GB=${QUARRY_MAX_GB:-40}         # total raw-pool ceiling; 0 = unlimited
       - COMMONS_USER_AGENT=${COMMONS_USER_AGENT:-argus-quarry/0.2 (contact@example.com)}
+    # The suite file's group (argus-cortex ADR-0009; see argus-lens).
+    group_add:
+      - "8120"
     volumes:
+      - /etc/argus:/etc/argus:ro
       - ${QUARRY_HOME:-./quarry}:/data/quarry       # raw pool + db/cache/logs
       - ${DATASET_DIR:-./data}:/data/images         # published (curator-ready) view
     # Fetch into the pool, then publish a CC0/PD tree into DATASET_DIR. --copy
@@ -702,7 +743,11 @@ services:
       - QUARRY_CORS_ORIGINS=${QUARRY_CORS_ORIGINS:-}
       # A server-side slice fetch obeys the same pool ceiling as the job.
       - QUARRY_MAX_GB=${QUARRY_MAX_GB:-40}
+    # The suite file's group (argus-cortex ADR-0009; see argus-lens).
+    group_add:
+      - "8120"
     volumes:
+      - /etc/argus:/etc/argus:ro
       # rw: the sqlite provenance DB uses WAL, which needs write access even
       # for readers; slice fetches land here, and the archive search indexes
       # are cached under cache/archives/.
@@ -735,7 +780,11 @@ services:
       ARGUS_PUPPET_MODEL_DIR: /models
       ARGUS_PUPPET_READ_ONLY: ${PUPPET_READ_ONLY:-0}
       ARGUS_PUPPET_CORS_ORIGINS: ${PUPPET_CORS_ORIGINS:-}
+    # The suite file's group (argus-cortex ADR-0009; see argus-lens).
+    group_add:
+      - "8120"
     volumes:
+      - /etc/argus:/etc/argus:ro
       - puppet-models:/models
     restart: unless-stopped
 volumes:
