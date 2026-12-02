@@ -7,6 +7,8 @@ import {
   dateLabel,
   dateQuery,
   isDigitalPreset,
+  pickClip,
+  toggleDigitalPreset,
   itemDateRows,
   yearValue,
 } from "@/lib/archiveDates";
@@ -107,6 +109,22 @@ describe("the digital-photo preset", () => {
   it("is off once any of its choices changes", () => {
     expect(isDigitalPreset({ ...EMPTY_DATES, ...DIGITAL_PHOTO_PRESET, clipEraMinConf: "0.5" })).toBe(false);
     expect(isDigitalPreset(EMPTY_DATES)).toBe(false);
+  });
+});
+
+// Audit pack-argus-studio-aeca5f7e98: a floor goes when its kind or era does.
+describe("pickClip and toggleDigitalPreset", () => {
+  it("empties the floor with its kind or era, and keeps it while one is picked", () => {
+    expect(pickClip("clipKind", "")).toEqual({ clipKind: "", clipKindMinConf: "" });
+    expect(pickClip("clipEra", "")).toEqual({ clipEra: "", clipEraMinConf: "" });
+    expect(pickClip("clipKind", "photo")).toEqual({ clipKind: "photo" });
+    expect(pickClip("clipEra", "1980-1999")).toEqual({ clipEra: "1980-1999" });
+  });
+
+  it("toggles the preset off with both floors cleared", () => {
+    const on = { ...EMPTY_DATES, ...DIGITAL_PHOTO_PRESET, clipKindMinConf: "0.9" };
+    expect(toggleDigitalPreset(on)).toEqual({ clipKind: "", clipKindMinConf: "", clipEra: "", clipEraMinConf: "" });
+    expect(toggleDigitalPreset(EMPTY_DATES)).toEqual(DIGITAL_PHOTO_PRESET);
   });
 });
 

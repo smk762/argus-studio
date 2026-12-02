@@ -71,7 +71,13 @@ describe("matchModel", () => {
   it("refuses a name match whose own sha256 contradicts the handed-off one", () => {
     const opts = [{ name: "sabine.safetensors", sha256: S("d") }, { name: "plain.safetensors" }];
     expect(matchModel({ name: "sabine.safetensors", sha256: S("b") }, opts)).toBeNull();
-    expect(matchModel({ name: "sabine.safetensors", sha256: S("d").toUpperCase().toLowerCase() }, opts)?.name).toBe("sabine.safetensors");
+    // Case is not identity (audit pack-argus-studio-82e753d03d): darkroom's hash in upper case, and a handed-off
+    // one in upper case (parseHandoff lowercases it), both still match.
+    const upper = [{ name: "sabine.safetensors", sha256: S("D") }];
+    expect(matchModel({ name: "sabine.safetensors", sha256: S("d") }, upper)?.name).toBe("sabine.safetensors");
+    expect(matchModel({ name: "other.safetensors", sha256: S("d") }, upper)?.name).toBe("sabine.safetensors");
+    const handed = parseHandoff(new URLSearchParams(`checkpoint=sabine.safetensors&checkpoint_sha256=${S("D")}`))!.checkpoint!;
+    expect(matchModel(handed, opts)?.name).toBe("sabine.safetensors");
     // No hash on darkroom's side to contradict it: the name still matches.
     expect(matchModel({ name: "plain.safetensors", sha256: S("b") }, opts)?.name).toBe("plain.safetensors");
   });
