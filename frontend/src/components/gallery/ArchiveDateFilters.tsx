@@ -5,11 +5,12 @@ import {
   CLIP_ERA_LABELS,
   CLIP_KIND_LABELS,
   CONFIDENCE_FLOORS,
-  DIGITAL_PHOTO_PRESET,
   ERA_CALIBRATION_URL,
   dateFiltersShown,
   dateLabel,
   isDigitalPreset,
+  pickClip,
+  toggleDigitalPreset,
   type DateForm,
 } from "@/lib/archiveDates";
 import { Info } from "@/components/Tooltip";
@@ -126,7 +127,7 @@ export function ArchiveDateFilters({
           <Info
             text={`CLIP's zero-shot guess at the era and kind of picture, for ${(facets.clip_scored ?? 0).toLocaleString()} scored items; unscored items are left out when set. An estimate, not a date: "1980–1999" means the picture looks older, and below 70% confidence it was mostly digital in quarry's check.`}
           />
-          <select value={form.clipKind} onChange={(e) => apply({ clipKind: e.target.value })} aria-label="CLIP kind" className={selectClass}>
+          <select value={form.clipKind} onChange={(e) => apply(pickClip("clipKind", e.target.value))} aria-label="CLIP kind" className={selectClass}>
             <option value="">any kind</option>
             {(facets.clip_kinds ?? []).map((k) => (
               <option key={k.name} value={k.name}>
@@ -137,7 +138,7 @@ export function ArchiveDateFilters({
           {form.clipKind && (
             <ConfidenceFloor label="CLIP kind confidence" value={form.clipKindMinConf} onChange={(v) => apply({ clipKindMinConf: v })} />
           )}
-          <select value={form.clipEra} onChange={(e) => apply({ clipEra: e.target.value })} aria-label="CLIP era" className={selectClass}>
+          <select value={form.clipEra} onChange={(e) => apply(pickClip("clipEra", e.target.value))} aria-label="CLIP era" className={selectClass}>
             <option value="">any era</option>
             {(facets.clip_eras ?? []).map((era) => (
               <option key={era.name} value={era.name}>
@@ -151,9 +152,7 @@ export function ArchiveDateFilters({
           <button
             type="button"
             aria-pressed={isDigitalPreset(form)}
-            onClick={() =>
-              apply(isDigitalPreset(form) ? { clipKind: "", clipEra: "", clipEraMinConf: "" } : DIGITAL_PHOTO_PRESET)
-            }
+            onClick={() => apply(toggleDigitalPreset(form))}
             title="Photographs CLIP places in 2000 on at 70% or more: in quarry's check, 55 of 55 were digital by their EXIF, and at least 92% in the worst case."
             className={`cursor-pointer rounded-lg border px-2.5 py-2 text-xs ${
               isDigitalPreset(form)

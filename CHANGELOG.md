@@ -53,6 +53,8 @@ All notable changes to argus-studio are recorded here. The format follows [Keep 
 
 ### Fixed
 
+- **`/gallery`'s CLIP filters drop a confidence floor with its kind or era** (audit). Choosing "any kind" or "any era", or switching the digital-era preset off, empties the floor whose control hides with it, so an old floor no longer comes back unseen with the next pick.
+- **The docs opsec gate refuses home and host paths after any non-path character** (audit). `file:///home/…`, `PATH=…:/home/…`, `src=/mnt/…`, `[/srv/…]` and `<code>/home/…` were let through; a `/home/…` inside a longer path or URL still passes. Windows homes are matched in either case and with either separator (`c:\Users\…`, `C:/Users/…`).
 - **A caption run that was superseded no longer clears the newer run's state on `/`.** All five runners, single-URL captioning included, go through `lib/captionRun.ts`: only the newest run resets the busy state and progress bar, and a result or error lands only in the tab its run started in.
 - **`/proof`'s review preview uses the gate the report was scored with** (`gate.run_pass_rate`, proof wire 1.9) instead of always 0.75.
 - **`/proof` keeps its run list when the refresh after a bulk purge fails**, with the open run still selected.

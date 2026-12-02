@@ -152,6 +152,21 @@ export function isDigitalPreset(f: DateForm): boolean {
   return Object.entries(DIGITAL_PHOTO_PRESET).every(([k, v]) => f[k as keyof DateForm] === v);
 }
 
+/**
+ * The form change for picking a CLIP kind or era: emptying one empties its
+ * confidence floor too, whose control hides with it, so a stale floor can't
+ * come back unseen with the next pick (audit pack-argus-studio-aeca5f7e98).
+ */
+export function pickClip(field: "clipKind" | "clipEra", value: string): Partial<DateForm> {
+  if (value) return { [field]: value };
+  return field === "clipKind" ? { clipKind: "", clipKindMinConf: "" } : { clipEra: "", clipEraMinConf: "" };
+}
+
+/** Toggles the digital-photo preset: off clears both CLIP filters and their floors. */
+export function toggleDigitalPreset(f: DateForm): Partial<DateForm> {
+  return isDigitalPreset(f) ? { ...pickClip("clipKind", ""), ...pickClip("clipEra", "") } : DIGITAL_PHOTO_PRESET;
+}
+
 /** quarry's museum codes (`argus_quarry.archives.museum`). */
 const MUSEUM_NAMES: Readonly<Record<string, string>> = { met: "the Met" };
 
