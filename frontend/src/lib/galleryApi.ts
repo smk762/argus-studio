@@ -219,6 +219,19 @@ export interface ArchiveFacets {
   /** Items whose caption mentions a year, and the range of those years. */
   dated?: number;
   year_range?: [number, number] | null;
+  /** Where each date-like field comes from (`caption`, `clip-zero-shot`, `flickr-upload`, `museum-catalogue`); quarry#19. */
+  date_sources?: Partial<Record<"year" | "clip_era" | "clip_kind" | "upload_year" | "museum_year", string>>;
+  /** Items with a CLIP era estimate, and the counts per era and per kind (PD12M). */
+  clip_scored?: number;
+  clip_eras?: FacetCount[];
+  clip_kinds?: FacetCount[];
+  /** Items with an upload year, and their range (Megalith). */
+  upload_dated?: number;
+  upload_year_range?: [number, number] | null;
+  /** Items matched to a museum record, those with its catalogue date, and the range (PD12M). */
+  museum_matched?: number;
+  museum_dated?: number;
+  museum_year_range?: [number, number] | null;
 }
 
 export async function getArchiveFacets(name: string, signal?: AbortSignal): Promise<ArchiveFacets> {
@@ -246,6 +259,17 @@ export interface ArchiveQuery {
   /** A caption-mentioned year in range; undated items never match. */
   year_min?: number;
   year_max?: number;
+  /** CLIP zero-shot estimates; unscored items never match. */
+  clip_eras?: string[];
+  clip_era_min_conf?: number;
+  clip_kinds?: string[];
+  clip_kind_min_conf?: number;
+  /** When the photo was uploaded (Megalith), never when it was taken. */
+  upload_year_min?: number;
+  upload_year_max?: number;
+  /** The museum's catalogue date: begins at or after `min`, ends at or before `max` (BCE < 0). */
+  museum_year_min?: number;
+  museum_year_max?: number;
   ids?: string[];
   sort?: "shuffle" | "largest";
 }
@@ -267,6 +291,19 @@ export interface ArchiveItem {
   tone?: "bw" | "color" | null;
   medium?: string | null;
   year?: number | null;
+  /** CLIP zero-shot estimates and their probabilities. */
+  clip_era?: string | null;
+  clip_era_conf?: number | null;
+  clip_kind?: string | null;
+  clip_kind_conf?: number | null;
+  /** The year it was uploaded to Flickr, approximate; never when it was taken. */
+  upload_year?: number | null;
+  /** The matched museum record (`met`), its catalogue date as written and as years. */
+  museum?: string | null;
+  museum_object_url?: string | null;
+  museum_date?: string | null;
+  museum_year_begin?: number | null;
+  museum_year_end?: number | null;
 }
 
 export interface ArchivePage {
@@ -277,7 +314,7 @@ export interface ArchivePage {
 }
 
 /** The query as the server's GET parameters (lists comma-joined). */
-function archiveParams(query: ArchiveQuery): URLSearchParams {
+export function archiveParams(query: ArchiveQuery): URLSearchParams {
   const p = new URLSearchParams();
   if (query.q?.trim()) p.set("q", query.q.trim());
   if (query.exclude?.trim()) p.set("exclude", query.exclude.trim());
@@ -293,6 +330,14 @@ function archiveParams(query: ArchiveQuery): URLSearchParams {
   if (query.mediums?.length) p.set("medium", query.mediums.join(","));
   if (query.year_min != null) p.set("year_min", String(query.year_min));
   if (query.year_max != null) p.set("year_max", String(query.year_max));
+  if (query.clip_eras?.length) p.set("clip_era", query.clip_eras.join(","));
+  if (query.clip_era_min_conf != null) p.set("clip_era_min_conf", String(query.clip_era_min_conf));
+  if (query.clip_kinds?.length) p.set("clip_kind", query.clip_kinds.join(","));
+  if (query.clip_kind_min_conf != null) p.set("clip_kind_min_conf", String(query.clip_kind_min_conf));
+  if (query.upload_year_min != null) p.set("upload_year_min", String(query.upload_year_min));
+  if (query.upload_year_max != null) p.set("upload_year_max", String(query.upload_year_max));
+  if (query.museum_year_min != null) p.set("museum_year_min", String(query.museum_year_min));
+  if (query.museum_year_max != null) p.set("museum_year_max", String(query.museum_year_max));
   if (query.ids?.length) p.set("ids", query.ids.join(","));
   if (query.sort) p.set("sort", query.sort);
   return p;
