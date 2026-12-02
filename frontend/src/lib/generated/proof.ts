@@ -1,4 +1,4 @@
-// Generated from smk762/argus-proof@0a4bbea (0.8.1.dev20+g0a4bbea) schema/proof-wire.schema.json.
+// Generated from smk762/argus-proof@17ce27c (0.8.1.dev58+g17ce27c) schema/proof-wire.schema.json.
 // Do not edit: change schema/pins.json and run `npm run wire:pull`.
 
 /**
@@ -714,6 +714,7 @@ export interface RunManifest {
   loras: LoRARef[];
   negative_prompt: string;
   prompt: string;
+  proof_release: string | null;
   proof_version: string;
   run_id: string;
   sampling: SamplingParams;
@@ -990,6 +991,7 @@ export interface SpeechRunManifest {
    * @minItems 1
    */
   prompts: [SpeechPrompt, ...SpeechPrompt[]];
+  proof_release: string | null;
   proof_version: string;
   /**
    * @minItems 1
