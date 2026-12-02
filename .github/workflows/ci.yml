@@ -94,8 +94,8 @@ jobs:
   # browser around the static export at random for 3 minutes, with clicks, typing, scrolling,
   # back/reload and resizes, and checks frontend/bombadil/spec.ts in every state. On a violation
   # it uploads the trace and writes the replay commands to the job summary.
-  # Not required yet: continue-on-error stays until about two weeks of runs without a spurious
-  # failure.
+  # A violation fails the job: two weeks of runs (2026-11-19 to 12-02, 69 on every branch)
+  # found none, so continue-on-error came off (#241).
   bombadil:
     uses: smk762/argus-ci/.github/workflows/bombadil.yml@v1
     with:
@@ -108,7 +108,6 @@ jobs:
       time-limit: 3m
       # Matches the devDependency that types the spec.
       bombadil-version: 0.7.10
-      continue-on-error: true
 
   # The Dragonhound shared design layer (frontend/vendor/dh) is vendored from
   # dragonhound-site/shared and must not be edited here. Fails if a vendored file
