@@ -62,7 +62,7 @@ Override one with its `*_TAG` var in `.env` (see `.env.example`):
 
 | Service | Var | Default |
 |---|---|---|
-| argus-curator | `CURATOR_TAG` | `0.16.0` (`0.16.0-gpu` under `compose.gpu.yaml`) |
+| argus-curator | `CURATOR_TAG` | `0.25.0` (`0.25.0-gpu` under `compose.gpu.yaml`) |
 | argus-lens | `LENS_TAG` | `0.16.0` |
 | argus-quarry | `QUARRY_TAG` | `0.4.0` |
 | argus-forge | `FORGE_TAG` | `0.2.0` (`0.2.0-train` under `compose.train.yaml`) |
@@ -427,7 +427,9 @@ Each package's own README and `docs/*.md` pages, and the suite's setup guides, a
 | `ARGUS_REFINE` | _(unset = on)_ | `off` stops lens rewriting its captions with an LLM |
 | `ARGUS_REFINE_MODEL` / `ARGUS_REFINE_BASE_URL` / `ARGUS_REFINE_API_KEY` | `qwen3:8b` / `http://ollama:11434/v1` (the bundled Ollama) / _(unset)_ | Chat model that rewrites lens's training captions; every rewrite is validated and falls back to the deterministic caption. The `ollama-pull` job pulls `ARGUS_REFINE_MODEL` |
 | `ARGUS_REFINE_VARIANTS` | `training,training_prose` | Variants lens refines; add `identity,wardrobe,setting,action` for cleaner category captions |
-| `ARGUS_IDLE_UNLOAD_S` / `ARGUS_GPU_COORDINATOR` | _(unset)_ / `none` (`lease` with `compose.gpu.yaml`) | Lens frees its VRAM after this many idle seconds when it shares a GPU with ComfyUI; `lease` serialises lens and curator jobs only |
+| `ARGUS_IDLE_UNLOAD_S` | _(unset)_ | Lens frees its VRAM after this many idle seconds when it shares a GPU with ComfyUI |
+| `ARGUS_GPU_BROKER_URL` / `ARGUS_GPU_BROKER_TOKEN` | _(unset)_ | argus-iris, the suite's GPU broker: lens and curator ask it for each lease, with the lock file as its fallback. Unset, nothing is gated |
+| `ARGUS_GPU_COORDINATOR` | _(unset)_ | An override: `lease` makes lens, curator and proof take turns through the lock file on a GPU host with no broker. It wins over a broker URL, so leave it unset with one |
 | `IMMICH_URL` / `IMMICH_API_KEY` | _(unset)_ | Enable the Immich integration on argus-lens (album captioning + pull-to-dataset) |
 | `DEM_DIR` | `./dem` | Host dir of DEMs and vector layers, mounted at `/data/dem` on argus-atlas |
 | `ARGUS_CURATOR_NUDENET_URL` | `http://nudenet:8080` | Curator's nudity check, served by the bundled `nudenet` service (amd64 only). Set it empty to switch it off |
