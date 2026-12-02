@@ -31,6 +31,41 @@ describe("opsecFindings", () => {
     ]);
   });
 
+  // Audit pack-argus-studio-f57e423ee8: a path after `:`, `/`, `,`, `[` or `>` is still a path.
+  it("refuses a home or host path after any non-path character", () => {
+    const lines = [
+      "file:///home/alice/models",
+      "PATH=$PATH:/home/alice/bin",
+      "--mount=type=bind,src=/mnt/tank/data",
+      "[/srv/argus]",
+      "<code>/home/alice</code>",
+      "-v /media/photos:/data/images",
+    ];
+    expect(opsecFindings(lines.join("\n")).map((f) => [f.rule, f.match, f.line])).toEqual([
+      ["home-path", "/home/alice", 1],
+      ["home-path", "/home/alice", 2],
+      ["server-path", "/mnt/tank", 3],
+      ["server-path", "/srv/argus", 4],
+      ["home-path", "/home/alice", 5],
+      ["server-path", "/media/photos", 6],
+    ]);
+  });
+
+  it("passes /home inside a longer path or a URL", () => {
+    expect(opsecFindings("/data/home/x and https://docs.example.org/home/page and ./srv/x and a.mnt/y")).toEqual([]);
+  });
+
+  // Audit pack-argus-studio-1dfc0e3066: Windows homes in either case and with either separator.
+  it("refuses a Windows home in any case or separator", () => {
+    const found = opsecFindings(String.raw`c:\Users\alice C:/Users/alice "C:\\Users\\alice" D:\users\bob`);
+    expect(found.map((f) => [f.rule, f.match])).toEqual([
+      ["home-path", String.raw`c:\Users\alice`],
+      ["home-path", "C:/Users/alice"],
+      ["home-path", String.raw`C:\\Users\\alice`],
+      ["home-path", String.raw`D:\users\bob`],
+    ]);
+  });
+
   it("lets reserved example domains through (RFC 2606 / 6761)", () => {
     const text = "UA argus-quarry/0.1 (you@example.com), a@b.example.org, c@host.test, d@x.invalid, e@localhost.localhost";
     expect(opsecFindings(text)).toEqual([]);
