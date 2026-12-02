@@ -18,23 +18,22 @@ Start a new record from [`0000-template.md`](0000-template.md) with the next fre
 accepted ADR is never edited: a change of mind is a new ADR that supersedes it, and only the old one's `status` and
 `superseded-by` change.
 
-The records below were backfilled from `CLAUDE.md` and merged PRs (#318). They are `proposed` until a person accepts
-each one.
+The records below were backfilled from `CLAUDE.md` and merged PRs (#318, #320), and accepted by smk762.
 
 | ADR | Title | Status | Date |
 |---|---|---|---|
-| [0001](0001-resolve-config-per-request-never-in-the-bundle.md) | Resolve config per request; never bake it into the client bundle | proposed | 2026-07-18 |
-| [0002](0002-the-browser-calls-each-backend-directly.md) | The browser calls each backend directly; Studio has no API proxy | proposed | 2026-04-17 |
-| [0003](0003-gate-every-backend-write-in-its-client.md) | Gate every backend write in its API client, not its component | proposed | 2026-07-21 |
-| [0004](0004-a-delete-carries-the-users-confirmation.md) | A delete carries the user's confirmation to its client | proposed | 2026-11-17 |
-| [0005](0005-generate-wire-types-from-schemas-pinned-at-dev.md) | Generate wire types from schemas pinned at each package's `dev` commit | proposed | 2026-11-04 |
-| [0006](0006-a-static-demo-export-replays-recordings.md) | Publish the public demo as a static export that replays recordings | proposed | 2026-11-13 |
-| [0007](0007-a-per-request-nonce-csp-and-trusted-types-report-only-first.md) | Serve a per-request nonce CSP, and run Trusted Types report-only first | proposed | 2026-11-12 |
-| [0008](0008-suite-docs-live-in-argus-handbook.md) | Suite docs live in argus-handbook; Studio's `/docs` keeps only captioning concepts | proposed | 2026-11-14 |
-| [0009](0009-link-to-standalone-uis-rather-than-duplicate-them.md) | Link to each package's standalone UI rather than duplicate it | proposed | 2026-11-15 |
-| [0010](0010-darkrooms-browser-decides-nothing.md) | Darkroom's browser decides nothing: every verdict and image rule comes from the record | proposed | 2026-11-06 |
-| [0011](0011-dev-mode-reaches-only-the-policy-list.md) | Dev mode reaches only the policy list, and never skips a delete's confirm | proposed | 2026-11-07 |
-| [0012](0012-property-test-the-static-export-with-bombadil.md) | Property-test the static demo export with Bombadil, never a live backend | proposed | 2026-11-15 |
-| [0013](0013-dev-and-main-change-only-through-prs-on-green-ci.md) | `dev` and `main` change only through PRs on green CI | proposed | 2026-12-02 |
+| [0001](0001-resolve-config-per-request-never-in-the-bundle.md) | Resolve config per request; never bake it into the client bundle | accepted | 2026-07-18 |
+| [0002](0002-the-browser-calls-each-backend-directly.md) | The browser calls each backend directly; Studio has no API proxy | accepted | 2026-04-17 |
+| [0003](0003-gate-every-backend-write-in-its-client.md) | Gate every backend write in its API client, not its component | accepted | 2026-07-21 |
+| [0004](0004-a-delete-carries-the-users-confirmation.md) | A delete carries the user's confirmation to its client | accepted | 2026-11-17 |
+| [0005](0005-generate-wire-types-from-schemas-pinned-at-dev.md) | Generate wire types from schemas pinned at each package's `dev` commit | accepted | 2026-11-04 |
+| [0006](0006-a-static-demo-export-replays-recordings.md) | Publish the public demo as a static export that replays recordings | accepted | 2026-11-13 |
+| [0007](0007-a-per-request-nonce-csp-and-trusted-types-report-only-first.md) | Serve a per-request nonce CSP, and run Trusted Types report-only first | accepted | 2026-11-12 |
+| [0008](0008-suite-docs-live-in-argus-handbook.md) | Suite docs live in argus-handbook; Studio's `/docs` keeps only captioning concepts | accepted | 2026-11-14 |
+| [0009](0009-link-to-standalone-uis-rather-than-duplicate-them.md) | Link to each package's standalone UI rather than duplicate it | accepted | 2026-11-15 |
+| [0010](0010-darkrooms-browser-decides-nothing.md) | Darkroom's browser decides nothing: every verdict and image rule comes from the record | accepted | 2026-11-06 |
+| [0011](0011-dev-mode-reaches-only-the-policy-list.md) | Dev mode reaches only the policy list, and never skips a delete's confirm | accepted | 2026-11-07 |
+| [0012](0012-property-test-the-static-export-with-bombadil.md) | Property-test the static demo export with Bombadil, never a live backend | accepted | 2026-11-15 |
+| [0013](0013-dev-and-main-change-only-through-prs-on-green-ci.md) | `dev` and `main` change only through PRs on green CI | accepted | 2026-12-02 |
 
 `0000-template.md` is the template, not a decision.
