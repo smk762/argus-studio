@@ -1,4 +1,4 @@
-// Generated from smk762/argus-cortex@a65209b (0.16.2.dev8+ga65209b) taxonomy-schema.json.
+// Generated from smk762/argus-cortex@437e631 (0.18.2.dev10+g437e631) taxonomy-schema.json.
 // Do not edit: change schema/pins.json and run `npm run wire:pull`.
 
 export interface CortexWire {
