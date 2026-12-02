@@ -106,12 +106,19 @@ export function withReportSummary(summaries: ReportSummary[], report: EvalReport
 }
 
 /**
- * The run list to show after a purge whose list refresh failed: drop the one run
- * removed by name, and keep the list as it was after a bulk purge (`removed`
- * null), whose survivors are unknown, rather than show no runs at all.
+ * The run list and selection after a purge whose list refresh failed. Deleting
+ * one run drops it (`removed`) and, if it was open, moves to the next. After a
+ * bulk purge (null) some runs may survive and nothing here says which, so the
+ * list and the selection stay as they were.
  */
-export function summariesAfterPurge(summaries: ReportSummary[], removed: string | null): ReportSummary[] {
-  return removed === null ? summaries : summaries.filter((s) => s.run_id !== removed);
+export function afterPurgeUnlisted(
+  summaries: ReportSummary[],
+  removed: string | null,
+  selected: string | null,
+): { summaries: ReportSummary[]; selected: string | null } {
+  if (removed === null) return { summaries, selected };
+  const left = summaries.filter((s) => s.run_id !== removed);
+  return { summaries: left, selected: selected === removed ? (left[0]?.run_id ?? null) : selected };
 }
 
 // --- HITL request shapes (POST /report/{id}/hitl) --------------------------
@@ -320,7 +327,7 @@ export function needsReviewFrames(images: readonly ImageScores[]): number {
 // passes if any member passes, needs review if any is undecided, else fails —
 // and the pass-rate is over groups, not frames.
 
-/** Default GateConfig.run_pass_rate — the bar the group pass-rate must clear. */
+/** Default GateConfig.run_pass_rate, for reports that carry no gate — the bar the group pass-rate must clear. */
 export const RUN_PASS_RATE = 0.75;
 
 /** A reviewer's unsaved decision for one image. */

@@ -108,7 +108,8 @@ export function TrainingRuns({
         setRuns(next);
         setListError(null);
       } catch (caught) {
-        if (signal?.aborted) return;
+        // A failure older than an applied answer is stale too.
+        if (signal?.aborted || !order.accept(seq)) return;
         setListError(caught instanceof Error ? caught.message : String(caught));
       }
     },

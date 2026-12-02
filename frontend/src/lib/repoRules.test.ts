@@ -16,11 +16,13 @@ const code = (text: string) =>
     .map((line) => line.replace(/(^|\s)#.*$/, ""))
     .join("\n");
 
+const isSource = (name: string) => /\.tsx?$/.test(name) && !/\.(test|spec)\.tsx?$/.test(name);
+
 function sources(dir: string, out: string[] = []): string[] {
   for (const name of readdirSync(dir)) {
     const path = join(dir, name);
     if (statSync(path).isDirectory()) sources(path, out);
-    else if (/\.(ts|tsx)$/.test(name) && !/\.test\.ts$/.test(name)) out.push(path);
+    else if (isSource(name)) out.push(path);
   }
   return out;
 }
@@ -216,6 +218,14 @@ describe("enclosingCall", () => {
     }
     const after = "offeredPolicies(p, { a: [1] }, [2], devMode())";
     expect(enclosingCall(after, at(after))).toBe("offeredPolicies");
+  });
+});
+
+describe("sources", () => {
+  // Audit pack-argus-studio-3d02db1960: component tests are tests too.
+  it("leaves every kind of test file out", () => {
+    const names = ["a.ts", "a.tsx", "a.test.ts", "a.test.tsx", "a.spec.ts", "a.spec.tsx", "a.css", "latest.ts"];
+    expect(names.filter(isSource)).toEqual(["a.ts", "a.tsx", "latest.ts"]);
   });
 });
 
