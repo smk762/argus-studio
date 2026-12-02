@@ -15,6 +15,7 @@ All notable changes to argus-studio are recorded here. The format follows [Keep 
 
 ### Changed
 
+- **A Bombadil violation now fails CI** (#241). The job ran for two weeks (2026-11-19 to 12-02) with `continue-on-error`, and none of its 69 runs on any branch broke a property, so the flag is off: a broken property is a red check on the PR, with the trace and replay commands in the job summary as before.
 - **argus-lens is pinned to 0.16.0** (was 0.13.0; `LENS_TAG` in compose, `.env.example` and the README table). The image reports argus-cortex's `/health` contract, so the suite directory lists lens on contract. It also adds the pose check against argus-puppet and the dataset exporters. No compose variable changes. Compose still sets `ARGUS_GPU_COORDINATOR=none` by default, which keeps lens off the broker even when `ARGUS_GPU_BROKER_URL` is set: that is this repo's own suite-settings item (smk762/argus-cortex#209).
 - **Compose services that aren't suite peers say so** (argus-ci `service-peer-label`). `frontend` and `argus-sightline` (UIs), `nudenet` and `ollama` (third-party images), and the `ollama-pull` and `argus-quarry` jobs carry `# nosemgrep: service-peer-label <reason>` on their key lines in `compose.yaml` (and `compose.build.yaml` for the last two), so argus-ci's new rule passes. No service, label or value changes.
 - **Wire schemas follow cortex, forge and proof `dev`** (#298). Forge's `TargetProfile` now carries both modalities, and proof's scorers list their extra model files. Curator stays on the build its bundled recording was made with.
