@@ -22,7 +22,8 @@ import { replaceQuery, useDeepLink } from "@/lib/deepLink";
 import { downloadText } from "@/lib/download";
 import { CapabilityNotice } from "@/components/CapabilityNotice";
 import { Modal } from "@/components/Modal";
-import { Info } from "@/components/Tooltip";
+import { ArchiveDateFilters } from "@/components/gallery/ArchiveDateFilters";
+import { EMPTY_DATES, dateQuery, itemDateRows, type DateForm } from "@/lib/archiveDates";
 import { tileLoading } from "@/lib/imageLoading";
 
 const PAGE_SIZE = 48;
@@ -38,7 +39,7 @@ const selectClass =
 const inputClass =
   "rounded-lg border border-border bg-surface px-3 py-2 text-xs text-foreground placeholder:text-muted/60 focus:border-accent-amber/50 focus:outline-none";
 
-interface Form {
+interface Form extends DateForm {
   q: string;
   exclude: string;
   collection: string;
@@ -48,12 +49,10 @@ interface Form {
   sizedOnly: boolean;
   tone: "" | "bw" | "color";
   medium: string;
-  yearMin: string;
-  yearMax: string;
   sort: "shuffle" | "largest";
 }
 
-const EMPTY_FORM: Form = { q: "", exclude: "", collection: "", licence: "", minShort: 0, orientation: "", sizedOnly: false, tone: "", medium: "", yearMin: "", yearMax: "", sort: "shuffle" };
+const EMPTY_FORM: Form = { q: "", exclude: "", collection: "", licence: "", minShort: 0, orientation: "", sizedOnly: false, tone: "", medium: "", ...EMPTY_DATES, sort: "shuffle" };
 
 const MEDIUM_LABELS: Record<string, string> = {
   photo: "photograph",
@@ -64,11 +63,6 @@ const MEDIUM_LABELS: Record<string, string> = {
   text: "text / document",
   object: "object / sculpture",
 };
-
-function year(v: string): number | undefined {
-  const n = Number(v.trim());
-  return v.trim() !== "" && Number.isInteger(n) ? n : undefined;
-}
 
 function toQuery(f: Form): ArchiveQuery {
   return {
@@ -81,8 +75,7 @@ function toQuery(f: Form): ArchiveQuery {
     sized_only: f.sizedOnly || undefined,
     tone: f.tone || undefined,
     mediums: f.medium ? [f.medium] : undefined,
-    year_min: year(f.yearMin),
-    year_max: year(f.yearMax),
+    ...dateQuery(f),
     sort: f.sort,
   };
 }
@@ -370,32 +363,7 @@ export function ArchiveBrowser({ onLanded }: { onLanded?: () => void }) {
                 ))}
               </select>
             )}
-            {facets?.dated ? (
-              <span className="flex items-center gap-1 text-xs text-muted">
-                year
-                <Info text={`Only ${facets.dated.toLocaleString()} captions mention a year; a range matches only those.`} />
-                <input
-                  value={form.yearMin}
-                  onChange={(e) => apply({ yearMin: e.target.value }, false)}
-                  onBlur={() => apply({})}
-                  placeholder={String(facets.year_range?.[0] ?? "from")}
-                  inputMode="numeric"
-                  aria-label="year from"
-                  className={`${inputClass} w-20`}
-                />
-                –
-                <input
-                  value={form.yearMax}
-                  onChange={(e) => apply({ yearMax: e.target.value }, false)}
-                  onBlur={() => apply({})}
-                  placeholder={String(facets.year_range?.[1] ?? "to")}
-                  inputMode="numeric"
-                  aria-label="year to"
-                  className={`${inputClass} w-20`}
-                />
-                <span className="text-[10px] text-muted">({compact(facets.dated)} dated)</span>
-              </span>
-            ) : null}
+            <ArchiveDateFilters facets={facets} form={form} apply={apply} />
             <select value={form.sort} onChange={(e) => apply({ sort: e.target.value as Form["sort"] })} className={selectClass}>
               <option value="shuffle">shuffled</option>
               <option value="largest">largest first</option>
@@ -702,6 +670,7 @@ function ItemDetail({
   const titleId = useId();
   const sourceUrl = externalUrl(item?.source_url);
   const imageUrl = externalUrl(item?.url);
+  const museumUrl = externalUrl(item?.museum_object_url);
 
   return (
     <Modal labelledBy={titleId} className="max-w-3xl" onClose={onClose}>
@@ -739,11 +708,19 @@ function ItemDetail({
                       .join(" · ")}
                   />
                 )}
+                {itemDateRows(item).map((row) => (
+                  <Row key={row.label} label={row.label} value={row.value} />
+                ))}
                 <Row label="ID" value={item.id} mono />
               </dl>
               {sourceUrl && (
                 <a href={sourceUrl} target="_blank" rel="noopener noreferrer" className="block truncate text-accent-amber-ink hover:text-accent-amber-ink">
                   View source ↗
+                </a>
+              )}
+              {museumUrl && (
+                <a href={museumUrl} target="_blank" rel="noopener noreferrer" className="block truncate text-accent-amber-ink hover:text-accent-amber-ink">
+                  Museum catalogue entry ↗
                 </a>
               )}
               {imageUrl && imageUrl !== sourceUrl && (
