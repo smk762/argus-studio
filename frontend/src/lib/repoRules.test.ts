@@ -49,7 +49,17 @@ export function enclosingCall(line: string, at: number): string | null {
   return null;
 }
 
-const ENV_IMPORT = /import\s*(?:type\s*)?\{([^}]*)\}\s*from\s*["']@\/lib\/curatorEnv["'];?/g;
+// An import or re-export from curatorEnv, by its alias or a relative path (`./curatorEnv`, `../lib/curatorEnv`).
+const ENV_IMPORT =
+  /\b(import|export)\s*(?:type\s*)?\{([^}]*)\}\s*from\s*["'](?:@\/lib\/|(?:\.{1,2}\/)+(?:[\w.-]+\/)*)curatorEnv(?:\.ts)?["'];?/g;
+
+/**
+ * The index of each `devMode(` call on a line, however it is spaced (`devMode ()`, `devMode(` with its `)` on the
+ * next line); a member (`cfg.devMode()`) is not curatorEnv's accessor.
+ */
+export function devModeCalls(line: string): number[] {
+  return [...line.matchAll(/(?<![\w$.])devMode\s*\(/g)].map((m) => m.index);
+}
 
 /**
  * Where a source uses curatorEnv's `devMode` other than by calling it: an alias in its import
@@ -61,9 +71,10 @@ export function devModeReferences(text: string): number[] {
   const lineAt = (i: number) => text.slice(0, i).split("\n").length;
   let imports = false;
   for (const m of text.matchAll(ENV_IMPORT)) {
-    if (!/\bdevMode\b/.test(m[1])) continue;
+    if (!/\bdevMode\b/.test(m[2])) continue;
     imports = true;
-    if (/\bdevMode\s+as\b/.test(m[1])) found.push(lineAt(m.index));
+    // A re-export hands the accessor on under any name; an import may not rename it.
+    if (m[1] === "export" || /\bdevMode\s+as\b/.test(m[2])) found.push(lineAt(m.index));
   }
   if (!imports) return found;
   // Blank the imports (keeping their newlines) so their specifiers are not read as references.
@@ -183,9 +194,9 @@ describe("repo rules", () => {
         .split("\n")
         .forEach((line, i) => {
           // Each call on its own: every devMode() must be a direct argument of offeredPolicies(…).
-          for (const m of line.matchAll(/\bdevMode\(\)/g)) {
+          for (const at of devModeCalls(line)) {
             uses += 1;
-            if (enclosingCall(line, m.index) !== "offeredPolicies") stray.push(`${rel(file)}:${i + 1}`);
+            if (enclosingCall(line, at) !== "offeredPolicies") stray.push(`${rel(file)}:${i + 1}`);
           }
         });
     }
@@ -244,5 +255,28 @@ describe("devModeReferences", () => {
     expect(devModeReferences(`${imp}const o = { devMode };`)).toEqual([2]);
     expect(devModeReferences('import { devMode as d } from "@/lib/curatorEnv";\nd();')).toEqual([1]);
     expect(devModeReferences('import {\n  lensUrl,\n  devMode,\n} from "@/lib/curatorEnv";\nconst x = devMode;')).toEqual([5]);
+  });
+
+  // Audit pack-argus-studio-24ce25779b: a relative import or a re-export reaches the same accessor.
+  it("reads relative imports and re-exports of curatorEnv", () => {
+    expect(devModeReferences('import { devMode as d } from "./curatorEnv";\nnsfwBlur(d());')).toEqual([1]);
+    expect(devModeReferences('import { devMode as d } from "../../lib/curatorEnv";\nd();')).toEqual([1]);
+    expect(devModeReferences('import { devMode } from "../lib/curatorEnv";\nconst x = devMode;')).toEqual([2]);
+    expect(devModeReferences('export { devMode as dm } from "@/lib/curatorEnv";')).toEqual([1]);
+    expect(devModeReferences('export { devMode } from "./curatorEnv";')).toEqual([1]);
+    expect(devModeReferences('import { devMode } from "./curatorEnv";\nofferedPolicies(p, c, devMode());')).toEqual([]);
+    expect(devModeReferences('import { devMode } from "./otherEnv";\nconst x = devMode;')).toEqual([]);
+  });
+});
+
+// Audit pack-argus-studio-07a120eaef: a spaced call is still a call, so the stray-call scan must see it.
+describe("devModeCalls", () => {
+  it("finds a call however it is spaced, and not a member's", () => {
+    expect(devModeCalls("nsfwBlur(devMode ())")).toEqual([9]);
+    expect(devModeCalls("nsfwBlur(devMode( ))")).toEqual([9]);
+    expect(devModeCalls("nsfwBlur(devMode(")).toEqual([9]);
+    expect(devModeCalls("offeredPolicies(p, c, devMode())")).toEqual([22]);
+    expect(devModeCalls("cfg.devMode() + mydevMode()")).toEqual([]);
+    expect(enclosingCall("nsfwBlur(devMode ())", devModeCalls("nsfwBlur(devMode ())")[0])).toBe("nsfwBlur");
   });
 });
