@@ -177,23 +177,25 @@ services:
       - ARGUS_REFINE_BASE_URL=${ARGUS_REFINE_BASE_URL:-http://ollama:11434/v1}
       - ARGUS_REFINE_API_KEY=${ARGUS_REFINE_API_KEY:-}
       - ARGUS_REFINE_VARIANTS=${ARGUS_REFINE_VARIANTS:-}
-      # Sharing the GPU with ComfyUI: free lens's VRAM after N idle seconds.
-      # (ARGUS_GPU_COORDINATOR=lease only serialises argus jobs; ComfyUI does
-      # not take the lease.)
+      # Sharing the GPU with ComfyUI: free lens's VRAM after N idle seconds
+      # (ComfyUI takes no lease from argus-iris or the lock file).
       - ARGUS_IDLE_UNLOAD_S=${ARGUS_IDLE_UNLOAD_S:-}
-      - ARGUS_GPU_COORDINATOR=${ARGUS_GPU_COORDINATOR:-none}
-      # Used by the lease coordinator, which compose.gpu.yaml turns on. Lens and
-      # curator must name the same lock file, in the same host directory below.
+      # The GPU (argus_cortex.gpu). ARGUS_GPU_BROKER_URL and ARGUS_GPU_BROKER_TOKEN
+      # alone (here or in the suite file) ask argus-iris, the suite's GPU broker,
+      # for each lease; it queues by priority and makes room across nodes. The
+      # service registers its own /app/gpu-tenant.yaml, and falls back to the lock
+      # file below while iris cannot be reached. The URL is an IP (the container
+      # does not resolve LAN host names); the token is the suite's caller token.
+      # With no broker URL nothing is gated. ARGUS_GPU_COORDINATOR is an override:
+      # `lease` shares a GPU host with no broker through the lock file alone, one
+      # argus job at a time. Leave it unset with a broker, since it wins over the URL.
+      - ARGUS_GPU_COORDINATOR=${ARGUS_GPU_COORDINATOR-}
+      # Lens, curator and proof must name the same lock file, in the same host
+      # directory below.
       - ARGUS_GPU_LEASE_PATH=/run/argus-gpu/argus-gpu.lock
       - ARGUS_GPU_LEASE_TIMEOUT_S=${ARGUS_GPU_LEASE_TIMEOUT_S:-300}
-      # ARGUS_GPU_COORDINATOR=broker asks argus-iris, the suite's GPU broker,
-      # which queues by priority and makes room across nodes; the lease above
-      # is its fallback while iris is down. The URL is an IP (the container does
-      # not resolve LAN host names); the token is the suite's caller token.
-      - ARGUS_GPU_BROKER_URL=${ARGUS_GPU_BROKER_URL:-}
-      - ARGUS_GPU_BROKER_TOKEN=${ARGUS_GPU_BROKER_TOKEN:-}
-      - ARGUS_GPU_TENANT_MANIFEST=${ARGUS_GPU_TENANT_MANIFEST:-/app/gpu-tenant.yaml}
-      - ARGUS_GPU_BROKER_FALLBACK=${ARGUS_GPU_BROKER_FALLBACK:-lease}
+      - ARGUS_GPU_BROKER_URL=${ARGUS_GPU_BROKER_URL-}
+      - ARGUS_GPU_BROKER_TOKEN=${ARGUS_GPU_BROKER_TOKEN-}
       # iris unloads lens's model through POST /admin/unload (lens 0.13+),
       # behind this token when it is set.
       - ARGUS_ADMIN_TOKEN=${ARGUS_ADMIN_TOKEN:-}
@@ -256,7 +258,7 @@ services:
     # export flow hands off to it. /forge itself works without the curator —
     # point it at any export dir under the shared root.
     profiles: ["curator", "forge", "full"]
-    image: ghcr.io/smk762/argus-curator:${CURATOR_TAG:-0.16.0}
+    image: ghcr.io/smk762/argus-curator:${CURATOR_TAG:-0.25.0}
     ports:
       - "${CURATOR_PORT:-8101}:8101"
     labels:
@@ -325,19 +327,14 @@ services:
       # What the scan already knows, sent as context. Empty sends the image alone.
       - ARGUS_CURATOR_SINGGUARD_CONTEXT=${ARGUS_CURATOR_SINGGUARD_CONTEXT-age,folder,caption,scene}
       - ARGUS_CURATOR_SINGGUARD_POLICY_FILE=${ARGUS_CURATOR_SINGGUARD_POLICY_FILE:-}
-      # One argus GPU job at a time, shared with lens: see the lens service.
-      # compose.gpu.yaml turns the lease on. A CPU image never takes it.
-      - ARGUS_GPU_COORDINATOR=${ARGUS_GPU_COORDINATOR:-none}
+      # The GPU, as lens takes it: argus-iris when a broker URL and token are set,
+      # the lock file as its fallback, nothing gated otherwise; see the lens
+      # service. A CPU image never takes a lease.
+      - ARGUS_GPU_COORDINATOR=${ARGUS_GPU_COORDINATOR-}
       - ARGUS_GPU_LEASE_PATH=/run/argus-gpu/argus-gpu.lock
       - ARGUS_GPU_LEASE_TIMEOUT_S=${ARGUS_GPU_LEASE_TIMEOUT_S:-300}
-      # ARGUS_GPU_COORDINATOR=broker asks argus-iris, the suite's GPU broker,
-      # which queues by priority and makes room across nodes; the lease above
-      # is its fallback while iris is down. The URL is an IP (the container does
-      # not resolve LAN host names); the token is the suite's caller token.
-      - ARGUS_GPU_BROKER_URL=${ARGUS_GPU_BROKER_URL:-}
-      - ARGUS_GPU_BROKER_TOKEN=${ARGUS_GPU_BROKER_TOKEN:-}
-      - ARGUS_GPU_TENANT_MANIFEST=${ARGUS_GPU_TENANT_MANIFEST:-/app/gpu-tenant.yaml}
-      - ARGUS_GPU_BROKER_FALLBACK=${ARGUS_GPU_BROKER_FALLBACK:-lease}
+      - ARGUS_GPU_BROKER_URL=${ARGUS_GPU_BROKER_URL-}
+      - ARGUS_GPU_BROKER_TOKEN=${ARGUS_GPU_BROKER_TOKEN-}
     # The suite file's group (argus-cortex ADR-0009; see argus-lens).
     group_add:
       - "8120"
@@ -449,15 +446,17 @@ services:
       # unsafe, and the report names the detector. Set it empty to skip safety.
       PROOF_NUDENET_URL: ${PROOF_NUDENET_URL-http://host.docker.internal:8130}
       # GPU leases (proof 0.4.0+), as lens and curator take them: one batch lease
-      # per run, given back between seeds. ARGUS_GPU_COORDINATOR=broker asks
-      # argus-iris; the lock file is the fallback.
-      ARGUS_GPU_COORDINATOR: ${ARGUS_GPU_COORDINATOR:-none}
+      # per run, given back between seeds. The pinned proof image is on an
+      # argus-cortex older than 0.15, which asks argus-iris only when
+      # ARGUS_GPU_COORDINATOR=broker (a broker URL alone came in cortex 0.15) and
+      # doesn't find its tenant manifest by itself, so that path stays set here
+      # until proof's image moves on.
+      ARGUS_GPU_COORDINATOR: ${ARGUS_GPU_COORDINATOR-}
       ARGUS_GPU_LEASE_PATH: /run/argus-gpu/argus-gpu.lock
       ARGUS_GPU_LEASE_TIMEOUT_S: ${ARGUS_GPU_LEASE_TIMEOUT_S:-300}
-      ARGUS_GPU_BROKER_URL: ${ARGUS_GPU_BROKER_URL:-}
-      ARGUS_GPU_BROKER_TOKEN: ${ARGUS_GPU_BROKER_TOKEN:-}
+      ARGUS_GPU_BROKER_URL: ${ARGUS_GPU_BROKER_URL-}
+      ARGUS_GPU_BROKER_TOKEN: ${ARGUS_GPU_BROKER_TOKEN-}
       ARGUS_GPU_TENANT_MANIFEST: ${ARGUS_GPU_TENANT_MANIFEST:-/app/gpu-tenant.yaml}
-      ARGUS_GPU_BROKER_FALLBACK: ${ARGUS_GPU_BROKER_FALLBACK:-lease}
     # The suite file's group (argus-cortex ADR-0009; see argus-lens).
     group_add:
       - "8120"

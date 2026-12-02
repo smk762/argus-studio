@@ -9,15 +9,15 @@
 # A source build of the curator also needs CURATOR_GPU=1 in .env: the image tag
 # below says -gpu whatever was built.
 #
-# Lens and curator share the card through a lock file, one job at a time. Set
-# ARGUS_GPU_COORDINATOR=none in .env to turn that off, or broker to ask argus-iris
-# (see .env.example; the lock file is then its fallback).
+# Sharing the card: with ARGUS_GPU_BROKER_URL and ARGUS_GPU_BROKER_TOKEN set (in
+# .env or the suite file), lens and curator ask argus-iris for each lease, with
+# the lock file as its fallback. A host with no broker sets
+# ARGUS_GPU_COORDINATOR=lease in .env so they take turns through the lock file;
+# with neither, nothing is gated (see .env.example).
 #
 # Kept separate so the base stack runs on any machine (CPU-only, no toolkit).
 services:
   argus-lens:
-    environment:
-      - ARGUS_GPU_COORDINATOR=${ARGUS_GPU_COORDINATOR:-lease}
     deploy:
       resources:
         reservations:
@@ -37,9 +37,7 @@ services:
 
   argus-curator:
     # The default image is CPU only, so reserving a GPU for it does nothing.
-    image: ghcr.io/smk762/argus-curator:${CURATOR_TAG:-0.16.0}-gpu
-    environment:
-      - ARGUS_GPU_COORDINATOR=${ARGUS_GPU_COORDINATOR:-lease}
+    image: ghcr.io/smk762/argus-curator:${CURATOR_TAG:-0.25.0}-gpu
     deploy:
       resources:
         reservations:
