@@ -156,7 +156,10 @@ services:
       # refuses every URL.
       - LENS_URL_ALLOWED_HOSTS=${LENS_URL_ALLOWED_HOSTS:-}
       - LENS_URL_FETCH=${LENS_URL_FETCH:-}
-      - HF_HOME=/root/.cache/huggingface
+      # Lens images from 0.18 run as uid 1000 (HOME=/home/lens). Its caches are
+      # mounted under that HOME, which older root images use just as well.
+      - HOME=/home/lens
+      - HF_HOME=/home/lens/.cache/huggingface
       - HF_TRUST_REMOTE_CODE=${HF_TRUST_REMOTE_CODE:-false}
       # Prose from an OpenAI-compatible server (Ollama, vLLM, LM Studio), used by
       # ARGUS_BACKEND=openai-compat or hybrid:wd14+openai-compat. The URL is
@@ -209,6 +212,8 @@ services:
       - "8120"
     volumes:
       - /etc/argus:/etc/argus:ro
+      # Lens 0.18+ runs as uid 1000, so this directory must be writable by it:
+      # create it before the first `up` (`install -d -m 1777 /tmp/argus-gpu`).
       - ${ARGUS_GPU_LOCK_DIR:-/tmp/argus-gpu}:/run/argus-gpu
       # Shared dataset (RW so lens can write caption sidecars next to source images).
       - ${DATASET_DIR:-./data}:/data/images
@@ -221,12 +226,12 @@ services:
       # Harmless if the gallery profile isn't used; required when it is (unless
       # quarry published with --copy).
       - ${QUARRY_HOME:-./quarry}:/data/quarry:ro
-      - ${HF_CACHE_DIR:-${HOME}/.cache/huggingface}:/root/.cache/huggingface
+      - ${HF_CACHE_DIR:-${HOME}/.cache/huggingface}:/home/lens/.cache/huggingface
       # WD14 tagger weights. RW so a new WD14_MODEL_REPO can download into it.
-      - ${WD14_CACHE_DIR:-${HOME}/.cache/wd14_tagger}:/root/.cache/wd14_tagger
+      - ${WD14_CACHE_DIR:-${HOME}/.cache/wd14_tagger}:/home/lens/.cache/wd14_tagger
       # RAM++ photo-tagger checkpoint (~3 GB, downloaded on first use by
       # ARGUS_BACKEND=ram / hybrid:ram+...). Mounted so it survives recreation.
-      - ${RAM_CACHE_DIR:-${HOME}/.cache/ram_plus}:/root/.cache/ram_plus
+      - ${RAM_CACHE_DIR:-${HOME}/.cache/ram_plus}:/home/lens/.cache/ram_plus
     extra_hosts:
       # Reach an Ollama (or other OpenAI-compatible server) on the compose host.
       - "host.docker.internal:host-gateway"
