@@ -2,9 +2,9 @@ import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
-// CLAUDE.md's "Must never happen" rules that are about the shape of the repo
-// rather than the behaviour of a module. Each test here is the check a row of
-// that table names, so a rule and its enforcement move together.
+// INVARIANTS.md's rules that are about the shape of the repo rather than the
+// behaviour of a module. Each test here is the check a row of that table names,
+// so a rule and its enforcement move together.
 
 const frontend = process.cwd();
 const repo = join(frontend, "..");

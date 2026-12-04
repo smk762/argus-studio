@@ -108,7 +108,7 @@ export const loadingSettles = always(
   now(() => page.current.loading).implies(eventually(() => !page.current.loading).within(5, "seconds")),
 );
 
-// CLAUDE.md: darkroom never renders an image for a deleted, omitted, refused or
+// INVARIANTS.md: darkroom never renders an image for a deleted, omitted, refused or
 // failed record, or one whose image the user removed (#263). Each record view
 // carries its outcome (`recordMarks` in lib/darkroom/outcome.ts), read from
 // the record rather than from hasImage(), so this checks the gate from outside.
