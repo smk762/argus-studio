@@ -49,9 +49,16 @@ export function enclosingCall(line: string, at: number): string | null {
   return null;
 }
 
-// An import or re-export from curatorEnv, by its alias or a relative path (`./curatorEnv`, `../lib/curatorEnv`).
-const ENV_IMPORT =
-  /\b(import|export)\s*(?:type\s*)?\{([^}]*)\}\s*from\s*["'](?:@\/lib\/|(?:\.{1,2}\/)+(?:[\w.-]+\/)*)curatorEnv(?:\.ts)?["'];?/g;
+// curatorEnv's module specifier, by its alias or a relative path (`./curatorEnv`, `../lib/curatorEnv`).
+const ENV_PATH = String.raw`["'\`](?:@\/lib\/|(?:\.{1,2}\/)+(?:[\w.-]+\/)*)curatorEnv(?:\.ts)?["'\`]`;
+// An import or re-export from curatorEnv by name, after a default specifier too (`import env, { … }`).
+const ENV_IMPORT = new RegExp(
+  String.raw`\b(import|export)\s*(?:type\b\s*)?(?:[\w$]+\s*,\s*)?\{([^}]*)\}\s*from\s*${ENV_PATH};?`,
+  "g",
+);
+// Audit pack-argus-studio-24008cbd63: forms that hand on every export unnamed, so no alias check can see them:
+// `export * (as ns) from` curatorEnv (a barrel) and a dynamic `import(…curatorEnv…)`.
+const ENV_UNNAMED = new RegExp(String.raw`\bexport\s*\*\s*(?:as\s+[\w$]+\s*)?from\s*${ENV_PATH}|\bimport\s*\(\s*${ENV_PATH}`, "g");
 
 /**
  * The index of each `devMode(` call on a line, however it is spaced (`devMode ()`, `devMode(` with its `)` on the
@@ -67,8 +74,8 @@ export function devModeCalls(line: string): number[] {
  * could reach. Each is `line` (1-based); the import itself is not a use.
  */
 export function devModeReferences(text: string): number[] {
-  const found: number[] = [];
   const lineAt = (i: number) => text.slice(0, i).split("\n").length;
+  const found = [...text.matchAll(ENV_UNNAMED)].map((m) => lineAt(m.index));
   let imports = false;
   for (const m of text.matchAll(ENV_IMPORT)) {
     if (!/\bdevMode\b/.test(m[2])) continue;
@@ -266,6 +273,17 @@ describe("devModeReferences", () => {
     expect(devModeReferences('export { devMode } from "./curatorEnv";')).toEqual([1]);
     expect(devModeReferences('import { devMode } from "./curatorEnv";\nofferedPolicies(p, c, devMode());')).toEqual([]);
     expect(devModeReferences('import { devMode } from "./otherEnv";\nconst x = devMode;')).toEqual([]);
+  });
+
+  // Audit pack-argus-studio-24008cbd63: a default specifier, a barrel or a dynamic import hid the accessor.
+  it("sees the accessor past a default import, a star re-export or a dynamic import", () => {
+    expect(devModeReferences('import env, { devMode as d } from "@/lib/curatorEnv";\nnsfwBlur(d());')).toEqual([1]);
+    expect(devModeReferences('import env, { devMode } from "./curatorEnv";\nconst x = devMode;')).toEqual([2]);
+    expect(devModeReferences('import type { Cfg } from "./curatorEnv";')).toEqual([]);
+    expect(devModeReferences('export * from "./curatorEnv";')).toEqual([1]);
+    expect(devModeReferences('export * as env from "@/lib/curatorEnv";')).toEqual([1]);
+    expect(devModeReferences('const x = 1;\nconst { devMode: d } = await import("@/lib/curatorEnv");')).toEqual([2]);
+    expect(devModeReferences('export * from "./otherEnv";\nconst m = import("./other");')).toEqual([]);
   });
 });
 
