@@ -12,6 +12,12 @@
  *                    for the public GitHub demo.
  *   live           — real scans/exports against the curator URL using folder
  *                    paths on the curator host (e.g. Docker volumes).
+ *
+ * /forge and /proof follow the curator mode unless `ARGUS_FORGE_UI_MODE` /
+ * `ARGUS_PROOF_UI_MODE` is set (#59), so a public demo can keep curator on its
+ * sample while those pages call read-only servers. Gate a page on its own
+ * stage's mode ({@link forgeLive}, {@link proofLive}), never on {@link isLive}
+ * for another service.
  */
 
 import { runtimeConfig, type CuratorUiMode } from "@/lib/runtimeConfig";
