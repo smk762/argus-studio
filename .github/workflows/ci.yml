@@ -97,7 +97,7 @@ jobs:
   # A violation fails the job: two weeks of runs (2026-11-19 to 12-02, 69 on every branch)
   # found none, so continue-on-error came off (#241).
   bombadil:
-    uses: smk762/argus-ci/.github/workflows/bombadil.yml@v1
+    uses: smk762/argus-ci/.github/workflows/bombadil.yml@9e68932e22d7dcaba7c0536e2385d20e6abcfdc0 # v1.0.0
     with:
       working-directory: frontend
       # Same Node as the image's base (frontend/Dockerfile) and the other jobs here.
@@ -128,4 +128,4 @@ jobs:
   suite-rules:
     # argus-ci suite rules: lint rules that each eliminate a finding class. New violations fail;
     # existing ones are in .suite-rules-baseline.json, which may only shrink.
-    uses: smk762/argus-ci/.github/workflows/suite-rules.yml@v1
+    uses: smk762/argus-ci/.github/workflows/suite-rules.yml@9e68932e22d7dcaba7c0536e2385d20e6abcfdc0 # v1.0.0
