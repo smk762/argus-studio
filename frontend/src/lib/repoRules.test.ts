@@ -57,8 +57,13 @@ const ENV_IMPORT = new RegExp(
   "g",
 );
 // Audit pack-argus-studio-24008cbd63: forms that hand on every export unnamed, so no alias check can see them:
-// `export * (as ns) from` curatorEnv (a barrel) and a dynamic `import(…curatorEnv…)`.
-const ENV_UNNAMED = new RegExp(String.raw`\bexport\s*\*\s*(?:as\s+[\w$]+\s*)?from\s*${ENV_PATH}|\bimport\s*\(\s*${ENV_PATH}`, "g");
+// `export * (as ns) from` curatorEnv (a barrel) and a dynamic `import(…curatorEnv…)`. Audit packs
+// pack-argus-studio-d17918ce32, pack-argus-studio-21eb164460: a namespace import (`import * as env`, after a
+// default specifier too) hands them on as well, and `const { devMode: d } = env` has no `.devMode` to find.
+const ENV_UNNAMED = new RegExp(
+  String.raw`\bexport\s*\*\s*(?:as\s+[\w$]+\s*)?from\s*${ENV_PATH}|\bimport\s*\(\s*${ENV_PATH}|\bimport\s+(?:[\w$]+\s*,\s*)?\*\s*as\s+[\w$]+\s+from\s*${ENV_PATH}`,
+  "g",
+);
 
 /**
  * The index of each `devMode(` call on a line, however it is spaced (`devMode ()`, `devMode(` with its `)` on the
@@ -284,6 +289,14 @@ describe("devModeReferences", () => {
     expect(devModeReferences('export * as env from "@/lib/curatorEnv";')).toEqual([1]);
     expect(devModeReferences('const x = 1;\nconst { devMode: d } = await import("@/lib/curatorEnv");')).toEqual([2]);
     expect(devModeReferences('export * from "./otherEnv";\nconst m = import("./other");')).toEqual([]);
+  });
+
+  // Audit packs pack-argus-studio-d17918ce32, pack-argus-studio-21eb164460: a namespace import hid it too.
+  it("sees the accessor past a namespace import", () => {
+    expect(devModeReferences('import * as env from "./curatorEnv";\nconst { devMode: d } = env;\nnsfwBlur(d());')).toEqual([1]);
+    expect(devModeReferences('import * as env from "@/lib/curatorEnv";\nnsfwBlur(env["devMode"]());')).toEqual([1]);
+    expect(devModeReferences('import cfg, * as env from "../lib/curatorEnv";')).toEqual([1]);
+    expect(devModeReferences('import * as other from "./otherEnv";\nconst { devMode: d } = other;')).toEqual([]);
   });
 });
 
