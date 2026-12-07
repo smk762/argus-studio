@@ -80,6 +80,37 @@ def test_failed_install_puts_the_old_thumbs_back(tmp_path: Path, monkeypatch: py
     assert [p.name for p in tmp_path.iterdir()] == ["thumbs"]
 
 
+# Audit pack-argus-studio-6090c91b6f: a kill between the two renames leaves no thumbs/; the next run puts it back.
+def test_next_run_restores_the_old_thumbs_after_a_kill(tmp_path: Path) -> None:
+    old_bundle(tmp_path)
+    (tmp_path / "thumbs").rename(tmp_path / ".thumbs-old-abc")  # killed here: old set aside, new set never renamed in
+    (tmp_path / ".thumbs-xyz").mkdir()  # its half-fetched staging dir
+    rec.recover_thumbs(tmp_path)
+    assert (tmp_path / "thumbs" / "old.webp").read_bytes() == b"old"
+    assert [p.name for p in tmp_path.iterdir()] == ["thumbs"]
+
+
+def test_next_run_after_a_kill_fails_with_the_old_thumbs_in_place(tmp_path: Path) -> None:
+    old_bundle(tmp_path)
+    (tmp_path / "thumbs").rename(tmp_path / ".thumbs-old-abc")
+
+    def fetch(rel: str) -> bytes:
+        raise OSError("curator down")
+
+    with pytest.raises(OSError):
+        rec.record_thumbs(summary("a.jpg"), tmp_path, fetch)
+    assert (tmp_path / "thumbs" / "old.webp").read_bytes() == b"old"
+    assert [p.name for p in tmp_path.iterdir()] == ["thumbs"]
+
+
+def test_leftovers_go_when_the_thumbs_are_in_place(tmp_path: Path) -> None:
+    old_bundle(tmp_path)
+    (tmp_path / ".thumbs-old-abc").mkdir()  # killed after the swap, before the old set was deleted
+    rec.recover_thumbs(tmp_path)
+    assert (tmp_path / "thumbs" / "old.webp").read_bytes() == b"old"
+    assert [p.name for p in tmp_path.iterdir()] == ["thumbs"]
+
+
 def test_failed_cleanup_keeps_the_new_thumbs(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     old_bundle(tmp_path)
     real_rmtree = rec.shutil.rmtree
