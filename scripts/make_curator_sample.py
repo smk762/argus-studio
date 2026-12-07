@@ -35,6 +35,7 @@ import argparse
 import hashlib
 import io
 import json
+import urllib.parse
 import urllib.request
 from dataclasses import dataclass
 from pathlib import Path
@@ -125,6 +126,37 @@ CULL_FRAMES = [
 ]
 
 
+def _http_only_opener() -> urllib.request.OpenerDirector:
+    """An opener with handlers for http(s) alone. urlopen's default one also opens file:, ftp: and data:.
+
+    UnknownHandler makes any other scheme raise "unknown url type", including a redirect that switches scheme.
+    """
+    opener = urllib.request.OpenerDirector()
+    for handler in (
+        urllib.request.UnknownHandler,
+        urllib.request.HTTPHandler,
+        urllib.request.HTTPSHandler,
+        urllib.request.HTTPDefaultErrorHandler,
+        urllib.request.HTTPRedirectHandler,
+        urllib.request.HTTPErrorProcessor,
+    ):
+        opener.add_handler(handler())
+    return opener
+
+
+_HTTP_ONLY = _http_only_opener()
+
+
+def open_http(url: str, timeout: float):
+    """Open *url* for reading. Refuses anything but http(s): urllib would otherwise open file: and ftp: too."""
+    parsed = urllib.parse.urlsplit(url)
+    if parsed.scheme not in ("http", "https"):
+        raise ValueError(f"refusing a non-http(s) URL: {url!r}")
+    if not parsed.netloc:
+        raise ValueError(f"refusing a URL with no host: {url!r}")
+    return _HTTP_ONLY.open(urllib.request.Request(url), timeout=timeout)
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--quarry", required=True, help="argus-quarry base URL")
@@ -136,11 +168,11 @@ def main() -> None:
     from PIL import Image, ImageFilter, ImageOps
 
     def fetch(frame: Frame) -> tuple[dict, Image.Image]:
-        with urllib.request.urlopen(f"{base}/archives/pd12m/items/{frame.pd12m_id}", timeout=60) as resp:
+        with open_http(f"{base}/archives/pd12m/items/{frame.pd12m_id}", timeout=60) as resp:
             item = json.load(resp)
         if item.get("licence") != "CC0":
             raise SystemExit(f"{frame.rel}: PD12M item {frame.pd12m_id} is {item.get('licence')!r}, not CC0")
-        with urllib.request.urlopen(item["url"], timeout=120) as resp:
+        with open_http(item["url"], timeout=120) as resp:
             data = resp.read()
         got = hashlib.sha256(data).hexdigest()
         if got != frame.sha256:

@@ -94,3 +94,31 @@ def test_failed_cleanup_keeps_the_new_thumbs(tmp_path: Path, monkeypatch: pytest
     monkeypatch.setattr(rec.shutil, "rmtree", rmtree)
     rec.record_thumbs(summary("a.jpg"), tmp_path, lambda rel: webp(1, 1))
     assert sorted(p.name for p in (tmp_path / "thumbs").iterdir()) == ["a.webp"]
+
+
+def test_open_http_refuses_a_non_http_scheme() -> None:
+    for url in ("file:///etc/passwd", "ftp://example.com/a", "http:///no-host"):
+        with pytest.raises(ValueError):
+            rec.open_http(url, timeout=1)
+
+
+def test_open_http_sends_an_http_url_to_the_opener(monkeypatch: pytest.MonkeyPatch) -> None:
+    seen: dict[str, object] = {}
+
+    class Response:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            return False
+
+    def fake_open(request, timeout):
+        seen["url"] = request.full_url
+        seen["timeout"] = timeout
+        seen["data"] = request.data
+        return Response()
+
+    monkeypatch.setattr(rec._HTTP_ONLY, "open", fake_open)
+    with rec.open_http("https://127.0.0.1:8101/health", timeout=30) as resp:
+        assert isinstance(resp, Response)
+    assert seen == {"url": "https://127.0.0.1:8101/health", "timeout": 30, "data": None}
