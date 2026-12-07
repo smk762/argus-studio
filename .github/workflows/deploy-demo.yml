@@ -27,10 +27,12 @@ jobs:
       (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    # On the job, so a skipped run never cancels a deploy.
+    # On the job, so a skipped run never joins the queue. Never cancel: a run whose plan says no-go
+    # (missing secrets, a superseded commit) still takes the group, and would otherwise kill a deploy
+    # mid-upload. A newer run waits instead; GitHub keeps only the newest one pending.
     concurrency:
       group: pages-${{ github.ref }}
-      cancel-in-progress: true
+      cancel-in-progress: false
     defaults:
       run:
         working-directory: frontend
