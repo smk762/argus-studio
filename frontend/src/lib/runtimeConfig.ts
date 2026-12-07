@@ -173,7 +173,9 @@ function normalizeBase(value: string, name = "API base"): string {
  * `ARGUS_LENS_BROWSER_URL`), honoured only when its value is a path. That name is
  * now the suite-wide *server* URL of the service (argus-cortex `peers`,
  * smk762/argus-cortex#209), so an absolute URL under it is another service's
- * setting and an empty one says nothing: both are ignored here.
+ * setting and an empty one says nothing: both are ignored here, with a warning
+ * (read only when `newName` is unset), since on the frontend either is most
+ * likely a line left from before the rename.
  */
 function deprecatedPath(
   source: Record<string, string | undefined>,
@@ -181,7 +183,12 @@ function deprecatedPath(
   newName: string,
 ): string | undefined {
   const value = source[oldName]?.trim();
-  if (!value?.startsWith("/")) return undefined;
+  if (value === undefined) return undefined;
+  if (!value.startsWith("/")) {
+    const what = value === "" ? "empty (it no longer means same origin)" : "a server URL, not the browser's";
+    console.warn(`[argus] ${oldName} is set but not used: ${what}. Set ${newName} for the browser.`);
+    return undefined;
+  }
   console.warn(`[argus] ${oldName} is deprecated as a browser path; set ${newName} instead.`);
   return value;
 }

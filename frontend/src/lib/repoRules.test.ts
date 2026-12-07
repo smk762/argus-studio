@@ -107,6 +107,28 @@ function composeServices(text: string): Record<string, string> {
   return out;
 }
 
+/**
+ * `${{ … }}` expressions inside a workflow's `run:` scripts that are not one of the fixed `github` values. Actions
+ * pastes an expression into the script before the shell runs, so a step output, an input or event text there runs
+ * as code: such a value goes through `env:` and is read as `"$NAME"`. Returns each as `line: expression`.
+ */
+export function runExpressions(yaml: string): string[] {
+  const fixed = /^(github\.(repository|run_id|run_number|sha|server_url|workspace))$/;
+  const found: string[] = [];
+  let script: number | null = null; // the column of the `run:` key whose block scalar we are in
+  yaml.split("\n").forEach((line, i) => {
+    const indent = line.length - line.trimStart().length;
+    if (script !== null && line.trim() && indent <= script) script = null;
+    const run = /^(\s*(?:-\s+)?)run:\s*(.*)$/.exec(line);
+    const text = script !== null ? line : run ? run[2] : "";
+    if (run && script === null) script = /^[|>]/.test(run[2]) ? run[1].length : null;
+    for (const m of text.matchAll(/\$\{\{\s*(.*?)\s*\}\}/g)) {
+      if (!fixed.test(m[1])) found.push(`${i + 1}: ${m[1]}`);
+    }
+  });
+  return found;
+}
+
 describe("repo rules", () => {
   it("runs the repo-root rules in CI", () => {
     if (process.env.CI) expect(hasRepo).toBe(true);
@@ -127,6 +149,12 @@ describe("repo rules", () => {
     expect(composes.filter((f) => arms(read(join(repo, f))))).toEqual(["compose.train.yaml"]);
     // The example env must not arm it either: compose reads .env for every stack.
     expect(arms(read(join(repo, ".env.example")))).toBe(false);
+  });
+
+  it.skipIf(!hasRepo)("no workflow pastes a step output, input or event text into a script", () => {
+    const dir = join(repo, ".github/workflows");
+    const pasted = readdirSync(dir).flatMap((f) => runExpressions(read(join(dir, f))).map((e) => `${f}:${e}`));
+    expect(pasted).toEqual([]);
   });
 
   it.skipIf(!hasRepo)("no workflow layers compose.train.yaml", () => {
@@ -296,5 +324,33 @@ describe("devModeCalls", () => {
     expect(devModeCalls("offeredPolicies(p, c, devMode())")).toEqual([22]);
     expect(devModeCalls("cfg.devMode() + mydevMode()")).toEqual([]);
     expect(enclosingCall("nsfwBlur(devMode ())", devModeCalls("nsfwBlur(devMode ())")[0])).toBe("nsfwBlur");
+  });
+});
+
+describe("runExpressions", () => {
+  it("finds an output, input or event value in a block script, however it is spaced", () => {
+    const yaml = [
+      "    steps:",
+      "      - name: x",
+      "        run: |",
+      '          for n in ${{ steps.v.outputs.names }}; do',
+      '            gh api "repos/${{ github.repository }}/issues"',
+      '            echo "${{inputs.title}}"',
+      "          done",
+      "        env:",
+      "          NAMES: ${{ steps.v.outputs.names }}",
+      "      - run: echo ${{ github.event.issue.title }}",
+      "      - run: >-",
+      "          echo ${{ github.head_ref }}",
+      "      - uses: a/b@c",
+      "        with:",
+      "          x: ${{ steps.v.outputs.names }}",
+    ].join("\n");
+    expect(runExpressions(yaml)).toEqual([
+      "4: steps.v.outputs.names",
+      "6: inputs.title",
+      "10: github.event.issue.title",
+      "12: github.head_ref",
+    ]);
   });
 });

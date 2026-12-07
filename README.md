@@ -477,7 +477,8 @@ rename. That name is now the suite-wide **server** URL of each service
 no longer reads it for the frontend: rename the lines in your `.env`
 ([CHANGELOG](CHANGELOG.md) has the table). Outside this compose file the frontend
 still accepts an old name whose value is a path (`/api/lens`), with a deprecation
-warning in its log; an absolute URL or an empty value under an old name is ignored.
+warning in its log; an absolute URL or an empty value under an old name is ignored,
+and the log says so.
 
 The pre-existing `NEXT_PUBLIC_*` names are still honoured as a fallback for older
 `.env` files. The one rename that is not a straight prefix swap:
