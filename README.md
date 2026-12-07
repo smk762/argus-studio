@@ -479,7 +479,7 @@ every call fails until the backends are reachable from it. Two setups work:
 Loopback stops the network, not a page in your own browser. Lens, curator, forge
 and darkroom refuse a cross-site write and a DNS-rebound host (argus-cortex's
 `cross_site_refuse`); proof and atlas don't yet, so keep `DEVMODE` off while you
-browse other sites if proof is running.
+browse other sites if proof is running (ADR 0015).
 
 Behind a reverse proxy, give each service a **path prefix** on the proxy's origin:
 
