@@ -96,15 +96,19 @@ def fetch_thumbs(summary: dict, staging: Path, fetch) -> dict[str, tuple[int, in
     collision) raises before the live thumbs/ directory is touched.
     """
     dims: dict[str, tuple[int, int]] = {}
-    written: dict[Path, str] = {}
+    written: dict[str, str] = {}
     for row in summary["results"]:
         rel = row["rel_path"]
         dest = thumb_dest(staging, rel)
         # a/foo.jpg and a/foo.png would both become a/foo.webp: refuse rather
         # than let the second overwrite the first under two manifest keys.
-        if dest in written:
-            raise SystemExit(f"thumbnail collision: {written[dest]!r} and {rel!r} both map to {dest.relative_to(staging)}")
-        written[dest] = rel
+        # Keyed case-folded: on a case-insensitive filesystem (macOS by
+        # default) a/Foo.webp and a/foo.webp are one file, and the static
+        # demo is served from any of them.
+        key = str(dest.relative_to(staging)).casefold()
+        if key in written:
+            raise SystemExit(f"thumbnail collision: {written[key]!r} and {rel!r} both map to {dest.relative_to(staging)}")
+        written[key] = rel
         data = fetch(rel)
         dims[rel] = webp_size(data)
         dest.parent.mkdir(parents=True, exist_ok=True)

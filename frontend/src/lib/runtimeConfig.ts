@@ -138,6 +138,14 @@ function firstNonEmpty(
  * succeeds with `curator:` as the scheme, which is exactly the scheme-less
  * mistake {@link normalizeBase} exists to catch.
  */
+/**
+ * An origin-relative path (`/api/lens`): one leading `/`. A browser reads `//host` (and `/\host`) as an absolute
+ * URL on another host, so those are not paths, however they start.
+ */
+function isPath(value: string): boolean {
+  return value.startsWith("/") && !value.startsWith("//") && !value.startsWith("/\\");
+}
+
 function isAbsoluteUrl(value: string): boolean {
   try {
     const { protocol } = new URL(value);
@@ -159,7 +167,7 @@ function isAbsoluteUrl(value: string): boolean {
  */
 function normalizeBase(value: string, name = "API base"): string {
   const base = value.trim().replace(/\/+$/, "");
-  if (base !== "" && !base.startsWith("/") && !isAbsoluteUrl(base)) {
+  if (base !== "" && !isPath(base) && !isAbsoluteUrl(base)) {
     console.warn(
       `[argus] ${name}="${base}" is not a valid absolute URL or "/"-prefixed path; ` +
         `requests to it will fail. Set it to a full URL, a path prefix, or empty for same-origin.`,
@@ -184,7 +192,7 @@ function deprecatedPath(
 ): string | undefined {
   const value = source[oldName]?.trim();
   if (value === undefined) return undefined;
-  if (!value.startsWith("/")) {
+  if (!isPath(value)) {
     const what = value === "" ? "empty (it no longer means same origin)" : "a server URL, not the browser's";
     console.warn(`[argus] ${oldName} is set but not used: ${what}. Set ${newName} for the browser.`);
     return undefined;
@@ -218,7 +226,7 @@ function resolveBase(
 function resolveLink(source: Record<string, string | undefined>, name: string, oldName?: string): string {
   const value = firstNonEmpty(source, [name]) ?? (oldName ? deprecatedPath(source, oldName, name) : undefined);
   if (value === undefined) return "";
-  if (value.startsWith("/") || isAbsoluteUrl(value)) return value.replace(/\/+$/, "");
+  if (isPath(value) || isAbsoluteUrl(value)) return value.replace(/\/+$/, "");
   console.warn(`[argus] ${name}="${value}" is not a valid absolute URL or "/"-prefixed path; omitting the link.`);
   return "";
 }
