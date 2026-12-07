@@ -56,6 +56,12 @@ jobs:
           number=$(gh issue list --state open --search "\"$title\" in:title" --json number --jq '.[0].number // empty')
           if [ -z "$behind" ]; then
             echo "Every recording is at its package's dev HEAD."
+            # An issue left open would still list the packages that were behind: close it, saying why.
+            if [ -n "$number" ]; then
+              gh issue close "$number" --reason completed \
+                --comment "Every recorded demo sample is now at its package's dev HEAD ($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID)."
+              echo "Closed #$number."
+            fi
             exit 0
           fi
           body="These recorded demo samples were made by an older \`dev\` commit than their package's current one:
