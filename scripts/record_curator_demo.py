@@ -112,6 +112,23 @@ def fetch_thumbs(summary: dict, staging: Path, fetch) -> dict[str, tuple[int, in
     return dims
 
 
+def recover_thumbs(out: Path) -> None:
+    """Undo what a killed run left behind (audit pack 6090c91b6f).
+
+    A kill between moving the old set aside and renaming the new one in leaves no
+    thumbs/ at all, with the old set in `.thumbs-old-*`: that set still matches the
+    committed scan.json and recording.json, so it goes back. Any other leftover
+    (a half-fetched `.thumbs-*`, an old set the run never got to delete) is dropped.
+    """
+    thumbs = out / "thumbs"
+    olds = sorted(out.glob(".thumbs-old-*"), key=lambda p: p.stat().st_mtime)
+    if not thumbs.exists() and olds:
+        olds.pop().rename(thumbs)
+    for leftover in out.glob(".thumbs-*"):
+        if leftover.is_dir():
+            shutil.rmtree(leftover, ignore_errors=True)
+
+
 def record_thumbs(summary: dict, out: Path, fetch) -> dict[str, tuple[int, int]]:
     """Replace out/thumbs with the new recording's thumbnails, all or nothing.
 
@@ -121,6 +138,7 @@ def record_thumbs(summary: dict, out: Path, fetch) -> dict[str, tuple[int, int]]
     they were, still describing each other.
     """
     out.mkdir(parents=True, exist_ok=True)
+    recover_thumbs(out)
     staging = Path(tempfile.mkdtemp(prefix=".thumbs-", dir=out))
     try:
         dims = fetch_thumbs(summary, staging, fetch)
