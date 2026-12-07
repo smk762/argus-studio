@@ -35,5 +35,6 @@ The records below were backfilled from `CLAUDE.md` and merged PRs (#318, #320), 
 | [0011](0011-dev-mode-reaches-only-the-policy-list.md) | Dev mode reaches only the policy list, and never skips a delete's confirm | accepted | 2026-11-07 |
 | [0012](0012-property-test-the-static-export-with-bombadil.md) | Property-test the static demo export with Bombadil, never a live backend | accepted | 2026-11-15 |
 | [0013](0013-dev-and-main-change-only-through-prs-on-green-ci.md) | `dev` and `main` change only through PRs on green CI | accepted | 2026-12-02 |
+| [0014](0014-backends-bind-to-loopback-by-default.md) | The backends bind to loopback by default | accepted | 2026-12-07 |
 
 `0000-template.md` is the template, not a decision.
