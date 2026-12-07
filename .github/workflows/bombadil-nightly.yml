@@ -75,7 +75,9 @@ jobs:
         if: failure() && steps.bombadil.outcome == 'failure'
         run: |
           trace="$GITHUB_WORKSPACE/bombadil-output/trace.jsonl"
-          names="$(jq -r '.violations[]?.name' "$trace" 2>/dev/null | sort -u | tr '\n' ' ')"
+          # Property names are spec.ts identifiers. Anything else in the trace is dropped, never passed on: the
+          # names reach shell scripts below (through env, never interpolated into them) and issue titles.
+          names="$(jq -r '.violations[]?.name' "$trace" 2>/dev/null | grep -E '^[A-Za-z_][A-Za-z0-9_]*$' | sort -u | tr '\n' ' ' || true)"
           echo "names=$names" >> "$GITHUB_OUTPUT"
           echo "Violated: ${names:-none found in the trace}"
 
@@ -84,8 +86,10 @@ jobs:
         if: failure() && steps.violated.outputs.names != ''
         continue-on-error: true
         timeout-minutes: 20
+        env:
+          NAMES: ${{ steps.violated.outputs.names }}
         run: |
-          first="$(echo "${{ steps.violated.outputs.names }}" | awk '{print $1}')"
+          first="${NAMES%% *}"
           npx bombadil browser shrink --headless --no-sandbox \
             --trace "$GITHUB_WORKSPACE/bombadil-output" --property "$first" \
             --time-limit 15m --output-path "$GITHUB_WORKSPACE/bombadil-output/shrunk" \
@@ -103,9 +107,11 @@ jobs:
         if: failure() && steps.violated.outputs.names != ''
         env:
           GH_TOKEN: ${{ github.token }}
+          NAMES: ${{ steps.violated.outputs.names }}
         run: |
           run_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
-          for name in ${{ steps.violated.outputs.names }}; do
+          # Split on spaces only: each is an identifier (the Violated properties step filtered them).
+          for name in $NAMES; do
             title="bombadil: $name violated"
             body="$(cat <<EOF
           The nightly Bombadil run ($run_url, \`${GITHUB_SHA::7}\`) violated \`$name\`.

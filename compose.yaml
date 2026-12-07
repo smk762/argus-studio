@@ -539,6 +539,8 @@ services:
     # change, ASPRS accuracy). Not part of `full`: a separate audience (land
     # surveyors), driven by its own UI below rather than a studio page.
     image: ghcr.io/smk762/argus-survey:${SURVEY_TAG:-0.1.1}
+    # The owner of ./out/survey, so jobs can write there. Set UID and GID in .env (`id -u`, `id -g`): bash's
+    # $UID is not exported, so compose never sees it from the shell, and an unset pair runs as 1000:1000.
     user: "${UID:-1000}:${GID:-1000}"
     command: [argus-survey, serve, --host, 0.0.0.0, --port, "8107", --cors]
     ports:

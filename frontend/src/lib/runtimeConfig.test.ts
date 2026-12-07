@@ -57,7 +57,7 @@ describe("resolveRuntimeConfig", () => {
     expect(warn).toHaveBeenCalledWith(expect.stringContaining("ARGUS_MASK_UI_URL"));
   });
 
-  it("ignores a server URL or an empty value under a pre-rename name", () => {
+  it("ignores a server URL or an empty value under a pre-rename name, and says so", () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     // The suite-wide peer URL (argus-cortex peers) is never the browser's base.
     const c = resolveRuntimeConfig({
@@ -71,7 +71,17 @@ describe("resolveRuntimeConfig", () => {
     expect(c.curatorUrl).toBe("http://localhost:8101");
     expect(c.proofUrl).toBe("https://proof.example");
     expect(c.maskUrl).toBe("");
-    expect(warn).not.toHaveBeenCalled();
+    // Each is named, so a .env line left from before the rename is visible at startup, not only in the browser.
+    expect(warn).toHaveBeenCalledTimes(4);
+    for (const [old, now] of [
+      ["ARGUS_LENS_URL", "ARGUS_LENS_BROWSER_URL"],
+      ["ARGUS_CURATOR_URL", "ARGUS_CURATOR_BROWSER_URL"],
+      ["ARGUS_PROOF_URL", "ARGUS_PROOF_BROWSER_URL"],
+      ["ARGUS_MASK_URL", "ARGUS_MASK_UI_URL"],
+    ]) {
+      expect(warn).toHaveBeenCalledWith(expect.stringMatching(new RegExp(`${old} is set but not used.*${now}`)));
+    }
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining("no longer means same origin"));
   });
 
   it("prefers the new name over a path under the pre-rename one", () => {
