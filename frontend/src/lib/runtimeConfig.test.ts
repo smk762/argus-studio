@@ -41,6 +41,15 @@ describe("resolveRuntimeConfig", () => {
     expect(c.proofUrl).toBe("/api/proof");
   });
 
+  // Audit pack-argus-studio-99c6bfbf29: `//host` starts with "/" but a browser sends it to another host.
+  it.each(["//evil.example", "//evil.example/api", "/\\evil.example"])("does not take %s for a path", (value) => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const c = resolveRuntimeConfig({ ARGUS_LENS_BROWSER_URL: value, ARGUS_MASK_UI_URL: value });
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining("ARGUS_LENS_BROWSER_URL"));
+    expect(c.maskUrl).toBe(""); // a link is dropped, not sent off-site
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining("omitting the link"));
+  });
+
   it("warns about a scheme-less base instead of silently accepting it", () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     expect(resolveRuntimeConfig({ ARGUS_CURATOR_BROWSER_URL: "curator:8101" }).curatorUrl).toBe("curator:8101");

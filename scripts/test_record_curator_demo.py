@@ -55,6 +55,12 @@ def test_collision_leaves_the_old_thumbs(tmp_path: Path) -> None:
     assert old.exists()
 
 
+def test_names_that_differ_only_in_case_collide(tmp_path: Path) -> None:
+    """On a case-insensitive filesystem a/Foo.webp and a/foo.webp are one file: refused like an exact collision."""
+    with pytest.raises(SystemExit, match="collision"):
+        rec.record_thumbs(summary("a/Foo.jpg", "a/foo.png"), tmp_path, lambda rel: webp(1, 1))
+
+
 def test_success_replaces_the_thumbs(tmp_path: Path) -> None:
     old_bundle(tmp_path)
     dims = rec.record_thumbs(summary("a.jpg", "sub/b.jpg"), tmp_path, lambda rel: webp(10, 20))

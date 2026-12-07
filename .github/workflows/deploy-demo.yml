@@ -18,6 +18,7 @@ on:
 
 permissions:
   contents: read
+  actions: read # a tag's deploy reads CI's runs for the tagged commit
 
 jobs:
   deploy:
@@ -26,7 +27,7 @@ jobs:
       github.event_name != 'workflow_run' ||
       (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 40
     # On the job, so a skipped run never joins the queue. Never cancel: a run whose plan says no-go
     # (missing secrets, a superseded commit) still takes the group, and would otherwise kill a deploy
     # mid-upload. A newer run waits instead; GitHub keeps only the newest one pending.
@@ -44,6 +45,31 @@ jobs:
           prod-from: tag
           cloudflare-api-token: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           cloudflare-account-id: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+
+      # A dev commit deploys only from its passed CI run (workflow_run). A tag is pushed by hand, so it deploys only a
+      # commit CI passed on: the release's merge commit on main, whose push run CI makes. A run still going is
+      # waited for (a tag pushed straight after the merge); a failed one, or none within 15 minutes, stops it.
+      - name: CI passed on the tagged commit
+        if: steps.plan.outputs.go == 'true' && startsWith(github.ref, 'refs/tags/')
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ github.sha }}
+        run: |
+          for _ in $(seq 1 30); do
+            runs=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?head_sha=$SHA&event=push" \
+              --jq '[.workflow_runs[] | {status, conclusion}]')
+            if echo "$runs" | jq -e 'any(.[]; .conclusion == "success")' >/dev/null; then
+              echo "CI passed on ${SHA::7}."
+              exit 0
+            fi
+            if echo "$runs" | jq -e 'length > 0 and all(.[]; .status == "completed")' >/dev/null; then
+              echo "::error::CI did not pass on ${SHA::7}: not deploying $GITHUB_REF_NAME to production"
+              exit 1
+            fi
+            sleep 30
+          done
+          echo "::error::no passing CI run on ${SHA::7} within 15 minutes: tag a commit CI ran on (the release's merge commit on main)"
+          exit 1
 
       - if: steps.plan.outputs.go == 'true'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

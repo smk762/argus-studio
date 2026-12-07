@@ -17,6 +17,7 @@ here. [CLAUDE.md](CLAUDE.md) keeps only what no check catches, including the row
 | Render a darkroom image for a deleted, omitted, refused or failed record, or a removed one | `components/darkroom/recordImages.test.ts` renders every view for every fixture record and reads the markup; `lib/darkroom/outcome.test.ts` pins `hasImage()`; Bombadil `darkroomWithholdsImages` checks the pages it reaches |
 | Push to `dev` or `main` outside a PR, merge one on red CI, or merge into `main` other than by a merge commit | GitHub rulesets on both branches (`check`, `static-overflow`, `bombadil` required; no bypass) |
 | Paste a step output, an input or event text into a workflow's `run:` script (only fixed `github` values; the rest go through `env:`) | `repoRules.test.ts` (`runExpressions`) |
+| Deploy a `v*` tag to production without a passed `ci.yml` run on the tagged commit | `repoRules.test.ts` (the deploy job's gate step precedes its checkout) |
 | Hand-edit `src/lib/generated/` | CI `npm run wire:check` (`ci.yml`) |
 | Hand-edit `frontend/vendor/dh/` | CI `dh-shared` job, `dhShared.test.ts` |
 | Hand-edit recorded demo output, or move curator's wire pin without its recording | `demoRecordings.test.ts` |

@@ -124,10 +124,11 @@ services:
       - ARGUS_PEER=lens
       - ARGUS_BACKEND=${ARGUS_BACKEND:-hybrid}
       # Backends a caption request may switch to (comma-separated; the default is
-      # always allowed). Empty = any registered backend. A public or shared-GPU
-      # host should set it to ARGUS_BACKEND alone, so no visitor loads a second
-      # model. Lens images before per-request selection (lens#107) ignore it.
-      - ARGUS_ALLOWED_BACKENDS=${ARGUS_ALLOWED_BACKENDS:-}
+      # always allowed). Unset = ARGUS_BACKEND alone, so no request loads a second
+      # model or sends an image to a hosted provider; set it empty to allow any
+      # registered backend. Lens images before per-request selection (lens#107)
+      # ignore it.
+      - ARGUS_ALLOWED_BACKENDS=${ARGUS_ALLOWED_BACKENDS-${ARGUS_BACKEND:-hybrid}}
       # Hosted caption backends (ARGUS_BACKEND=hf-inference | nvidia-nim | openai |
       # replicate); each sends the image to that provider. hf-inference and
       # nvidia-nim work with the published image. openai and replicate also need
@@ -137,7 +138,9 @@ services:
       - OPENAI_API_KEY=${OPENAI_API_KEY:-}
       - REPLICATE_API_TOKEN=${REPLICATE_API_TOKEN:-}
       # Browser origins allowed to call lens. Empty means localhost:3000 only
-      # (lens 0.11+), and a write from any other origin gets a 403.
+      # (lens 0.11+), and a write from any other origin gets a 403. This stops
+      # browsers only: curl sends any Origin, so what keeps other callers out is
+      # LENS_PUBLISH's loopback default (ADR-0014).
       - LENS_CORS_ORIGINS=${LENS_CORS_ORIGINS:-}
       # Host names (no port) lens is reached by, for a page served from lens's
       # own host:port (argus-cortex 0.6 refuses a same-host write by DNS name).
@@ -201,7 +204,8 @@ services:
       - ARGUS_GPU_BROKER_URL=${ARGUS_GPU_BROKER_URL-}
       - ARGUS_GPU_BROKER_TOKEN=${ARGUS_GPU_BROKER_TOKEN-}
       # iris unloads lens's model through POST /admin/unload (lens 0.13+),
-      # behind this token when it is set.
+      # behind this token when it is set. Unset, lens 0.18+ refuses it (503) in
+      # this container; older images leave it open.
       - ARGUS_ADMIN_TOKEN=${ARGUS_ADMIN_TOKEN:-}
     # The suite file (argus-cortex ADR-0009): /etc/argus/suite.env, owned by root, group
     # argus (gid 8120), mode 640, holds what every Argus service on the host shares (peer
@@ -352,9 +356,11 @@ services:
       # Resolve argus-quarry's published symlinks (they point into the raw pool).
       - ${QUARRY_HOME:-./quarry}:/data/quarry:ro
       - ${OUTPUT_DIR:-./out}:/data/out
-      - ${HOME}/.cache/argus_curator:/root/.cache/argus_curator
+      # Each cache has its own override, as lens's do: a host with no HOME (a service account, a systemd unit)
+      # would otherwise mount /.cache/... on the host's root (compose only warns that HOME is blank).
+      - ${CURATOR_CACHE_HOST_DIR:-${HOME}/.cache/argus_curator}:/root/.cache/argus_curator
       - ${HF_CACHE_DIR:-${HOME}/.cache/huggingface}:/root/.cache/huggingface
-      - ${HOME}/.insightface:/root/.insightface
+      - ${INSIGHTFACE_DIR:-${HOME}/.insightface}:/root/.insightface
     restart: unless-stopped
 
   # NudeNet detector server (AGPL-3.0, notAI-tech/NudeNet). Curator only talks to
