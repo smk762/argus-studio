@@ -50,8 +50,9 @@ export function enclosingCall(text: string, at: number): string | null {
   return null;
 }
 
-// curatorEnv's module specifier, by its alias or a relative path (`./curatorEnv`, `../lib/curatorEnv`).
-const ENV_PATH = String.raw`["'\`](?:@\/lib\/|(?:\.{1,2}\/)+(?:[\w.-]+\/)*)curatorEnv(?:\.ts)?["'\`]`;
+// curatorEnv's module specifier under any prefix (`@/lib/`, `~/`, `./`, `../lib/`, a nested alias) and with any
+// script extension, so an alias form cannot hide an import (audit pack-argus-studio-0c559b6c9d).
+const ENV_PATH = String.raw`["'\`](?:[^"'\`\s]*\/)?curatorEnv(?:\.(?:ts|tsx|js|jsx|mjs|cjs))?["'\`]`;
 // An import or re-export from curatorEnv by name, after a default specifier too (`import env, { … }`).
 const ENV_IMPORT = new RegExp(
   String.raw`\b(import|export)\s*(?:type\b\s*)?(?:[\w$]+\s*,\s*)?\{([^}]*)\}\s*from\s*${ENV_PATH};?`,
@@ -61,8 +62,9 @@ const ENV_IMPORT = new RegExp(
 // `export * (as ns) from` curatorEnv (a barrel) and a dynamic `import(…curatorEnv…)`. Audit packs
 // pack-argus-studio-d17918ce32, pack-argus-studio-21eb164460: a namespace import (`import * as env`, after a
 // default specifier too) hands them on as well, and `const { devMode: d } = env` has no `.devMode` to find.
+// Audit pack-argus-studio-c3b2ed7425: a CommonJS `require(…curatorEnv…)` hands them all on too.
 const ENV_UNNAMED = new RegExp(
-  String.raw`\bexport\s*\*\s*(?:as\s+[\w$]+\s*)?from\s*${ENV_PATH}|\bimport\s*\(\s*${ENV_PATH}|\bimport\s+(?:[\w$]+\s*,\s*)?\*\s*as\s+[\w$]+\s+from\s*${ENV_PATH}`,
+  String.raw`\bexport\s*\*\s*(?:as\s+[\w$]+\s*)?from\s*${ENV_PATH}|\b(?:import|require)\s*\(\s*${ENV_PATH}|\bimport\s+(?:[\w$]+\s*,\s*)?\*\s*as\s+[\w$]+\s+from\s*${ENV_PATH}`,
   "g",
 );
 
@@ -114,20 +116,23 @@ function composeServices(text: string): Record<string, string> {
 }
 
 /**
- * `${{ … }}` expressions inside a workflow's `run:` scripts that are not one of the fixed `github` values. Actions
- * pastes an expression into the script before the shell runs, so a step output, an input or event text there runs
- * as code: such a value goes through `env:` and is read as `"$NAME"`. Returns each as `line: expression`.
+ * `${{ … }}` expressions inside a workflow's scripts that are not one of the fixed `github` values. Actions
+ * pastes an expression into the script before it runs, so a step output, an input or event text there runs
+ * as code: such a value goes through `env:` and is read as `"$NAME"`. A script is the value of a `run:` key
+ * (shell) or a `script:` key (`actions/github-script`'s JavaScript), in any scalar form: a block (`|`, `>`),
+ * or a plain or quoted scalar continued on more-indented lines. Returns each as `line: expression`.
  */
 export function runExpressions(yaml: string): string[] {
   const fixed = /^(github\.(repository|run_id|run_number|sha|server_url|workspace))$/;
   const found: string[] = [];
-  let script: number | null = null; // the column of the `run:` key whose block scalar we are in
+  let script: number | null = null; // the column of the `run:` or `script:` key whose value we are in
   yaml.split("\n").forEach((line, i) => {
     const indent = line.length - line.trimStart().length;
+    // A line indented past the key is part of its value, whatever the scalar's form; a sibling key ends it.
     if (script !== null && line.trim() && indent <= script) script = null;
-    const run = /^(\s*(?:-\s+)?)run:\s*(.*)$/.exec(line);
-    const text = script !== null ? line : run ? run[2] : "";
-    if (run && script === null) script = /^[|>]/.test(run[2]) ? run[1].length : null;
+    const key = /^(\s*(?:-\s+)?)(?:run|script):(?:\s+(.*))?$/.exec(line);
+    const text = script !== null ? line : key ? (key[2] ?? "") : "";
+    if (key && script === null) script = key[1].length;
     for (const m of text.matchAll(/\$\{\{\s*(.*?)\s*\}\}/g)) {
       if (!fixed.test(m[1])) found.push(`${i + 1}: ${m[1]}`);
     }
@@ -161,6 +166,19 @@ describe("repo rules", () => {
     const dir = join(repo, ".github/workflows");
     const pasted = readdirSync(dir).flatMap((f) => runExpressions(read(join(dir, f))).map((e) => `${f}:${e}`));
     expect(pasted).toEqual([]);
+  });
+
+  it.skipIf(!hasRepo)("a tag deploys to production only after CI passed on its commit", () => {
+    // A v* tag is pushed by hand and pages-deploy sends it straight to production, so the deploy job checks
+    // ci.yml's runs for the tagged commit before it checks anything out (audit pack 26883b950b).
+    const deploy = code(read(join(repo, ".github/workflows/deploy-demo.yml")));
+    const gate = deploy.indexOf("actions/workflows/ci.yml/runs?head_sha=$SHA");
+    expect(gate).toBeGreaterThan(-1);
+    expect(deploy.slice(deploy.lastIndexOf("- name:", gate), gate)).toMatch(
+      /if:[^\n]*startsWith\(github\.ref, 'refs\/tags\/'\)[\s\S]*SHA: \$\{\{ github\.sha \}\}/,
+    );
+    expect(gate).toBeLessThan(deploy.indexOf("actions/checkout@"));
+    expect(deploy).toMatch(/^\s*actions: read\b/m);
   });
 
   it.skipIf(!hasRepo)("no workflow layers compose.train.yaml", () => {
@@ -330,6 +348,17 @@ describe("devModeReferences", () => {
     expect(devModeReferences('import cfg, * as env from "../lib/curatorEnv";')).toEqual([1]);
     expect(devModeReferences('import * as other from "./otherEnv";\nconst { devMode: d } = other;')).toEqual([]);
   });
+
+  // Audit packs pack-argus-studio-c3b2ed7425, pack-argus-studio-0c559b6c9d: require() and other specifier forms.
+  it("sees the accessor through require() and any alias, nesting or extension", () => {
+    expect(devModeReferences('const { devMode: d } = require("@/lib/curatorEnv");\nnsfwBlur(d());')).toEqual([1]);
+    expect(devModeReferences("const env = require ( './curatorEnv.js' );")).toEqual([1]);
+    expect(devModeReferences('import { devMode as d } from "~/lib/curatorEnv";')).toEqual([1]);
+    expect(devModeReferences('import { devMode as d } from "@/lib/x/curatorEnv.tsx";')).toEqual([1]);
+    expect(devModeReferences('import { devMode } from "./curatorEnv.mjs";\nconst x = devMode;')).toEqual([2]);
+    expect(devModeReferences('export * from "@/lib/curatorEnv.js";')).toEqual([1]);
+    expect(devModeReferences('const o = require("./otherEnv");\nimport { devMode as d } from "./curatorEnvX";')).toEqual([]);
+  });
 });
 
 // Audit pack-argus-studio-07a120eaef: a spaced call is still a call, so the stray-call scan must see it.
@@ -368,6 +397,33 @@ describe("runExpressions", () => {
       "6: inputs.title",
       "10: github.event.issue.title",
       "12: github.head_ref",
+    ]);
+  });
+
+  it("reads a plain or quoted scalar continued on the next lines, and github-script's script", () => {
+    const yaml = [
+      "      - run: echo start",
+      "          ${{ github.event.issue.title }}",
+      '      - run: "echo one',
+      '          ${{ inputs.two }}"',
+      "      - uses: actions/github-script@v7",
+      "        with:",
+      "          script: |",
+      "            const t = '${{ github.event.comment.body }}';",
+      "            github.rest.issues.get({ owner: '${{ github.repository }}' });",
+      "          github-token: ${{ secrets.T }}",
+      "      - uses: actions/github-script@v7",
+      "        with:",
+      "          script: core.info('${{ steps.x.outputs.y }}')",
+      "      - name: after",
+      "        env:",
+      "          OK: ${{ steps.x.outputs.y }}",
+    ].join("\n");
+    expect(runExpressions(yaml)).toEqual([
+      "2: github.event.issue.title",
+      "4: inputs.two",
+      "8: github.event.comment.body",
+      "13: steps.x.outputs.y",
     ]);
   });
 });
