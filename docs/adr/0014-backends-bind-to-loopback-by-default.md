@@ -41,13 +41,26 @@ from that machine.
   `${<SERVICE>_PUBLISH:-127.0.0.1:${<SERVICE>_PORT:-<port>}}`. Set `LENS_PUBLISH=0.0.0.0:8100` (or a LAN address) to
   open one, or put the backends behind a reverse proxy on the compose host.
 - The UIs (the frontend on 3000, sightline on 3107) keep their bindings: they only serve pages.
-- `DEVMODE`'s cascade stays as ADR-0011 records it. Loopback is what limits who can reach the routes it unlocks.
+- `DEVMODE`'s cascade stays as ADR-0011 records it. Loopback limits which *machines* reach the routes it unlocks.
+  It does not stop a page in the operator's own browser from sending a request to `127.0.0.1` (a simple `POST`
+  needs no preflight), or from rebinding its own name to `127.0.0.1`. Lens, curator, forge and darkroom refuse both
+  through argus-cortex's `cross_site_refuse` (an untrusted `Origin` on a write, and a `Host` outside the trusted
+  list). Proof and atlas have no such check yet: proof's `POST /purge` takes only a JSON body, which a cross-site
+  `text/plain` form can send. That gap is theirs to close, not compose's; until it is, the README says to keep
+  `DEVMODE` off while browsing other sites with proof running.
+- A studio opened from another machine has two supported setups (README, "Opening the studio from another
+  machine"). On an untrusted network: one authenticating reverse proxy on the compose host fronts the frontend and
+  every backend the studio uses, each under a path prefix, with every `ARGUS_*_BROWSER_URL` set to its prefix and
+  every `*_PUBLISH` left on loopback. On a trusted LAN: each `*_PUBLISH` on the host's LAN address, each
+  `ARGUS_*_BROWSER_URL` at that address and port, and the studio's origin in each `*_CORS_ORIGINS`.
 
 ## Consequences
 
 - Good: a default stack can't be reached from the network, and the backends follow one pattern.
-- Bad: breaking for a stack opened from another machine. It needs each `*_PUBLISH`, or a proxy, before it pulls this.
-  The CHANGELOG, README and `.env.example` say so.
+- Bad: breaking for a stack opened from another machine. It needs one of the two setups above before it pulls
+  this. The CHANGELOG, README and `.env.example` say so.
+- Bad: loopback is no defence against the operator's own browser. Where a backend lacks the cross-site check, the
+  check is the fix, in that backend.
 
 ## When to revisit
 
@@ -55,6 +68,9 @@ When the backends get authentication of their own, so binding to the network no 
 
 ## Sources
 
-- Audit packs pack-argus-studio-f998863541 and pack-argus-studio-d6ca9cdd7e; PR smk762/argus-studio#343.
+- Audit packs pack-argus-studio-f998863541 and pack-argus-studio-d6ca9cdd7e; PR smk762/argus-studio#343. The
+  browser-request and remote-setup amendments: audit packs pack-argus-studio-9f3ed2c865 and
+  pack-argus-studio-12c0f97114.
+- argus-cortex `cross_site_refuse` (the shared Origin and Host check).
 - ADR-0002 (the browser calls each backend directly), ADR-0011 (dev mode and `CURATOR_DEVMODE`).
 - `compose.yaml` (darkroom's, mask's and puppet's `*_PUBLISH`), README "Configuration".

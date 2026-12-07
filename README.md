@@ -292,13 +292,13 @@ argus-proof serve --cors --port 8104
 Bake one georeferenced fantasy-map overlay from real terrain with [argus-atlas](https://github.com/smk762/argus-atlas) ([PyPI](https://pypi.org/project/argus-atlas/); `ARGUS_ATLAS_BROWSER_URL`, default `http://localhost:8105`). It is the stage after proof: a cartography LoRA that passed evaluation goes in as a file, and atlas does the geodata work with GDAL.
 
 - **Host doctor** (`GET /doctor`) reports GDAL, the tiler, the PMTiles packer, the bake backend and the server's directories. It is collapsed, and probes only when opened.
-- **New canvas** picks a DEM (GeoTIFF or `.vrt` mosaic) and an optional OSM extract from what the server lists under `ATLAS_DEM_DIR` (`GET /inputs`), takes an AOI in degrees and an optional gdalwarp `resampling` method, and builds the hillshade, slope, layer masks and composite (`POST /controls`). No GPU, so this works on a read-only host too. A job pins the hash of a `.vrt` file, not of the tiles it lists.
+- **New canvas** picks a DEM (GeoTIFF or `.vrt` mosaic) and an optional OSM extract from what the server lists under `ATLAS_DEM_DIR` (`GET /inputs`), takes an AOI in degrees and an optional gdalwarp `resampling` method, and builds the hillshade, slope, layer masks and composite (`POST /controls`). No GPU, so this works on a read-only host too. A job pins the hash of a `.vrt` file, not of the tiles it lists, so a changed tile under an unchanged `.vrt` goes unnoticed.
 - **Fetch OSM** (`POST /osm`) asks the server to fetch layers for the AOI from Overpass into `ATLAS_DEM_DIR/osm/<name>/`, then selects the new extract. It is off unless the server sets `ATLAS_ALLOW_OSM=1`; the form then stays visible with the reason.
 - The **job view** shows each control on the canvas grid with the painted map over it and an opacity slider. The coastline should not move as you fade: the model only painted pixels inside a frame GDAL had already georeferenced. Jobs labelled with `argus-atlas labels --job` get a toggle that draws the place names over the canvas (`GET /jobs/{id}/labels`); names never enter the raster, and no route builds them. Stage timings sit below the bake form.
 - **Chunks** baked with `argus-atlas chunk` show their `z/x/y` tile and recipe in the job list. Baking a chunk from this page drops its recipe, and a chunk whose crop failed can't be tiled until it is baked again.
 - **Bake** streams `POST /bake/stream` with a style preset (`GET /presets`), a checkpoint and an optional LoRA. It is off unless the server sets `ATLAS_ALLOW_BAKE=1`; the form then stays visible with the reason. A bake that fails the alignment gate keeps its PNG and writes no GeoTIFF.
 - **Cut PMTiles** (`POST /tiles`) packs the aligned GeoTIFF up to its native zoom; the archive downloads from the page. Drape it on a basemap with atlas's `examples/viewer.html`. When atlas answers 409, the page shows its reason.
-- **Provenance** lists the DEM hash and every GDAL command, so a bake can be replayed.
+- **Provenance** lists the DEM hash and every GDAL command, so a bake from a single GeoTIFF can be replayed and checked against its input. For a `.vrt` mosaic the hash covers only the index, so a replay is only as faithful as the tiles left beside it.
 
 In compose, put DEMs (GeoTIFF or `.vrt`) in `DEM_DIR` and point `MODELS_DIR` / `COMFYUI_BASE_URL` at the ComfyUI the bake uses. To run `chunk --recipe <name>` from the image, put recipes in `ATLAS_RECIPES_DIR`, which mounts read-only at `/data/recipes`. Standalone (GDAL must be installed):
 
@@ -419,6 +419,8 @@ Each package's own README and `docs/*.md` pages, and the suite's setup guides, a
 | `DATASET_DIR` | `./data` | Host dir mounted at `/data/images` on **both** curator and lens |
 | `OUTPUT_DIR` | `./out` | Host dir mounted at `/data/out` on curator (exports) |
 | `HF_CACHE_DIR` | `~/.cache/huggingface` | Host Hugging Face cache shared with the backends |
+| `CURATOR_CACHE_HOST_DIR` | `~/.cache/argus_curator` | Host curator cache (detector models, scans) mounted into curator |
+| `INSIGHTFACE_DIR` | `~/.insightface` | Host InsightFace model dir mounted into curator |
 | `ARGUS_BACKEND` | `hybrid` | argus-lens captioning backend. `hybrid:wd14+openai-compat` = WD14 tags locally + prose from an Ollama/vLLM vision model |
 | `WD14_MODEL_REPO` | _(unset = `SmilingWolf/wd-vit-tagger-v3`)_ | WD14 v3 tagger for lens; `SmilingWolf/wd-eva02-large-tagger-v3` is the most accurate |
 | `WD14_CACHE_DIR` | `~/.cache/wd14_tagger` | Host WD14 model cache mounted into lens (RW, so a new `WD14_MODEL_REPO` can download) |
@@ -440,18 +442,44 @@ Each package's own README and `docs/*.md` pages, and the suite's setup guides, a
 | `MASK_PUBLISH` | `127.0.0.1:8109` | Host address and port for argus-mask. Loopback by default: mask has no authentication. The other `MASK_*` settings are in `.env.example` |
 | `DARKROOM_PUBLISH` | `127.0.0.1:8106` | Host address and port for argus-darkroom. Loopback by default: darkroom is not for public hosting |
 | `ATLAS_RECIPES_DIR` | `./recipes` | Host dir of style recipes, mounted read-only at `/data/recipes` on argus-atlas for its CLI; no API route reads them |
-| `LENS_SOURCE_PATH` | `/data/images` | Root the caption page's folder picker browses on lens (`GET /folders`) |
+| `LENS_SOURCE_PATH` | `/data` | Root the caption page's folder picker browses on lens (`GET /folders`), and the fence for folder and manifest captioning. `/data` covers curator's exports, whose manifests lens captions; `/data/images` keeps captioning off the exports and the quarry pool |
+| `ARGUS_ALLOWED_BACKENDS` | `ARGUS_BACKEND` | Backends a caption request may switch lens to (comma-separated). Set it empty to allow any registered backend, including the hosted ones that send the image to a provider |
+| `ARGUS_ADMIN_TOKEN` | _(unset)_ | Bearer token for lens's `POST /admin/unload`, which argus-iris calls to free VRAM. Unset, lens 0.18+ refuses the route (503) in its container; the pinned 0.16 leaves it open, so set one if lens is published |
 | `CURATOR_TAG` / `LENS_TAG` / `QUARRY_TAG` / `FORGE_TAG` / `PROOF_TAG` / `ATLAS_TAG` / `DARKROOM_TAG` / `SURVEY_TAG` / `SIGHTLINE_TAG` / `MASK_TAG` / `OLLAMA_TAG` | the checked release for each (see [the table above](#whole-suite-in-one-stack-recommended)) | Image tag per backend on the default pull path. `latest` follows each repo's newest release |
 | `LENS_CORS_ORIGINS` | _(unset)_ | Comma-separated browser origins lens accepts. Unset means `http://localhost:3000` only, and lens refuses writes from any unlisted origin with a 403, so set this for a LAN or public studio. Keep localhost in the list |
 | `LENS_EXTRAS` | `server,local` | pip extras for a **source build** only (`-f compose.build.yaml`); ignored on the default pull path (`server,openai,replicate` for a cloud-only image) |
 | `PROOF_EXTRAS` | `server,cli` | pip extras for a **source build** only (`-f compose.build.yaml`); `server,cli,score` adds the identity/quality/safety scorer stack |
 | `FRONTEND_PORT` / `LENS_PORT` / `CURATOR_PORT` | `3000` / `8100` / `8101` | Host ports |
 | `QUARRY_SERVER_PORT` / `FORGE_PORT` / `PROOF_PORT` / `ATLAS_PORT` | `8102` / `8103` / `8104` / `8105` | Host ports |
-| `LENS_PUBLISH` / `CURATOR_PUBLISH` / `QUARRY_SERVER_PUBLISH` / `FORGE_PUBLISH` / `PROOF_PUBLISH` / `ATLAS_PUBLISH` / `SURVEY_PUBLISH` | `127.0.0.1:<its *_PORT>` | Host address and port for each backend. Loopback by default: none of them has authentication. A studio opened from another machine calls them from the browser, so publish them on a LAN address (`0.0.0.0:8100`) or put them behind a reverse proxy |
+| `LENS_PUBLISH` / `CURATOR_PUBLISH` / `QUARRY_SERVER_PUBLISH` / `FORGE_PUBLISH` / `PROOF_PUBLISH` / `ATLAS_PUBLISH` / `SURVEY_PUBLISH` | `127.0.0.1:<its *_PORT>` | Host address and port for each backend. Loopback by default: none of them has authentication, so a published one lets anyone who reaches it caption, export, purge and (with `DEVMODE`) delete. See [Opening the studio from another machine](#opening-the-studio-from-another-machine) |
 
 The `ARGUS_*` frontend variables are resolved **per request** from the container's
 environment, not baked into the client bundle, so `docker compose up -d frontend`
 applies a change without a rebuild — one published image deploys to any origin.
+
+### Opening the studio from another machine
+
+The browser calls each backend itself (ADR 0002), and the backends listen on
+`127.0.0.1` (ADR 0014). A browser on another machine can load the studio on
+`:3000`, but `http://localhost:8101` from there is that machine's own loopback, so
+every call fails until the backends are reachable from it. Two setups work:
+
+- **A reverse proxy (any untrusted network).** Run one proxy on the compose host
+  that adds authentication and fronts the frontend **and every backend the studio
+  uses**, each under a path prefix on the proxy's origin (below). Leave each
+  `*_PUBLISH` unset, so only the proxy reaches the backends, and set each
+  `ARGUS_*_BROWSER_URL` to its prefix. Same origin means no CORS changes.
+- **A trusted LAN.** Publish each backend on the host's LAN address
+  (`LENS_PUBLISH=203.0.113.10:8100`, and so on for `CURATOR_`, `QUARRY_SERVER_`,
+  `FORGE_`, `PROOF_`, `ATLAS_` and `SURVEY_`), set each `ARGUS_*_BROWSER_URL` to
+  `http://203.0.113.10:<port>`, and add the studio's origin to each
+  `*_CORS_ORIGINS`. Anyone on that network can then call the backends directly.
+  Never set `DEVMODE` on such a stack.
+
+Loopback stops the network, not a page in your own browser. Lens, curator, forge
+and darkroom refuse a cross-site write and a DNS-rebound host (argus-cortex's
+`cross_site_refuse`); proof and atlas don't yet, so keep `DEVMODE` off while you
+browse other sites if proof is running.
 
 Behind a reverse proxy, give each service a **path prefix** on the proxy's origin:
 

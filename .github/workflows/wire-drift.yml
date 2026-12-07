@@ -46,8 +46,13 @@ jobs:
             branch=$(jq -r ".[\"$name\"].branch" frontend/schema/demo.json)
             recorded=$(jq -r ".[\"$name\"].commit" frontend/schema/demo.json)
             version=$(jq -r ".[\"$name\"].version" frontend/schema/demo.json)
-            head=$(git ls-remote "https://github.com/$repo" "refs/heads/$branch" | cut -f1)
-            if [ -n "$head" ] && [ "$head" != "$recorded" ]; then
+            # A lookup that fails or finds no branch is not "up to date": stop, so the issue is never closed on it.
+            head=$(git ls-remote "https://github.com/$repo" "refs/heads/$branch" | cut -f1) || head=""
+            if [ -z "$head" ]; then
+              echo "::error::could not read $repo's $branch HEAD (git ls-remote failed or found no branch)"
+              exit 1
+            fi
+            if [ "$head" != "$recorded" ]; then
               behind="$behind
           - $repo: recorded at $version (\`${recorded:0:7}\`), dev is now \`${head:0:7}\` ([diff](https://github.com/$repo/compare/$recorded...$head))"
             fi
@@ -78,8 +83,9 @@ jobs:
   drift:
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    # No job-wide GH_TOKEN, and checkout keeps no credential: npm ci, wire:pull and the checks run code and
+    # schemas from other repos' dev branches, so the write token reaches only the steps that call gh or push.
     env:
-      GH_TOKEN: ${{ github.token }}
       BRANCH: chore/wire-sync
     defaults:
       run:
@@ -88,6 +94,7 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           ref: dev
+          persist-credentials: false
 
       - id: compare
         run: |
@@ -96,15 +103,24 @@ jobs:
             repo=$(jq -r ".[\"$name\"].repo" schema/pins.json)
             branch=$(jq -r ".[\"$name\"].branch" schema/pins.json)
             recorded=$(jq -r ".[\"$name\"].commit" schema/pins.json)
-            head=$(git ls-remote "https://github.com/$repo" "refs/heads/$branch" | cut -f1)
-            if [ -n "$head" ] && [ "$head" != "$recorded" ]; then
+            head=$(git ls-remote "https://github.com/$repo" "refs/heads/$branch" | cut -f1) || head=""
+            if [ -z "$head" ]; then
+              echo "::error::could not read $repo's $branch HEAD (git ls-remote failed or found no branch)"
+              exit 1
+            fi
+            if [ "$head" != "$recorded" ]; then
               # A package with a recorded demo sample (schema/demo.json) keeps its pin on the
               # recorded commit until its schema itself changes: the two move together, and
               # re-recording needs a GPU host (the recordings job tracks that lag).
               if jq -e --arg n "$name" 'has($n)' schema/demo.json >/dev/null; then
                 path=$(jq -r ".[\"$name\"].path // \"schema/$name-wire.schema.json\"" schema/pins.json)
                 pinned=$(jq -r ".[\"$name\"].sha256" schema/pins.json)
-                now=$(curl -sfL "https://raw.githubusercontent.com/$repo/$head/$path" | sha256sum | cut -d' ' -f1)
+                # Hash only what was downloaded: a failed fetch hashed as empty would read as a schema change.
+                if ! curl -sSfL --retry 3 -o "$RUNNER_TEMP/$name.schema.json" "https://raw.githubusercontent.com/$repo/$head/$path"; then
+                  echo "::error::could not download $repo@${head:0:9}:$path to compare with its pin"
+                  exit 1
+                fi
+                now=$(sha256sum "$RUNNER_TEMP/$name.schema.json" | cut -d' ' -f1)
                 if [ "$now" = "$pinned" ]; then
                   echo "$name: dev moved to ${head:0:9}, schema unchanged; the pin stays with its recording"
                   continue
@@ -147,8 +163,12 @@ jobs:
       - id: pr
         if: steps.compare.outputs.moved != '' && steps.check.outcome == 'success'
         env:
+          GH_TOKEN: ${{ github.token }}
           MOVED: ${{ steps.compare.outputs.moved }}
         run: |
+          # The checkout kept no credential: this step alone reads and pushes the branch, with gh's token.
+          git config --local "http.https://github.com/.extraheader" \
+            "AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
           summary=$(jq -r 'to_entries[] | "- \(.value.repo) \(.value.version) @ \(.value.commit[0:7])"' schema/pins.json)
           changed=$(git diff --name-only -- schema/*.schema.json schema/taxonomy-schema.json schema/forge-parity.json | xargs -r -n1 basename | tr '\n' ' ')
           bot="41898282+github-actions[bot]@users.noreply.github.com"
@@ -189,6 +209,7 @@ jobs:
 
       - if: steps.compare.outputs.moved != '' && steps.check.outcome == 'failure'
         env:
+          GH_TOKEN: ${{ github.token }}
           MOVED: ${{ steps.compare.outputs.moved }}
           RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
