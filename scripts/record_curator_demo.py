@@ -145,23 +145,56 @@ def record_thumbs(summary: dict, out: Path, fetch) -> dict[str, tuple[int, int]]
             shutil.rmtree(staging)
 
 
+def _http_only_opener() -> urllib.request.OpenerDirector:
+    """An opener with handlers for http(s) alone. urlopen's default one also opens file:, ftp: and data:.
+
+    UnknownHandler makes any other scheme raise "unknown url type", including a redirect that switches scheme.
+    """
+    opener = urllib.request.OpenerDirector()
+    for handler in (
+        urllib.request.UnknownHandler,
+        urllib.request.HTTPHandler,
+        urllib.request.HTTPSHandler,
+        urllib.request.HTTPDefaultErrorHandler,
+        urllib.request.HTTPRedirectHandler,
+        urllib.request.HTTPErrorProcessor,
+    ):
+        opener.add_handler(handler())
+    return opener
+
+
+_HTTP_ONLY = _http_only_opener()
+
+
+def open_http(url: str, timeout: float, *, data: bytes | None = None, headers: dict[str, str] | None = None):
+    """Open *url*. Refuses anything but http(s): urllib would otherwise open file: and ftp: too."""
+    parsed = urllib.parse.urlsplit(url)
+    if parsed.scheme not in ("http", "https"):
+        raise ValueError(f"refusing a non-http(s) URL: {url!r}")
+    if not parsed.netloc:
+        raise ValueError(f"refusing a URL with no host: {url!r}")
+    request = urllib.request.Request(url, data=data, headers=headers or {})
+    return _HTTP_ONLY.open(request, timeout=timeout)
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--curator", required=True, help="argus-curator base URL")
     ap.add_argument("--folder", default="/data/images", help="sample folder as the curator sees it")
     args = ap.parse_args()
     base = args.curator.rstrip("/")
-    with urllib.request.urlopen(f"{base}/health", timeout=30) as resp:
+    with open_http(f"{base}/health", timeout=30) as resp:
         health = json.load(resp)
 
     body = json.dumps({"folder": args.folder, **SCAN_OPTIONS}).encode()
-    req = urllib.request.Request(f"{base}/scan/folder", data=body, headers={"Content-Type": "application/json"})
-    with urllib.request.urlopen(req, timeout=1800) as resp:
+    with open_http(
+        f"{base}/scan/folder", timeout=1800, data=body, headers={"Content-Type": "application/json"}
+    ) as resp:
         summary = json.load(resp)
 
     def fetch(rel: str) -> bytes:
         q = urllib.parse.urlencode({"path": rel, "scan_id": summary["scan_id"]})
-        with urllib.request.urlopen(f"{base}/thumb?{q}", timeout=120) as resp:
+        with open_http(f"{base}/thumb?{q}", timeout=120) as resp:
             return resp.read()
 
     # Thumbnails first, staged: scan.json, recording.json and the DIMS module
