@@ -35,14 +35,15 @@ const hasRepo = existsSync(join(repo, "compose.yaml"));
  * The name of the call whose argument list holds position `at` directly (the innermost unclosed `(` to its left),
  * or null. `f(a, devMode())` gives "f"; `f(g(devMode()))` gives "g". Inside an object or array literal the value is
  * not a direct argument, so an unclosed `{` or `[` gives null: `f({ blur: devMode() })` and `f([devMode()])`.
+ * `text` is the whole file, so a call wrapped one argument per line is still found (audit pack-argus-studio-12ec712342).
  */
-export function enclosingCall(line: string, at: number): string | null {
+export function enclosingCall(text: string, at: number): string | null {
   let depth = 0;
   for (let j = at - 1; j >= 0; j -= 1) {
-    const c = line[j];
+    const c = text[j];
     if (c === ")" || c === "}" || c === "]") depth += 1;
     else if (c === "(" || c === "{" || c === "[") {
-      if (depth === 0) return c === "(" ? (/([A-Za-z_$][\w$]*)\s*$/.exec(line.slice(0, j))?.[1] ?? null) : null;
+      if (depth === 0) return c === "(" ? (/([A-Za-z_$][\w$]*)\s*$/.exec(text.slice(0, j))?.[1] ?? null) : null;
       depth -= 1;
     }
   }
@@ -66,11 +67,11 @@ const ENV_UNNAMED = new RegExp(
 );
 
 /**
- * The index of each `devMode(` call on a line, however it is spaced (`devMode ()`, `devMode(` with its `)` on the
+ * The index of each `devMode(` call in a file or line, however it is spaced (`devMode ()`, `devMode(` with its `)` on the
  * next line); a member (`cfg.devMode()`) is not curatorEnv's accessor.
  */
-export function devModeCalls(line: string): number[] {
-  return [...line.matchAll(/(?<![\w$.])devMode\s*\(/g)].map((m) => m.index);
+export function devModeCalls(text: string): number[] {
+  return [...text.matchAll(/(?<![\w$.])devMode\s*\(/g)].map((m) => m.index);
 }
 
 /**
@@ -202,15 +203,12 @@ describe("repo rules", () => {
     let uses = 0;
     for (const file of files) {
       if (rel(file) === "src/lib/curatorEnv.ts") continue;
-      read(file)
-        .split("\n")
-        .forEach((line, i) => {
-          // Each call on its own: every devMode() must be a direct argument of offeredPolicies(…).
-          for (const at of devModeCalls(line)) {
-            uses += 1;
-            if (enclosingCall(line, at) !== "offeredPolicies") stray.push(`${rel(file)}:${i + 1}`);
-          }
-        });
+      const text = read(file);
+      // Each call on its own: every devMode() must be a direct argument of offeredPolicies(…), however it is wrapped.
+      for (const at of devModeCalls(text)) {
+        uses += 1;
+        if (enclosingCall(text, at) !== "offeredPolicies") stray.push(`${rel(file)}:${text.slice(0, at).split("\n").length}`);
+      }
     }
     expect(stray).toEqual([]);
     expect(uses).toBeGreaterThan(0);
@@ -241,6 +239,12 @@ describe("enclosingCall", () => {
     }
     const after = "offeredPolicies(p, { a: [1] }, [2], devMode())";
     expect(enclosingCall(after, at(after))).toBe("offeredPolicies");
+    // Audit pack-argus-studio-12ec712342: a call wrapped one argument per line, as Prettier writes a long one.
+    const wrapped = "const offered = offeredPolicies(\n  policies,\n  choice,\n  devMode(),\n);";
+    expect(enclosingCall(wrapped, at(wrapped))).toBe("offeredPolicies");
+    const stray = "offeredPolicies(p, c, x);\nnsfwBlur(\n  devMode(),\n);";
+    expect(enclosingCall(stray, at(stray))).toBe("nsfwBlur");
+    expect(enclosingCall("function f() {\n  return devMode();\n}", at("function f() {\n  return devMode();\n}"))).toBeNull();
   });
 });
 
