@@ -107,7 +107,8 @@ services:
     # For a source build (or a different LENS_EXTRAS) add compose.build.yaml.
     image: ghcr.io/smk762/argus-lens:${LENS_TAG:-0.16.0}
     ports:
-      - "${LENS_PORT:-8100}:8100"
+      # Loopback by default, like darkroom: no auth here. LENS_PUBLISH=0.0.0.0:8100 (or a LAN IP) opens it.
+      - "${LENS_PUBLISH:-127.0.0.1:${LENS_PORT:-8100}}:8100"
     # How the suite finds this service (argus-cortex#212): argus-iris's node agents
     # read these labels and build the service directory from them. `argus.peer`
     # is the name callers ask for; `argus.port` is the container port. Every
@@ -265,7 +266,8 @@ services:
     profiles: ["curator", "forge", "full"]
     image: ghcr.io/smk762/argus-curator:${CURATOR_TAG:-0.25.0}
     ports:
-      - "${CURATOR_PORT:-8101}:8101"
+      # Loopback by default, like darkroom: no auth here. CURATOR_PUBLISH=0.0.0.0:8101 (or a LAN IP) opens it.
+      - "${CURATOR_PUBLISH:-127.0.0.1:${CURATOR_PORT:-8101}}:8101"
     labels:
       argus.peer: curator
       argus.service: argus-curator
@@ -378,7 +380,8 @@ services:
     # explicitly enabled (needs a GPU + sd-scripts). See argus-halo#7.
     image: ghcr.io/smk762/argus-forge:${FORGE_TAG:-0.2.0}
     ports:
-      - "${FORGE_PORT:-8103}:8103"
+      # Loopback by default, like darkroom: no auth here. FORGE_PUBLISH=0.0.0.0:8103 (or a LAN IP) opens it.
+      - "${FORGE_PUBLISH:-127.0.0.1:${FORGE_PORT:-8103}}:8103"
     labels:
       argus.peer: forge
       argus.service: argus-forge
@@ -417,7 +420,8 @@ services:
     # Demo-safe: live GPU eval (POST /run/stream) 403s by default (argus-halo#7).
     image: ghcr.io/smk762/argus-proof:${PROOF_TAG:-0.4.0}
     ports:
-      - "${PROOF_PORT:-8104}:8104"
+      # Loopback by default, like darkroom: no auth here. PROOF_PUBLISH=0.0.0.0:8104 (or a LAN IP) opens it.
+      - "${PROOF_PUBLISH:-127.0.0.1:${PROOF_PORT:-8104}}:8104"
     labels:
       argus.peer: proof
       argus.service: argus-proof
@@ -493,7 +497,8 @@ services:
     # POST /tiles are GDAL-only and always allowed.
     image: ghcr.io/smk762/argus-atlas:${ATLAS_TAG:-0.3.1}
     ports:
-      - "${ATLAS_PORT:-8105}:8105"
+      # Loopback by default, like darkroom: no auth here. ATLAS_PUBLISH=0.0.0.0:8105 (or a LAN IP) opens it.
+      - "${ATLAS_PUBLISH:-127.0.0.1:${ATLAS_PORT:-8105}}:8105"
     labels:
       argus.peer: atlas
       argus.service: argus-atlas
@@ -542,7 +547,8 @@ services:
     user: "${UID:-1000}:${GID:-1000}"
     command: [argus-survey, serve, --host, 0.0.0.0, --port, "8107", --cors]
     ports:
-      - "${SURVEY_PORT:-8107}:8107"
+      # Loopback by default, like darkroom: no auth here. SURVEY_PUBLISH=0.0.0.0:8107 (or a LAN IP) opens it.
+      - "${SURVEY_PUBLISH:-127.0.0.1:${SURVEY_PORT:-8107}}:8107"
     labels:
       argus.peer: survey
       argus.service: argus-survey
@@ -723,7 +729,8 @@ services:
     profiles: ["gallery", "full"]
     image: ghcr.io/smk762/argus-quarry:${QUARRY_TAG:-0.4.0}
     ports:
-      - "${QUARRY_SERVER_PORT:-8102}:8102"
+      # Loopback by default, like darkroom: no auth here. QUARRY_SERVER_PUBLISH=0.0.0.0:8102 (or a LAN IP) opens it.
+      - "${QUARRY_SERVER_PUBLISH:-127.0.0.1:${QUARRY_SERVER_PORT:-8102}}:8102"
     labels:
       argus.peer: quarry
       argus.service: argus-quarry

@@ -447,6 +447,7 @@ Each package's own README and `docs/*.md` pages, and the suite's setup guides, a
 | `PROOF_EXTRAS` | `server,cli` | pip extras for a **source build** only (`-f compose.build.yaml`); `server,cli,score` adds the identity/quality/safety scorer stack |
 | `FRONTEND_PORT` / `LENS_PORT` / `CURATOR_PORT` | `3000` / `8100` / `8101` | Host ports |
 | `QUARRY_SERVER_PORT` / `FORGE_PORT` / `PROOF_PORT` / `ATLAS_PORT` | `8102` / `8103` / `8104` / `8105` | Host ports |
+| `LENS_PUBLISH` / `CURATOR_PUBLISH` / `QUARRY_SERVER_PUBLISH` / `FORGE_PUBLISH` / `PROOF_PUBLISH` / `ATLAS_PUBLISH` / `SURVEY_PUBLISH` | `127.0.0.1:<its *_PORT>` | Host address and port for each backend. Loopback by default: none of them has authentication. A studio opened from another machine calls them from the browser, so publish them on a LAN address (`0.0.0.0:8100`) or put them behind a reverse proxy |
 
 The `ARGUS_*` frontend variables are resolved **per request** from the container's
 environment, not baked into the client bundle, so `docker compose up -d frontend`

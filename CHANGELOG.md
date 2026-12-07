@@ -16,6 +16,7 @@ All notable changes to argus-studio are recorded here. The format follows [Keep 
 
 ### Changed
 
+- **Breaking for a LAN or proxied stack: the backends bind to loopback** (audit packs f998863541, d6ca9cdd7e). Lens, curator, quarry's server, forge, proof, atlas and survey published on every interface with no authentication, so anyone on the network could caption, export, purge or (with `DEVMODE=1`) delete. Each now publishes on `127.0.0.1` like darkroom, mask and puppet, with a `*_PUBLISH` override (`LENS_PUBLISH=0.0.0.0:8100`, or a LAN address) beside the unchanged `*_PORT`. **A studio opened from another machine calls the backends from the browser**, so set the `*_PUBLISH` values or put the backends behind a reverse proxy before upgrading.
 - Third-party GitHub Actions are pinned to the commit their floating tag currently names (`# vX.Y.Z` beside the SHA). Dependabot waits seven days (`cooldown.default-days: 7`) before proposing a newer release. `smk762/argus-ci` refs stay on the `v1.0.0` commit they already name.
 - `scripts/make_curator_sample.py` and `scripts/record_curator_demo.py` refuse a URL that is not http or https before they open it, including an image URL quarry returns. The opener handles only those two schemes, so a redirect cannot switch to `file:` or `ftp:`.
 - CI calls argus-ci at its `v1.0.0` release, pinned by commit SHA, instead of the moving `@v1` tag; Dependabot proposes each later argus-ci release as a PR.
