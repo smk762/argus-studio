@@ -30,3 +30,4 @@ here. [CLAUDE.md](CLAUDE.md) keeps only what no check catches, including the row
 | Pin the CSP in `next.config.ts` `headers()` | `repoRules.test.ts` |
 | Add a setup or package page under `src/app/docs/` | `handbook.test.ts` (the moved prefixes redirect), `docsNav.test.ts` |
 | Drop the Argus suite block above, or this repo's SUITE.md row | CI `suite.yml` |
+| Pin a lens image older than 0.18, which leaves `/admin/unload` open without `ARGUS_ADMIN_TOKEN`, or let compose, `.env.example` and README name different `LENS_TAG`s | `repoRules.test.ts` |

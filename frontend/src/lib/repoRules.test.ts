@@ -187,6 +187,20 @@ describe("repo rules", () => {
     expect(users).toEqual([]);
   });
 
+  it.skipIf(!hasRepo)("the pinned lens refuses /admin/unload without a token", () => {
+    // Lens before 0.18 leaves POST /admin/unload open when ARGUS_ADMIN_TOKEN is unset, so anyone who reaches a
+    // published lens can unload its model (audit pack-argus-studio-82467a8f9d). Compose, .env.example and the
+    // README's tag table name one tag, and it is 0.18 or newer.
+    const tags = [
+      /argus-lens:\$\{LENS_TAG:-([\d.]+)\}/.exec(code(read(join(repo, "compose.yaml"))))?.[1],
+      /^LENS_TAG=([\d.]+)$/m.exec(code(read(join(repo, ".env.example"))))?.[1],
+      /^\| argus-lens \| `LENS_TAG` \| `([\d.]+)` \|$/m.exec(read(join(repo, "README.md")))?.[1],
+    ];
+    expect(new Set(tags).size).toBe(1);
+    const [major, minor] = (tags[0] ?? "0.0").split(".").map(Number);
+    expect(major > 0 || minor >= 18, `LENS_TAG ${tags[0]}`).toBe(true);
+  });
+
   it.skipIf(!hasRepo)("every Argus service container carries the suite directory labels", () => {
     // argus-iris's node agents build the suite directory from these labels (argus-cortex#212). A service this
     // stack runs without them never appears in it. `argus.port` is the container port, and ARGUS_PEER repeats
