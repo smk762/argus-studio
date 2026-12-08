@@ -409,7 +409,7 @@ Each package's own README and `docs/*.md` pages, and the suite's setup guides, a
 | `ARGUS_ATLAS_BROWSER_URL` | `http://localhost:8105` | URL the **browser** uses to reach argus-atlas (the `/atlas` map-bake view) |
 | `ARGUS_LIGHTBOX_URL`, `ARGUS_CULL_URL`, `ARGUS_SAFELIGHT_URL`, `ARGUS_SIGHTLINE_URL`, `ARGUS_MASK_UI_URL`, `ARGUS_ASSAY_URL`, `ARGUS_PUPPET_UI_URL` | _(empty)_ | Footer links to the standalone demo UIs, to argus-sightline (the `survey` profile, `:3107`), to argus-mask's viewer (the `mask` profile, `:8109`) to argus-assay, argus-mint's UI (`:3108`, also linked from `/darkroom`), and to argus-puppet's demo UI (also linked from `/curate` and `/proof`). A UI left empty gets no link |
 | `ARGUS_CSP` | `enforce` | The nonce-based Content-Security-Policy on every page: `enforce`, `report-only` (logs violations to the console) or `off`. X-Frame-Options, nosniff and Referrer-Policy are sent in every mode |
-| `DEVMODE` (or `ARGUS_DEVMODE`, which wins) | _(unset)_ | Offers SingGuard's `adult-*` policies on `/curate` and `/darkroom`, and lets curator and darkroom delete anything (darkroom's Delete record / Delete everything). Every delete still asks first. `CURATOR_DEVMODE=0` / `DARKROOM_DEVMODE=0` keep the policies without that service's deletes |
+| `DEVMODE` (or `ARGUS_DEVMODE`, which wins) | _(unset)_ | Offers SingGuard's `adult-*` policies on `/curate` and `/darkroom`, lets curator and darkroom delete anything (darkroom's Delete record / Delete everything), and lets `/proof` purge runs. Every delete still asks first. `ARGUS_DEVMODE` is read first, so `ARGUS_DEVMODE=0` turns off a `DEVMODE=1`. `CURATOR_DEVMODE=0` / `DARKROOM_DEVMODE=0` / `PROOF_DEVMODE=0` keep the policies without that service's deletes. Proof accepts every origin and doesn't refuse cross-site writes yet, so keep `PROOF_DEVMODE=0` if the browser visits other sites ([ADR 0015](docs/adr/0015-loopback-stops-the-network-not-the-browser.md)) |
 | `CURATOR_ALLOW_MOVE` / `CURATOR_ALLOW_DELETE` | _(commented out)_ | Let the curator `move` source images on export / delete any selected image. Uncomment them in `compose.yaml` |
 | `ARGUS_CURATOR_UI_MODE` | `demo` | `demo` (bundled sample, no backend) or `live` (real scans/exports) |
 | `ARGUS_FORGE_UI_MODE` | curator mode | `/forge`'s own mode: `live` renders configs from real exports via argus-forge |
@@ -450,6 +450,7 @@ Each package's own README and `docs/*.md` pages, and the suite's setup guides, a
 | `LENS_EXTRAS` | `server,local` | pip extras for a **source build** only (`-f compose.build.yaml`); ignored on the default pull path (`server,openai,replicate` for a cloud-only image) |
 | `PROOF_EXTRAS` | `server,cli` | pip extras for a **source build** only (`-f compose.build.yaml`); `server,cli,score` adds the identity/quality/safety scorer stack |
 | `FRONTEND_PORT` / `LENS_PORT` / `CURATOR_PORT` | `3000` / `8100` / `8101` | Host ports |
+| `FRONTEND_PUBLISH` / `SIGHTLINE_PUBLISH` | `127.0.0.1:<FRONTEND_PORT>` / `127.0.0.1:<SIGHTLINE_PORT>` | Host address and port for the studio frontend and for argus-sightline. Loopback by default, like the backends whose dev-mode and live controls their pages carry |
 | `QUARRY_SERVER_PORT` / `FORGE_PORT` / `PROOF_PORT` / `ATLAS_PORT` | `8102` / `8103` / `8104` / `8105` | Host ports |
 | `LENS_PUBLISH` / `CURATOR_PUBLISH` / `QUARRY_SERVER_PUBLISH` / `FORGE_PUBLISH` / `PROOF_PUBLISH` / `ATLAS_PUBLISH` / `SURVEY_PUBLISH` | `127.0.0.1:<its *_PORT>` | Host address and port for each backend. Loopback by default: none of them has authentication, so a published one lets anyone who reaches it caption, export, purge and (with `DEVMODE`) delete. See [Opening the studio from another machine](#opening-the-studio-from-another-machine) |
 
@@ -459,21 +460,22 @@ applies a change without a rebuild — one published image deploys to any origin
 
 ### Opening the studio from another machine
 
-The browser calls each backend itself (ADR 0002), and the backends listen on
-`127.0.0.1` (ADR 0014). A browser on another machine can load the studio on
-`:3000`, but `http://localhost:8101` from there is that machine's own loopback, so
-every call fails until the backends are reachable from it. Two setups work:
+The browser calls each backend itself (ADR 0002), and the frontend and backends
+listen on `127.0.0.1` (ADR 0014). With `FRONTEND_PUBLISH` set, a browser on another
+machine can load the studio on `:3000`, but `http://localhost:8101` from there is
+that machine's own loopback, so every call fails until the backends are reachable
+from it. Two setups work:
 
 - **A reverse proxy (any untrusted network).** Run one proxy on the compose host
   that adds authentication and fronts the frontend **and every backend the studio
   uses**, each under a path prefix on the proxy's origin (below). Leave each
-  `*_PUBLISH` unset, so only the proxy reaches the backends, and set each
-  `ARGUS_*_BROWSER_URL` to its prefix. Same origin means no CORS changes.
-- **A trusted LAN.** Publish each backend on the host's LAN address
-  (`LENS_PUBLISH=203.0.113.10:8100`, and so on for `CURATOR_`, `QUARRY_SERVER_`,
-  `FORGE_`, `PROOF_`, `ATLAS_` and `SURVEY_`), set each `ARGUS_*_BROWSER_URL` to
-  `http://203.0.113.10:<port>`, and add the studio's origin to each
-  `*_CORS_ORIGINS`. Anyone on that network can then call the backends directly.
+  `*_PUBLISH` (and `FRONTEND_PUBLISH`) unset, so only the proxy reaches them,
+  and set each `ARGUS_*_BROWSER_URL` to its prefix. Same origin means no CORS changes.
+- **A trusted LAN.** Publish the frontend and each backend on the host's LAN address
+  (`FRONTEND_PUBLISH=203.0.113.10:3000`, `LENS_PUBLISH=203.0.113.10:8100`, and
+  so on for `CURATOR_`, `QUARRY_SERVER_`, `FORGE_`, `PROOF_`, `ATLAS_` and
+  `SURVEY_`), set each `ARGUS_*_BROWSER_URL` to `http://203.0.113.10:<port>`,
+  and add the studio's origin to each `*_CORS_ORIGINS`. Anyone on that network can then call the backends directly.
   Never set `DEVMODE` on such a stack.
 
 Loopback stops the network, not a page in your own browser. Lens, curator, forge

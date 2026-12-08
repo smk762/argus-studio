@@ -9,6 +9,9 @@ here. [CLAUDE.md](CLAUDE.md) keeps only what no check catches, including the row
 | Run an Argus service from `compose.yaml` without its suite directory labels (`argus.peer`, `argus.service`, `argus.health`, `argus.port`, plus `ARGUS_PEER`), or label a UI, a job or a third-party image | `repoRules.test.ts` (every service is in its labelled or unlabelled list) |
 | Read a literal `process.env.NAME` in `src/` (only `NODE_ENV`, and `staticDemo.ts`'s one flag) | ESLint `no-restricted-syntax` (`eslint.config.mjs`) |
 | Give the release image a build-arg or the Dockerfile an `ARG` | `repoRules.test.ts` |
+| Publish a `compose.yaml` port on every interface by default (each is `${NAME_PUBLISH:-127.0.0.1:…}`, the frontend and sightline included) | `repoRules.test.ts` |
+| Tell operators to make the GPU lock directory world-writable (`-m 1777`) in compose, `.env.example` or README | `repoRules.test.ts` |
+| List the wire-drift PR's changed schemas before staging them, so new files go unnamed | `repoRules.test.ts` |
 | Call a `curatorEnv.ts` accessor or `runtimeConfig()` at module scope | ESLint `no-restricted-syntax` (`eslint.config.mjs`) |
 | Send a backend write that its client did not gate | `writeGateCoverage.test.ts` finds every non-GET fetcher in `lib/*Api.ts`; `writeGates.test.ts` proves the known ones refuse |
 | Offer curator's `adult-*` SingGuard policies outside dev mode | `curatorGuard.test.ts` |
