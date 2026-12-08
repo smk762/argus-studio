@@ -63,7 +63,7 @@ Override one with its `*_TAG` var in `.env` (see `.env.example`):
 | Service | Var | Default |
 |---|---|---|
 | argus-curator | `CURATOR_TAG` | `0.25.0` (`0.25.0-gpu` under `compose.gpu.yaml`) |
-| argus-lens | `LENS_TAG` | `0.16.0` |
+| argus-lens | `LENS_TAG` | `0.18.0` |
 | argus-quarry | `QUARRY_TAG` | `0.4.0` |
 | argus-forge | `FORGE_TAG` | `0.2.0` (`0.2.0-train` under `compose.train.yaml`) |
 | argus-proof | `PROOF_TAG` | `0.4.0` |
@@ -444,7 +444,7 @@ Each package's own README and `docs/*.md` pages, and the suite's setup guides, a
 | `ATLAS_RECIPES_DIR` | `./recipes` | Host dir of style recipes, mounted read-only at `/data/recipes` on argus-atlas for its CLI; no API route reads them |
 | `LENS_SOURCE_PATH` | `/data` | Root the caption page's folder picker browses on lens (`GET /folders`), and the fence for folder and manifest captioning. `/data` covers curator's exports, whose manifests lens captions; `/data/images` keeps captioning off the exports and the quarry pool |
 | `ARGUS_ALLOWED_BACKENDS` | `ARGUS_BACKEND` | Backends a caption request may switch lens to (comma-separated). Set it empty to allow any registered backend, including the hosted ones that send the image to a provider |
-| `ARGUS_ADMIN_TOKEN` | _(unset)_ | Bearer token for lens's `POST /admin/unload`, which argus-iris calls to free VRAM. Unset, lens 0.18+ refuses the route (503) in its container; the pinned 0.16 leaves it open, so set one if lens is published |
+| `ARGUS_ADMIN_TOKEN` | _(unset)_ | Bearer token for lens's `POST /admin/unload`, which argus-iris calls to free VRAM. Unset, the pinned lens 0.18 refuses the route (503) in its container, so iris can't evict it; a `LENS_TAG` older than 0.18 leaves it open to anyone who reaches lens |
 | `CURATOR_TAG` / `LENS_TAG` / `QUARRY_TAG` / `FORGE_TAG` / `PROOF_TAG` / `ATLAS_TAG` / `DARKROOM_TAG` / `SURVEY_TAG` / `SIGHTLINE_TAG` / `MASK_TAG` / `OLLAMA_TAG` | the checked release for each (see [the table above](#whole-suite-in-one-stack-recommended)) | Image tag per backend on the default pull path. `latest` follows each repo's newest release |
 | `LENS_CORS_ORIGINS` | _(unset)_ | Comma-separated browser origins lens accepts. Unset means `http://localhost:3000` only, and lens refuses writes from any unlisted origin with a 403, so set this for a LAN or public studio. Keep localhost in the list |
 | `LENS_EXTRAS` | `server,local` | pip extras for a **source build** only (`-f compose.build.yaml`); ignored on the default pull path (`server,openai,replicate` for a cloud-only image) |
