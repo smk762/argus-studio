@@ -242,6 +242,40 @@ describe("repo rules", () => {
     }
   });
 
+  it.skipIf(!hasRepo)("every port compose publishes binds to loopback unless an operator opens it", () => {
+    // None of the backends authenticates, and the UIs carry their dev-mode and live controls, so each port is
+    // `${NAME_PUBLISH:-127.0.0.1:…}:<container port>`: an operator opens one by naming an address (ADR 0014; audit
+    // pack-argus-studio-e147ac99cd found the frontend on every interface).
+    const published = Object.entries(composeServices(code(read(join(repo, "compose.yaml"))))).flatMap(([name, block]) => {
+      // Comment lines are blank once code() drops them, so a list may hold blank lines.
+      const ports = /^ {4}ports:\n((?:(?: {6}- .*)?\n)+)/m.exec(block);
+      const entries = ports ? ports[1].split("\n").filter((line) => line.trim()) : [];
+      return entries.map((line) => `${name}: ${line.trim()}`);
+    });
+    expect(published.map((p) => p.split(":")[0])).toEqual(expect.arrayContaining(["frontend", "argus-lens", "argus-proof"]));
+    expect(published.filter((p) => !/: - "\$\{[A-Z_]+_PUBLISH:-127\.0\.0\.1:[^"]*\}:\d+"$/.test(p))).toEqual([]);
+  });
+
+  it.skipIf(!hasRepo)("no doc says to make the GPU lock directory world-writable", () => {
+    // Any local account could plant the lock or hold it in a 1777 directory; it is made for the argus group (gid
+    // 8120) only (audit pack-argus-studio-8c83e0eab8). CHANGELOG.md's released sections are history and stay as written.
+    const docs = [...readdirSync(repo).filter((f) => /^compose.*\.ya?ml$/.test(f)), ".env.example", "README.md"];
+    expect(docs.filter((f) => /-m\s*0?1777\b/.test(read(join(repo, f))))).toEqual([]);
+    expect(read(join(repo, "compose.yaml"))).toContain("install -d -m 2770 -o root -g argus /tmp/argus-gpu");
+  });
+
+  it.skipIf(!hasRepo)("the wire-drift PR lists schema files from the index, after staging", () => {
+    // `git diff` without --cached skips untracked files, so a schema wire:pull adds for the first time went
+    // unnamed in the PR body (audit pack-argus-studio-7a89140ab1).
+    const drift = code(read(join(repo, ".github/workflows/wire-drift.yml")));
+    const changed = drift.indexOf("changed=$(git diff");
+    expect(changed).toBeGreaterThan(-1);
+    expect(drift.slice(changed, drift.indexOf("\n", changed))).toContain("git diff --cached --name-only");
+    const add = drift.indexOf("git add schema src/lib/generated");
+    expect(add).toBeGreaterThan(-1);
+    expect(add).toBeLessThan(changed);
+  });
+
   it("next.config.ts pins no headers, so the CSP stays per request", () => {
     // A static header cannot carry a per-request nonce (src/proxy.ts sets the policy).
     const config = read(join(frontend, "next.config.ts"));

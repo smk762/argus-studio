@@ -61,6 +61,13 @@ def test_names_that_differ_only_in_case_collide(tmp_path: Path) -> None:
         rec.record_thumbs(summary("a/Foo.jpg", "a/foo.png"), tmp_path, lambda rel: webp(1, 1))
 
 
+
+def test_canonically_equivalent_names_collide(tmp_path: Path) -> None:
+    """APFS treats NFC café and NFD café as one file: refused like a case collision (audit pack-argus-studio-74a151b507)."""
+    nfc, nfd = "a/caf\u00e9.jpg", "a/cafe\u0301.png"
+    with pytest.raises(SystemExit, match="collision"):
+        rec.record_thumbs(summary(nfc, nfd), tmp_path, lambda rel: webp(1, 1))
+
 def test_success_replaces_the_thumbs(tmp_path: Path) -> None:
     old_bundle(tmp_path)
     dims = rec.record_thumbs(summary("a.jpg", "sub/b.jpg"), tmp_path, lambda rel: webp(10, 20))

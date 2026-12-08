@@ -60,7 +60,11 @@ services:
     build:
       context: ./frontend
     ports:
-      - "${FRONTEND_PORT:-3000}:3000"
+      # Loopback by default, like the backends it calls: their dev-mode and live
+      # controls are on its pages. FRONTEND_PUBLISH=203.0.113.10:3000 (this host's
+      # LAN address) opens it, with the backends (README, "Opening the studio from
+      # another machine"; audit pack-argus-studio-e147ac99cd).
+      - "${FRONTEND_PUBLISH:-127.0.0.1:${FRONTEND_PORT:-3000}}:3000"
     # Read at request time, so `docker compose up -d frontend` picks up .env
     # changes without a rebuild. The NEXT_PUBLIC_* fallbacks keep pre-#56 .env
     # files working.
@@ -219,8 +223,13 @@ services:
       - "8120"
     volumes:
       - /etc/argus:/etc/argus:ro
-      # Lens 0.18+ runs as uid 1000, so this directory must be writable by it:
-      # create it before the first `up` (`install -d -m 1777 /tmp/argus-gpu`).
+      # Lens 0.18+ runs as uid 1000, so this directory must be writable by it.
+      # Create it before the first `up`, for the argus group (gid 8120, which
+      # every GPU service joins through group_add) and no one else:
+      #   sudo install -d -m 2770 -o root -g argus /tmp/argus-gpu
+      # Not 1777: in a world-writable directory any local account could plant the
+      # lock file, or hold it and stall every argus GPU job (argus-lens's compose
+      # says the same; audit pack-argus-studio-8c83e0eab8).
       - ${ARGUS_GPU_LOCK_DIR:-/tmp/argus-gpu}:/run/argus-gpu
       # Shared dataset (RW so lens can write caption sidecars next to source images).
       - ${DATASET_DIR:-./data}:/data/images
@@ -448,6 +457,10 @@ services:
       ARGUS_PROOF_EXPORTS_DIR: /data/out
       # Dev mode (proof 0.3.0+) registers POST /purge… so /proof can delete runs.
       # Follows DEVMODE like curator and darkroom; PROOF_DEVMODE=0 keeps it off.
+      # Proof's image allows every CORS origin (`serve --cors`, no origin list) and
+      # doesn't refuse cross-site writes yet, so with this on any site open in the
+      # operator's browser can purge it: PROOF_DEVMODE=0 on a browser that visits
+      # other sites (ADR 0015; audit pack-argus-studio-c2ed9c53bc).
       ARGUS_PROOF_DEVMODE: ${PROOF_DEVMODE-${ARGUS_DEVMODE-${DEVMODE:-}}}
       # Generation backend: a ComfyUI reachable FROM THE CONTAINER. The default
       # targets a ComfyUI on the compose host (see extra_hosts below).
@@ -585,7 +598,9 @@ services:
     profiles: ["survey"]
     image: ghcr.io/smk762/argus-sightline:${SIGHTLINE_TAG:-0.1.1}
     ports:
-      - "${SIGHTLINE_PORT:-3107}:3000"
+      # Loopback by default, like survey behind it and the studio frontend.
+      # SIGHTLINE_PUBLISH=203.0.113.10:3107 (a LAN address) opens it.
+      - "${SIGHTLINE_PUBLISH:-127.0.0.1:${SIGHTLINE_PORT:-3107}}:3000"
     environment:
       # As the browser reaches the API, not a compose DNS name. Set
       # ARGUS_SURVEY_BROWSER_URL in .env: ARGUS_SURVEY_URL is the suite-wide

@@ -170,7 +170,10 @@ jobs:
           git config --local "http.https://github.com/.extraheader" \
             "AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
           summary=$(jq -r 'to_entries[] | "- \(.value.repo) \(.value.version) @ \(.value.commit[0:7])"' schema/pins.json)
-          changed=$(git diff --name-only -- schema/*.schema.json schema/taxonomy-schema.json schema/forge-parity.json | xargs -r -n1 basename | tr '\n' ' ')
+          # Staged first and listed from the index, so a schema wire:pull creates for the first time (untracked,
+          # which a plain `git diff` leaves out) is named too (audit pack-argus-studio-7a89140ab1).
+          git add schema src/lib/generated
+          changed=$(git diff --cached --name-only -- schema/*.schema.json schema/taxonomy-schema.json schema/forge-parity.json | xargs -r -n1 basename | tr '\n' ' ')
           bot="41898282+github-actions[bot]@users.noreply.github.com"
           git config user.name "github-actions[bot]"
           git config user.email "$bot"
@@ -188,7 +191,6 @@ jobs:
             fi
           fi
           git switch -C "$BRANCH"
-          git add schema src/lib/generated
           git commit -m "chore(wire): sync wire schemas to dev HEAD ($MOVED)"
           # The lease fails the push if the branch moved since it was read above.
           git push --force-with-lease="$BRANCH:$remote" origin "$BRANCH"

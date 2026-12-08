@@ -27,6 +27,7 @@ import json
 import shutil
 import struct
 import tempfile
+import unicodedata
 import urllib.parse
 import urllib.request
 from pathlib import Path, PurePosixPath
@@ -102,10 +103,12 @@ def fetch_thumbs(summary: dict, staging: Path, fetch) -> dict[str, tuple[int, in
         dest = thumb_dest(staging, rel)
         # a/foo.jpg and a/foo.png would both become a/foo.webp: refuse rather
         # than let the second overwrite the first under two manifest keys.
-        # Keyed case-folded: on a case-insensitive filesystem (macOS by
-        # default) a/Foo.webp and a/foo.webp are one file, and the static
-        # demo is served from any of them.
-        key = str(dest.relative_to(staging)).casefold()
+        # Keyed NFC-normalised, then case-folded: on a case-insensitive
+        # filesystem (macOS by default) a/Foo.webp and a/foo.webp are one file,
+        # and APFS also treats a precomposed é (NFC) and e plus a combining
+        # accent (NFD) as one name. The static demo is served from any of them
+        # (audit pack-argus-studio-74a151b507).
+        key = unicodedata.normalize("NFC", str(dest.relative_to(staging))).casefold()
         if key in written:
             raise SystemExit(f"thumbnail collision: {written[key]!r} and {rel!r} both map to {dest.relative_to(staging)}")
         written[key] = rel
