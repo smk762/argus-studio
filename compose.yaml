@@ -770,10 +770,10 @@ services:
       # Opt-in: let the Sources view land a slice in the pool itself. Unset,
       # the page hands back slice.json + the CLI command instead (demo-safe).
       - QUARRY_ALLOW_FETCH=${QUARRY_ALLOW_FETCH:-}
-      # The fetch route also wants a bearer token (argus-quarry >= 0.6): 32+
-      # characters, or quarry keeps fetch off. The studio asks for it on the
-      # first fetch and keeps it in the tab's sessionStorage.
-      - QUARRY_FETCH_TOKEN=${QUARRY_FETCH_TOKEN:-}
+      # Every quarry write route wants this bearer token (argus-quarry >= 0.6,
+      # cortex ADR-0012). The container binds 0.0.0.0, so unset, a fetch is
+      # 503. The studio asks for it and keeps it in the tab's sessionStorage.
+      - ARGUS_QUARRY_API_TOKEN=${ARGUS_QUARRY_API_TOKEN:-}
       # The fetch button POSTs cross-origin, and quarry never grants POST to
       # its default "*" CORS: list the studio origin(s) to use it (>= 0.3.1).
       # Unset keeps --cors's read-only "*".
