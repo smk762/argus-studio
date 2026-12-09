@@ -14,6 +14,8 @@ export interface QuarryHealth {
   quarry_home: string;
   /** QUARRY_ALLOW_FETCH=1 (newer quarry); absent on older servers. */
   fetch_allowed?: boolean;
+  /** A write needs ARGUS_QUARRY_API_TOKEN now (cortex ADR-0012, argus-quarry#122); absent on older servers. */
+  api_token_required?: boolean;
 }
 
 async function fetchQuarryHealth(signal?: AbortSignal): Promise<QuarryHealth> {
@@ -418,8 +420,10 @@ export interface SliceFetchFrame {
  * Land a slice in the pool, streaming progress. Rejects on a streamed `error`
  * frame, and with {@link CapabilityRefused} before any request when the host
  * has fetch disabled (the page offers slice.json + the CLI command instead).
- * Sends the tab's stored fetch token ({@link readQuarryToken}); a 401 rejects
- * with {@link QuarryTokenRequired}, so the page can ask for it and retry.
+ * Sends the tab's stored service token ({@link readQuarryToken}). Rejects with
+ * {@link QuarryTokenRequired} before any request when `/health` says a write
+ * needs the token and none is kept, and on a 401, so the page can ask for it
+ * and retry.
  */
 export async function fetchSlice(
   spec: SliceSpec,
@@ -433,6 +437,8 @@ export async function fetchSlice(
     signal,
   );
   const token = readQuarryToken();
+  // Ask before a request quarry would refuse (the health is the one requireCapability just read).
+  if (!token && (await quarryHealth.current(signal))?.api_token_required === true) throw new QuarryTokenRequired(false);
   const resp = await fetch(`${quarryUrl()}/archives/${encodeURIComponent(spec.archive)}/fetch`, {
     method: "POST",
     headers: { "Content-Type": "application/json", ...quarryAuthHeaders(token) },

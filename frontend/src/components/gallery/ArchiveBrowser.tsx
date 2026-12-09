@@ -475,7 +475,7 @@ function SliceBar({
   const [progress, setProgress] = useState<{ done: number; total: number; counts: Record<string, number> } | null>(null);
   const [result, setResult] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  // quarry answered 401: ask for QUARRY_FETCH_TOKEN, keep it for this tab (sessionStorage), and retry.
+  // quarry wants ARGUS_QUARRY_API_TOKEN: ask for it, keep it for this tab (sessionStorage), and retry.
   const [tokenAsk, setTokenAsk] = useState<string | null>(null);
   const [tokenDraft, setTokenDraft] = useState("");
   const tokenId = useId();
@@ -647,7 +647,7 @@ function SliceBar({
       {tokenAsk && (
         <form
           method="post"
-          aria-label="argus-quarry fetch token"
+          aria-label="argus-quarry service token"
           onSubmit={(e) => {
             e.preventDefault();
             saveQuarryToken(tokenDraft);
@@ -659,7 +659,7 @@ function SliceBar({
           {/* A hidden username lets password managers file the token under this server. */}
           <input type="text" name="username" autoComplete="username" value="argus-quarry" readOnly hidden />
           <label htmlFor={tokenId} className="space-y-1 text-[10px] uppercase tracking-wide text-muted">
-            <span className="block">Fetch token</span>
+            <span className="block">Quarry token</span>
             <input
               id={tokenId}
               name="token"
