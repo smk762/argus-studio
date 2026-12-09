@@ -493,8 +493,9 @@ describe("forge, atlas and quarry writes", () => {
     await expect(fetchSlice(spec, () => {})).rejects.toThrow("reached the server");
   });
 
-  describe("quarry: the fetch token", () => {
-    const armed = () => json({ status: "ok", service: "argus-quarry", version: "0.5.0", quarry_home: "/q", fetch_allowed: true });
+  describe("quarry: the service token", () => {
+    const armedBody = { status: "ok", service: "argus-quarry", version: "0.5.0", quarry_home: "/q", fetch_allowed: true };
+    const armed = () => json(armedBody);
     const spec = { archive: "pd12m" } as never;
     let kept: Map<string, string>;
     let sentAuth: (string | null)[];
@@ -516,7 +517,7 @@ describe("forge, atlas and quarry writes", () => {
     const guarded: Route = (init) => {
       const auth = new Headers(init?.headers).get("authorization");
       sentAuth.push(auth);
-      return auth === "Bearer good" ? sent(init) : json({ detail: "fetching needs this server's fetch token" }, 401);
+      return auth === "Bearer good" ? sent(init) : json({ detail: "bearer token required" }, 401);
     };
 
     it("asks for the token on a 401 when none is kept", async () => {
@@ -550,6 +551,31 @@ describe("forge, atlas and quarry writes", () => {
       expect(err).toBeInstanceOf(QuarryTokenRequired);
       expect(err.rejected).toBe(true);
       expect(readQuarryToken()).toBeNull();
+    });
+
+    it("asks before sending when /health says a write needs the token and none is kept", async () => {
+      routes["GET /health"] = () => json({ ...armedBody, api_token_required: true });
+      routes["POST /archives/pd12m/fetch"] = guarded;
+      const { fetchSlice } = await import("@/lib/galleryApi");
+      const { QuarryTokenRequired, saveQuarryToken } = await import("@/lib/quarryToken");
+
+      const err = await fetchSlice(spec, () => {}).catch((e) => e);
+      expect(err).toBeInstanceOf(QuarryTokenRequired);
+      expect(err.rejected).toBe(false);
+      expect(calls).toEqual(["GET /health"]); // nothing sent that quarry would refuse
+
+      saveQuarryToken("good");
+      await expect(fetchSlice(spec, () => {})).rejects.toThrow("reached the server");
+      expect(sentAuth).toEqual(["Bearer good"]);
+    });
+
+    it("sends without a token when /health says writes are open (a loopback quarry)", async () => {
+      routes["GET /health"] = () => json({ ...armedBody, api_token_required: false });
+      routes["POST /archives/pd12m/fetch"] = sent;
+      const { fetchSlice } = await import("@/lib/galleryApi");
+
+      await expect(fetchSlice(spec, () => {})).rejects.toThrow("reached the server");
+      expect(calls).toEqual(["GET /health", "POST /archives/pd12m/fetch"]);
     });
   });
 });

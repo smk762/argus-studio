@@ -32,7 +32,7 @@ const throwing: TokenStore = {
   },
 };
 
-describe("quarry fetch token", () => {
+describe("quarry service token", () => {
   it("is kept trimmed and read back", () => {
     const store = memoryStore();
     saveQuarryToken("  abc123  ", store);
@@ -76,6 +76,6 @@ describe("quarry fetch token", () => {
   it("says whether a sent token was refused or none was kept", () => {
     expect(new QuarryTokenRequired(true).rejected).toBe(true);
     expect(new QuarryTokenRequired(true).message).toMatch(/refused/);
-    expect(new QuarryTokenRequired(false).message).toMatch(/QUARRY_FETCH_TOKEN/);
+    expect(new QuarryTokenRequired(false).message).toMatch(/ARGUS_QUARRY_API_TOKEN/);
   });
 });
