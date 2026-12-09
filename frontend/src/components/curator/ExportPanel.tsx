@@ -18,7 +18,7 @@ import {
   type NormalizedExportResult,
 } from "@/lib/curatorApi";
 import { captionManifestStream, type CaptionProgress, type CaptionSummary } from "@/lib/lensApi";
-import { isLive, lensUrl, localOutputPath, localSourcePath } from "@/lib/curatorEnv";
+import { isLive, localOutputPath, localSourcePath } from "@/lib/curatorEnv";
 import { capabilityReason, permits } from "@/lib/capabilities";
 import { CapabilityNotice } from "@/components/CapabilityNotice";
 import { StageHandoff } from "@/components/StageHandoff";
@@ -568,7 +568,7 @@ export function ExportPanel({ summary, selectedResults, health, filters, onUseKe
             />
             Then caption with argus-lens
             <Info
-              text={`After export, the manifest is streamed to ${lensUrl() || "this origin"}/caption/manifest/stream so you can watch captioning progress image-by-image.`}
+              text="After export, the manifest is streamed to argus-lens's /caption/manifest/stream, through the studio server, so you can watch captioning progress image-by-image."
             />
           </label>
           {/* The trigger belongs to captioning: argus-lens is what consumes it.

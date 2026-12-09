@@ -23,8 +23,8 @@ beforeEach(() => {
     "GET /runs": () => json([]),
   };
   vi.stubGlobal("fetch", async (url: string, init?: RequestInit) => {
-    const key = `${init?.method ?? "GET"} ${new URL(url).pathname}`;
-    if (key === "POST /run") posts.push(new Headers(init?.headers));
+    const key = `${init?.method ?? "GET"} ${new URL(url, "http://studio.test").pathname}`;
+    if (key === "POST /api/svc/forge/run") posts.push(new Headers(init?.headers));
     const route = routes[key];
     if (!route) throw new TypeError("Failed to fetch");
     return route(init);
@@ -35,7 +35,7 @@ afterEach(() => vi.unstubAllGlobals());
 
 describe("startRun's Idempotency-Key", () => {
   it("sends the key on the request", async () => {
-    routes["POST /run"] = () => json(run, 202);
+    routes["POST /api/svc/forge/run"] = () => json(run, 202);
     const { startRun } = await import("@/lib/forgeApi");
 
     const started = await startRun(req, "key-1");
@@ -47,7 +47,7 @@ describe("startRun's Idempotency-Key", () => {
 
   it("a retry after a lost answer resends the same key, and a replay is a success", async () => {
     let first = true;
-    routes["POST /run"] = () => {
+    routes["POST /api/svc/forge/run"] = () => {
       if (first) {
         first = false;
         throw new TypeError("Failed to fetch"); // the run started; the 202 never arrived
@@ -67,7 +67,7 @@ describe("startRun's Idempotency-Key", () => {
   });
 
   it("an idempotency 409 (no code) is a RunKeyConflict that says nothing started", async () => {
-    routes["POST /run"] = () =>
+    routes["POST /api/svc/forge/run"] = () =>
       json({ detail: "this Idempotency-Key was already used for a different request (run abc)" }, 409);
     const { startRun, RunKeyConflict } = await import("@/lib/forgeApi");
 
@@ -80,7 +80,7 @@ describe("startRun's Idempotency-Key", () => {
   });
 
   it("a 422 surfaces as an ordinary error", async () => {
-    routes["POST /run"] = () => json({ detail: "Idempotency-Key must be 1-200 printable ASCII characters" }, 422);
+    routes["POST /api/svc/forge/run"] = () => json({ detail: "Idempotency-Key must be 1-200 printable ASCII characters" }, 422);
     const { startRun, RunKeyConflict } = await import("@/lib/forgeApi");
 
     const err = await startRun(req, "key-1").catch((e) => e);
@@ -90,7 +90,7 @@ describe("startRun's Idempotency-Key", () => {
   });
 
   it("forge's run_active 409 is a RunInProgress naming the active run, not a key conflict", async () => {
-    routes["POST /run"] = () =>
+    routes["POST /api/svc/forge/run"] = () =>
       json(
         {
           detail: "a run is already active (run 99887766aabb, queued or running); wait for it to finish or cancel it",
@@ -114,7 +114,7 @@ describe("startRun's Idempotency-Key", () => {
 
   it("a run_active refusal keeps the key: the retry of the same confirmation resends it and starts the run", async () => {
     let active = true;
-    routes["POST /run"] = () =>
+    routes["POST /api/svc/forge/run"] = () =>
       active
         ? json({ detail: "a run is already active", code: "run_active", active_run: { run_id: "other1234567", status: "running" } }, 409)
         : json(run, 202);
@@ -136,7 +136,7 @@ describe("startRun's Idempotency-Key", () => {
     ["another code", () => json({ detail: "x", code: "something_else", active_run: { run_id: "abc" } }, 409)],
     ["a JSON array", () => json([{ code: "run_active" }], 409)],
   ])("a 409 whose body is %s is a RunKeyConflict", async (_label, route) => {
-    routes["POST /run"] = route;
+    routes["POST /api/svc/forge/run"] = route;
     const { startRun, RunInProgress, RunKeyConflict } = await import("@/lib/forgeApi");
 
     const err = await startRun(req, "key-1").catch((e) => e);
@@ -147,7 +147,7 @@ describe("startRun's Idempotency-Key", () => {
 
   it("the running-run pre-check still refuses before anything is sent", async () => {
     routes["GET /runs"] = () => json([run]);
-    routes["POST /run"] = () => json(run, 202);
+    routes["POST /api/svc/forge/run"] = () => json(run, 202);
     const { startRun, RunInProgress } = await import("@/lib/forgeApi");
 
     await expect(startRun(req, "key-1")).rejects.toBeInstanceOf(RunInProgress);

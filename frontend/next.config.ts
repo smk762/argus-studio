@@ -30,8 +30,10 @@ const nextConfig: NextConfig = {
           ...handbookRedirects(),
         ],
       }),
-  // Let `.mdx` files be treated as routes/pages alongside TS/TSX.
-  pageExtensions: ["ts", "tsx", "mdx"],
+  // Let `.mdx` files be treated as routes/pages alongside TS/TSX. A
+  // `route.server.ts` is a route only in the server build: the static export
+  // has no server, and a write proxy (app/api/svc, ADR 0016) can't be exported.
+  pageExtensions: staticDemo ? ["ts", "tsx", "mdx"] : ["server.ts", "ts", "tsx", "mdx"],
 };
 
 const withMDX = createMDX({

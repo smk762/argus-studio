@@ -5,7 +5,7 @@ import type { BatchCaptionResult, BatchCaptionRow, CaptionFolderRequest, Caption
 import { asError } from "@/lib/apiError";
 import { capabilityOf, healthMemo, requireCapability, type Capability } from "@/lib/capabilities";
 
-import { lensUrl } from "@/lib/curatorEnv";
+import { lensUrl, lensWriteUrl } from "@/lib/curatorEnv";
 
 /**
  * Server-side captioning profiles (GET /profiles): lens's own taxonomy, so the
@@ -180,7 +180,7 @@ export function backendsLabel(backends: readonly LensBackend[]): string {
 
 /** Caption one image by URL (POST /caption/url). A read: it writes nothing on the lens host. */
 export async function captionUrl(req: CaptionRequest, signal?: AbortSignal): Promise<CaptionResult> {
-  const resp = await fetch(`${lensUrl()}/caption/url`, {
+  const resp = await fetch(`${lensWriteUrl()}/caption/url`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(req),
@@ -215,7 +215,7 @@ export async function listLensFolders(path = "", signal?: AbortSignal): Promise<
 /** Batch-caption every image in a server-side folder (POST /caption/folder). */
 export async function captionFolder(req: CaptionFolderRequest): Promise<BatchCaptionResult> {
   await requireCapability(lensHealth, allowsFolderWrites, NO_SOURCE_ROOT);
-  const resp = await fetch(`${lensUrl()}/caption/folder`, {
+  const resp = await fetch(`${lensWriteUrl()}/caption/folder`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(req),
@@ -263,7 +263,7 @@ export async function captionManifest(file: File, opts?: ManifestCaptionOptions)
   const fd = new FormData();
   fd.append("manifest", file);
   appendManifestOptions(fd, opts);
-  const resp = await fetch(`${lensUrl()}/caption/manifest`, { method: "POST", body: fd });
+  const resp = await fetch(`${lensWriteUrl()}/caption/manifest`, { method: "POST", body: fd });
   if (!resp.ok) return asError(resp);
   return resp.json();
 }
@@ -341,7 +341,7 @@ export async function captionManifestStream(
   form.append("manifest", new Blob([manifestJsonl], { type: "application/x-ndjson" }), "manifest.jsonl");
   appendManifestOptions(form, opts);
 
-  const resp = await fetch(`${lensUrl()}/caption/manifest/stream`, {
+  const resp = await fetch(`${lensWriteUrl()}/caption/manifest/stream`, {
     method: "POST",
     body: form,
     signal,
@@ -410,7 +410,7 @@ export async function captionFilesStream(
   if (params.backend) fd.append("backend", params.backend);
   appendHybrid(fd, params);
 
-  const resp = await fetch(`${lensUrl()}/caption/stream`, { method: "POST", body: fd, signal });
+  const resp = await fetch(`${lensWriteUrl()}/caption/stream`, { method: "POST", body: fd, signal });
   if (!resp.ok) return asError(resp);
 
   const rows: UploadCaptionRow[] = [];
@@ -481,7 +481,7 @@ export async function immichCaptionStream(
   onProgress: (p: ImmichCaptionProgress) => void,
   signal?: AbortSignal,
 ): Promise<CaptionSummary> {
-  const resp = await fetch(`${lensUrl()}/immich/caption/stream`, {
+  const resp = await fetch(`${lensWriteUrl()}/immich/caption/stream`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(req),
@@ -529,7 +529,7 @@ export async function immichPullStream(
   signal?: AbortSignal,
 ): Promise<ImmichPullResult> {
   await requireCapability(lensHealth, allowsFolderWrites, NO_SOURCE_ROOT, signal);
-  const resp = await fetch(`${lensUrl()}/immich/pull`, {
+  const resp = await fetch(`${lensWriteUrl()}/immich/pull`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(req),

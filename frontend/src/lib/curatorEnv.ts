@@ -59,6 +59,28 @@ export function lensUrl(): string {
   return runtimeConfig().lensUrl;
 }
 
+/**
+ * Where the browser sends a write (any method but GET) to a service that takes
+ * a service token: the studio's own server, which adds the token
+ * (lib/serviceProxy.ts, ADR 0016). Reads still use {@link lensUrl} and friends.
+ */
+export const WRITE_PROXY_PREFIX = "/api/svc";
+
+/** Base for argus-lens writes, through the studio server. */
+export function lensWriteUrl(): string {
+  return `${WRITE_PROXY_PREFIX}/lens`;
+}
+
+/** Base for argus-curator writes, through the studio server. */
+export function curatorWriteUrl(): string {
+  return `${WRITE_PROXY_PREFIX}/curator`;
+}
+
+/** Base for argus-forge writes, through the studio server. */
+export function forgeWriteUrl(): string {
+  return `${WRITE_PROXY_PREFIX}/forge`;
+}
+
 /** URL the browser uses to reach the argus-quarry API (provenance gallery). */
 export function quarryUrl(): string {
   return runtimeConfig().quarryUrl;
