@@ -81,6 +81,26 @@ services:
       - ARGUS_PROOF_BROWSER_URL=${ARGUS_PROOF_BROWSER_URL-${NEXT_PUBLIC_PROOF_URL-http://localhost:8104}}
       - ARGUS_ATLAS_BROWSER_URL=${ARGUS_ATLAS_BROWSER_URL-${NEXT_PUBLIC_ATLAS_URL-http://localhost:8105}}
       - ARGUS_DARKROOM_BROWSER_URL=${ARGUS_DARKROOM_BROWSER_URL-http://localhost:8106}
+      # Lens, curator and forge take a service token on every write (argus-cortex
+      # ADR-0012), which the browser must never hold. So the browser sends those
+      # writes to this server (/api/svc/<service>/…), which forwards them to the
+      # service's server URL below with the token added (ADR 0016); reads still go
+      # straight to the *_BROWSER_URLs above. Set each token in .env: the same
+      # line reaches the service and this server. Node can't read the suite file
+      # (/etc/argus), so a token kept only there reaches the service but not
+      # this server, and its writes get 401.
+      - ARGUS_LENS_URL=${ARGUS_LENS_URL:-http://argus-lens:8100}
+      - ARGUS_CURATOR_URL=${ARGUS_CURATOR_URL:-http://argus-curator:8101}
+      - ARGUS_FORGE_URL=${ARGUS_FORGE_URL:-http://argus-forge:8103}
+      - ARGUS_LENS_API_TOKEN=${ARGUS_LENS_API_TOKEN:-${LENS_API_TOKEN:-}}
+      - ARGUS_CURATOR_API_TOKEN=${ARGUS_CURATOR_API_TOKEN:-}
+      - ARGUS_FORGE_API_TOKEN=${ARGUS_FORGE_API_TOKEN:-}
+      # The compose network is plain http, so name its hosts as allowed to carry
+      # a token; anything you add in .env is kept after them.
+      - ARGUS_PLAIN_HTTP_KEY_HOSTS=argus-lens:8100,argus-curator:8101,argus-forge:8103,${ARGUS_PLAIN_HTTP_KEY_HOSTS:-}
+      # Host names (no port) the studio is browsed by, for a write through its
+      # proxy: localhost and IP addresses need none (DNS rebinding, ADR 0016).
+      - ARGUS_STUDIO_TRUSTED_HOSTS=${ARGUS_STUDIO_TRUSTED_HOSTS:-}
       - ARGUS_LIGHTBOX_URL=${ARGUS_LIGHTBOX_URL-}
       - ARGUS_CULL_URL=${ARGUS_CULL_URL-}
       - ARGUS_SAFELIGHT_URL=${ARGUS_SAFELIGHT_URL-}
@@ -111,7 +131,7 @@ services:
     # For a source build (or a different LENS_EXTRAS) add compose.build.yaml.
     image: ghcr.io/smk762/argus-lens:${LENS_TAG:-0.18.0}
     ports:
-      # Loopback by default, like darkroom: no auth here. LENS_PUBLISH=0.0.0.0:8100 (or a LAN IP) opens it.
+      # Loopback by default, like darkroom; writes also take ARGUS_LENS_API_TOKEN. LENS_PUBLISH=0.0.0.0:8100 (or a LAN IP) opens it.
       - "${LENS_PUBLISH:-127.0.0.1:${LENS_PORT:-8100}}:8100"
     # How the suite finds this service (argus-cortex#212): argus-iris's node agents
     # read these labels and build the service directory from them. `argus.peer`
@@ -149,6 +169,11 @@ services:
       # Host names (no port) lens is reached by, for a page served from lens's
       # own host:port (argus-cortex 0.6 refuses a same-host write by DNS name).
       - LENS_TRUSTED_HOSTS=${LENS_TRUSTED_HOSTS:-}
+      # Bearer token for every write (argus-cortex ADR-0012, lens ADR-0020). In a
+      # container lens binds 0.0.0.0, so with this unset a lens image that checks
+      # it refuses every write with 503. The studio's server sends it (frontend
+      # above). LENS_API_TOKEN is the older name.
+      - ARGUS_LENS_API_TOKEN=${ARGUS_LENS_API_TOKEN:-${LENS_API_TOKEN:-}}
       # Optional Immich integration (caption page "Immich" mode + pull-to-dataset).
       # Leave unset to disable; lens's /immich/* endpoints then return 503.
       - IMMICH_URL=${IMMICH_URL:-}
@@ -281,7 +306,7 @@ services:
     profiles: ["curator", "forge", "full"]
     image: ghcr.io/smk762/argus-curator:${CURATOR_TAG:-0.25.0}
     ports:
-      # Loopback by default, like darkroom: no auth here. CURATOR_PUBLISH=0.0.0.0:8101 (or a LAN IP) opens it.
+      # Loopback by default, like darkroom; writes also take ARGUS_CURATOR_API_TOKEN. CURATOR_PUBLISH=0.0.0.0:8101 (or a LAN IP) opens it.
       - "${CURATOR_PUBLISH:-127.0.0.1:${CURATOR_PORT:-8101}}:8101"
     labels:
       argus.peer: curator
@@ -306,6 +331,9 @@ services:
       # Host names (no port) curator is reached by, for a page served from its
       # own host:port (argus-cortex 0.6 refuses a same-host write by DNS name).
       - CURATOR_TRUSTED_HOSTS=${CURATOR_TRUSTED_HOSTS:-}
+      # Bearer token for every write (argus-cortex ADR-0012); unset, a curator
+      # image that checks it refuses every write with 503. See ARGUS_LENS_API_TOKEN.
+      - ARGUS_CURATOR_API_TOKEN=${ARGUS_CURATOR_API_TOKEN:-}
       # Destructive mode="move" is rejected unless enabled here. Left off so the
       # demo can't relocate source images; the ExportPanel disables the option
       # to match. Uncomment to permit it.
@@ -397,7 +425,7 @@ services:
     # explicitly enabled (needs a GPU + sd-scripts). See argus-halo#7.
     image: ghcr.io/smk762/argus-forge:${FORGE_TAG:-0.2.0}
     ports:
-      # Loopback by default, like darkroom: no auth here. FORGE_PUBLISH=0.0.0.0:8103 (or a LAN IP) opens it.
+      # Loopback by default, like darkroom; writes also take ARGUS_FORGE_API_TOKEN. FORGE_PUBLISH=0.0.0.0:8103 (or a LAN IP) opens it.
       - "${FORGE_PUBLISH:-127.0.0.1:${FORGE_PORT:-8103}}:8103"
     labels:
       argus.peer: forge
@@ -409,6 +437,9 @@ services:
       # Same deal as CURATOR_CORS_ORIGINS above: default mirrors the image's
       # --cors (localhost:3000); add other browser origins comma-separated.
       - FORGE_CORS_ORIGINS=${FORGE_CORS_ORIGINS:-http://localhost:3000}
+      # Bearer token for every write (argus-cortex ADR-0012); unset, a forge
+      # image that checks it refuses every write with 503. See ARGUS_LENS_API_TOKEN.
+      - ARGUS_FORGE_API_TOKEN=${ARGUS_FORGE_API_TOKEN:-}
     # The suite file's group (argus-cortex ADR-0009; see argus-lens).
     group_add:
       - "8120"

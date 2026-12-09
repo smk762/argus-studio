@@ -255,6 +255,21 @@ describe("write gate coverage", () => {
     expect(destructive.filter((w) => !w.confirmed).map((w) => w.key)).toEqual([]);
   });
 
+  // ADR 0016: these services take a service token on every write, which only the
+  // studio's server holds, so each write goes through its proxy, never straight
+  // to the service. A read may still go direct.
+  it.each([
+    ["lensApi.ts", "lensWriteUrl"],
+    ["curatorApi.ts", "curatorWriteUrl"],
+    ["forgeApi.ts", "forgeWriteUrl"],
+  ])("%s sends every write through the studio's proxy (%s)", (file, base) => {
+    const source = ts.createSourceFile(file, readFileSync(join(LIB, file), "utf8"), ts.ScriptTarget.Latest, true);
+    const writes = calls(source).filter(isWrite);
+    expect(writes.length).toBeGreaterThan(0);
+    const direct = writes.map((w) => w.arguments[0]?.getText() ?? "").filter((url) => !url.startsWith(`\`\${${base}()}/`));
+    expect(direct).toEqual([]);
+  });
+
   it("lists no exemption for a fetcher that is gated or gone", () => {
     const live = new Set(writers.filter((w) => !w.gated).map((w) => w.key));
     expect(Object.keys(UNGATED).filter((k) => !live.has(k))).toEqual([]);

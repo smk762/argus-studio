@@ -37,5 +37,6 @@ The records below were backfilled from `CLAUDE.md` and merged PRs (#318, #320), 
 | [0013](0013-dev-and-main-change-only-through-prs-on-green-ci.md) | `dev` and `main` change only through PRs on green CI | accepted | 2026-12-02 |
 | [0014](0014-backends-bind-to-loopback-by-default.md) | The backends bind to loopback by default | accepted | 2026-12-07 |
 | [0015](0015-loopback-stops-the-network-not-the-browser.md) | Loopback stops the network, not the operator's browser; a remote studio uses one of two setups | proposed | 2026-12-07 |
+| [0016](0016-writes-to-token-guarded-services-go-through-the-studio-server.md) | Writes to token-guarded services go through the studio's server, which adds the token | proposed | 2026-12-09 |
 
 `0000-template.md` is the template, not a decision.

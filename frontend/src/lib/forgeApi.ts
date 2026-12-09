@@ -8,7 +8,7 @@
  */
 
 import type { TargetProfile } from "@/components/curator/types";
-import { forgeUrl } from "@/lib/curatorEnv";
+import { forgeUrl, forgeWriteUrl } from "@/lib/curatorEnv";
 import type * as Wire from "@/lib/generated/forge";
 import type { Filled } from "@/lib/wire";
 import { ApiError, asError, errorDetail } from "@/lib/apiError";
@@ -71,7 +71,7 @@ export type InspectRequest = Wire.InspectRequest;
  * Read-only, so it is safe on a demo-safe host.
  */
 export async function inspectExport(req: InspectRequest, signal?: AbortSignal): Promise<ForgeDatasetInfo> {
-  const resp = await fetch(`${forgeUrl()}/inspect`, {
+  const resp = await fetch(`${forgeWriteUrl()}/inspect`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(req),
@@ -153,7 +153,7 @@ export async function forgeConfig(req: ForgeRequest, signal?: AbortSignal): Prom
       signal,
     );
   }
-  const resp = await fetch(`${forgeUrl()}/config`, {
+  const resp = await fetch(`${forgeWriteUrl()}/config`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(req),
@@ -295,7 +295,7 @@ export async function startRun(req: ForgeRunRequest, idempotencyKey: string, sig
   // pre-check stands between them.
   const running = (await listRuns(signal)).find((run) => run.status === "running");
   if (running) throw new RunInProgress(running.run_id);
-  const resp = await fetch(`${forgeUrl()}/run`, {
+  const resp = await fetch(`${forgeWriteUrl()}/run`, {
     method: "POST",
     headers: { "Content-Type": "application/json", [IDEMPOTENCY_KEY_HEADER]: idempotencyKey },
     body: JSON.stringify({ export_dir: req.export_dir, trainer: req.trainer }),
@@ -320,7 +320,7 @@ export async function startRun(req: ForgeRunRequest, idempotencyKey: string, sig
 /** Cancel a run (POST /run/{id}/cancel); forge kills its process group and answers once it is gone. */
 export async function cancelRun(runId: string, signal?: AbortSignal): Promise<ForgeRunState> {
   await requireCapability(forgeHealth, allowsTraining, DEMO_SAFE_RUN, signal);
-  const resp = await fetch(`${forgeUrl()}/run/${encodeURIComponent(runId)}/cancel`, { method: "POST", signal });
+  const resp = await fetch(`${forgeWriteUrl()}/run/${encodeURIComponent(runId)}/cancel`, { method: "POST", signal });
   if (!resp.ok) return asError(resp);
   return normalizeRun(await resp.json());
 }
