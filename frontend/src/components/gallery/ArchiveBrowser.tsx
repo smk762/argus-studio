@@ -25,6 +25,7 @@ import { Modal } from "@/components/Modal";
 import { ArchiveDateFilters } from "@/components/gallery/ArchiveDateFilters";
 import { EMPTY_DATES, dateQuery, itemDateRows, type DateForm } from "@/lib/archiveDates";
 import { tileLoading } from "@/lib/imageLoading";
+import { QuarryTokenRequired, saveQuarryToken } from "@/lib/quarryToken";
 
 const PAGE_SIZE = 48;
 /** One empty list, so the rows derived for a not-yet-loaded archive keep a stable identity. */
@@ -474,6 +475,10 @@ function SliceBar({
   const [progress, setProgress] = useState<{ done: number; total: number; counts: Record<string, number> } | null>(null);
   const [result, setResult] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // quarry answered 401: ask for QUARRY_FETCH_TOKEN, keep it for this tab (sessionStorage), and retry.
+  const [tokenAsk, setTokenAsk] = useState<string | null>(null);
+  const [tokenDraft, setTokenDraft] = useState("");
+  const tokenId = useId();
   const ctrlRef = useRef<AbortController | null>(null);
   useEffect(() => () => ctrlRef.current?.abort(), []);
 
@@ -506,6 +511,7 @@ function SliceBar({
 
   const land = async () => {
     setError(null);
+    setTokenAsk(null);
     setResult(null);
     setRunning(true);
     const ctrl = new AbortController();
@@ -533,7 +539,12 @@ function SliceBar({
       onLanded?.();
     } catch (err) {
       if (ctrl.signal.aborted) return;
-      setError(err instanceof Error ? err.message : "Fetch failed");
+      if (err instanceof QuarryTokenRequired) {
+        setProgress(null);
+        setTokenAsk(err.message);
+      } else {
+        setError(err instanceof Error ? err.message : "Fetch failed");
+      }
     } finally {
       if (!ctrl.signal.aborted) setRunning(false);
       if (ctrlRef.current === ctrl) ctrlRef.current = null;
@@ -632,6 +643,50 @@ function SliceBar({
             {Object.entries(progress.counts).map(([k, v]) => ` · ${k} ${v}`)}
           </span>
         </div>
+      )}
+      {tokenAsk && (
+        <form
+          method="post"
+          aria-label="argus-quarry fetch token"
+          onSubmit={(e) => {
+            e.preventDefault();
+            saveQuarryToken(tokenDraft);
+            setTokenDraft("");
+            void land();
+          }}
+          className="flex flex-wrap items-end gap-3"
+        >
+          {/* A hidden username lets password managers file the token under this server. */}
+          <input type="text" name="username" autoComplete="username" value="argus-quarry" readOnly hidden />
+          <label htmlFor={tokenId} className="space-y-1 text-[10px] uppercase tracking-wide text-muted">
+            <span className="block">Fetch token</span>
+            <input
+              id={tokenId}
+              name="token"
+              type="password"
+              autoComplete="current-password"
+              autoCapitalize="none"
+              autoCorrect="off"
+              spellCheck={false}
+              enterKeyHint="go"
+              required
+              value={tokenDraft}
+              onChange={(e) => setTokenDraft(e.target.value)}
+              aria-describedby={`${tokenId}-why`}
+              className={`${inputClass} w-72`}
+            />
+          </label>
+          <button
+            type="submit"
+            disabled={running}
+            className="cursor-pointer rounded-lg bg-accent-amber px-4 py-2 text-sm font-medium text-on-accent transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
+          >
+            Use token and fetch
+          </button>
+          <p id={`${tokenId}-why`} role="status" className="basis-full text-xs text-accent-red-ink">
+            {tokenAsk} It is kept for this tab only.
+          </p>
+        </form>
       )}
       {result && <p className="text-xs text-accent-green-ink">{result}</p>}
       {error && <p className="text-xs text-accent-red-ink">{error}</p>}

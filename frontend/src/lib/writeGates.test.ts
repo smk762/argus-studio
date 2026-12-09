@@ -492,6 +492,66 @@ describe("forge, atlas and quarry writes", () => {
     await getQuarryHealth();
     await expect(fetchSlice(spec, () => {})).rejects.toThrow("reached the server");
   });
+
+  describe("quarry: the fetch token", () => {
+    const armed = () => json({ status: "ok", service: "argus-quarry", version: "0.5.0", quarry_home: "/q", fetch_allowed: true });
+    const spec = { archive: "pd12m" } as never;
+    let kept: Map<string, string>;
+    let sentAuth: (string | null)[];
+
+    beforeEach(() => {
+      kept = new Map();
+      sentAuth = [];
+      vi.stubGlobal("window", {
+        sessionStorage: {
+          getItem: (k: string) => kept.get(k) ?? null,
+          setItem: (k: string, v: string) => void kept.set(k, v),
+          removeItem: (k: string) => void kept.delete(k),
+        },
+      });
+      routes["GET /health"] = armed;
+    });
+
+    /** quarry's fetch route: 401 unless the request carries `Bearer good`. */
+    const guarded: Route = (init) => {
+      const auth = new Headers(init?.headers).get("authorization");
+      sentAuth.push(auth);
+      return auth === "Bearer good" ? sent(init) : json({ detail: "fetching needs this server's fetch token" }, 401);
+    };
+
+    it("asks for the token on a 401 when none is kept", async () => {
+      routes["POST /archives/pd12m/fetch"] = guarded;
+      const { fetchSlice } = await import("@/lib/galleryApi");
+      const { QuarryTokenRequired } = await import("@/lib/quarryToken");
+
+      const err = await fetchSlice(spec, () => {}).catch((e) => e);
+      expect(err).toBeInstanceOf(QuarryTokenRequired);
+      expect(err.rejected).toBe(false);
+      expect(sentAuth).toEqual([null]);
+    });
+
+    it("sends the kept token as a bearer header", async () => {
+      routes["POST /archives/pd12m/fetch"] = guarded;
+      const { fetchSlice } = await import("@/lib/galleryApi");
+      const { saveQuarryToken } = await import("@/lib/quarryToken");
+
+      saveQuarryToken("good");
+      await expect(fetchSlice(spec, () => {})).rejects.toThrow("reached the server");
+      expect(sentAuth).toEqual(["Bearer good"]);
+    });
+
+    it("forgets a token quarry refuses, so the next try asks afresh", async () => {
+      routes["POST /archives/pd12m/fetch"] = guarded;
+      const { fetchSlice } = await import("@/lib/galleryApi");
+      const { QuarryTokenRequired, readQuarryToken, saveQuarryToken } = await import("@/lib/quarryToken");
+
+      saveQuarryToken("stale");
+      const err = await fetchSlice(spec, () => {}).catch((e) => e);
+      expect(err).toBeInstanceOf(QuarryTokenRequired);
+      expect(err.rejected).toBe(true);
+      expect(readQuarryToken()).toBeNull();
+    });
+  });
 });
 
 describe("lens writes", () => {

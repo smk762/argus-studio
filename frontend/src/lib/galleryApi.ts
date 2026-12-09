@@ -5,6 +5,7 @@ import { capabilityOf, healthMemo, requireCapability, type Capability } from "@/
 import { readNdjson } from "@/lib/lensApi";
 
 import { quarryUrl } from "@/lib/curatorEnv";
+import { forgetQuarryToken, quarryAuthHeaders, QuarryTokenRequired, readQuarryToken } from "@/lib/quarryToken";
 
 export interface QuarryHealth {
   status: string;
@@ -417,6 +418,8 @@ export interface SliceFetchFrame {
  * Land a slice in the pool, streaming progress. Rejects on a streamed `error`
  * frame, and with {@link CapabilityRefused} before any request when the host
  * has fetch disabled (the page offers slice.json + the CLI command instead).
+ * Sends the tab's stored fetch token ({@link readQuarryToken}); a 401 rejects
+ * with {@link QuarryTokenRequired}, so the page can ask for it and retry.
  */
 export async function fetchSlice(
   spec: SliceSpec,
@@ -429,12 +432,18 @@ export async function fetchSlice(
     "This argus-quarry server doesn't land slices itself (QUARRY_ALLOW_FETCH is off); download slice.json and run the CLI command instead.",
     signal,
   );
+  const token = readQuarryToken();
   const resp = await fetch(`${quarryUrl()}/archives/${encodeURIComponent(spec.archive)}/fetch`, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", ...quarryAuthHeaders(token) },
     body: JSON.stringify(spec),
     signal,
   });
+  if (resp.status === 401) {
+    // A refused token is wrong for this server: drop it so the next try asks afresh.
+    if (token) forgetQuarryToken();
+    throw new QuarryTokenRequired(token !== null);
+  }
   if (!resp.ok) return asError(resp);
   let summary: Record<string, number | boolean> | null = null;
   let streamedError: string | null = null;
