@@ -249,13 +249,16 @@ services:
     volumes:
       - /etc/argus:/etc/argus:ro
       # Lens 0.18+ runs as uid 1000, so this directory must be writable by it.
-      # Create it before the first `up`, for the argus group (gid 8120, which
-      # every GPU service joins through group_add) and no one else:
-      #   sudo install -d -m 2770 -o root -g argus /tmp/argus-gpu
+      # /run/argus-gpu, for the argus group (gid 8120, which every GPU service
+      # joins through group_add) and no one else (argus-cortex ADR-0014). /run is
+      # cleared at boot, so make it with a tmpfiles.d line before the first `up`:
+      #   echo 'd /run/argus-gpu 2770 root argus -' | sudo tee /etc/tmpfiles.d/argus-gpu.conf
+      #   sudo systemd-tmpfiles --create /etc/tmpfiles.d/argus-gpu.conf
+      # (once, without tmpfiles: sudo install -d -m 2770 -o root -g argus /run/argus-gpu)
       # Not 1777: in a world-writable directory any local account could plant the
       # lock file, or hold it and stall every argus GPU job (argus-lens's compose
       # says the same; audit pack-argus-studio-8c83e0eab8).
-      - ${ARGUS_GPU_LOCK_DIR:-/tmp/argus-gpu}:/run/argus-gpu
+      - ${ARGUS_GPU_LOCK_DIR:-/run/argus-gpu}:/run/argus-gpu
       # Shared dataset (RW so lens can write caption sidecars next to source images).
       - ${DATASET_DIR:-./data}:/data/images
       # Curator's export root. A move-mode export deletes the sources, so the
@@ -390,7 +393,7 @@ services:
       - "8120"
     volumes:
       - /etc/argus:/etc/argus:ro
-      - ${ARGUS_GPU_LOCK_DIR:-/tmp/argus-gpu}:/run/argus-gpu
+      - ${ARGUS_GPU_LOCK_DIR:-/run/argus-gpu}:/run/argus-gpu
       - ${DATASET_DIR:-./data}:/data/images
       # Resolve argus-quarry's published symlinks (they point into the raw pool).
       - ${QUARRY_HOME:-./quarry}:/data/quarry:ro
@@ -466,7 +469,7 @@ services:
     # Default: pull the published image (baked EXTRAS=server,cli). For the full
     # scorer stack (PROOF_EXTRAS=server,cli,score) build via compose.build.yaml.
     # Demo-safe: live GPU eval (POST /run/stream) 403s by default (argus-halo#7).
-    image: ghcr.io/smk762/argus-proof:${PROOF_TAG:-0.4.0}
+    image: ghcr.io/smk762/argus-proof:${PROOF_TAG:-0.8.0}
     ports:
       # Loopback by default, like darkroom: no auth here. PROOF_PUBLISH=0.0.0.0:8104 (or a LAN IP) opens it.
       - "${PROOF_PUBLISH:-127.0.0.1:${PROOF_PORT:-8104}}:8104"
@@ -534,7 +537,7 @@ services:
       # uses extra_model_paths, MODELS_EXTRA_DIR) at them in .env.
       - ${MODELS_DIR:-./models}:/data/models:ro
       - ${MODELS_EXTRA_DIR:-${MODELS_DIR:-./models}}:/data/models-extra:ro
-      - ${ARGUS_GPU_LOCK_DIR:-/tmp/argus-gpu}:/run/argus-gpu
+      - ${ARGUS_GPU_LOCK_DIR:-/run/argus-gpu}:/run/argus-gpu
     extra_hosts:
       # Reach a ComfyUI (and retina's NudeNet) on the compose host at host.docker.internal.
       - "host.docker.internal:host-gateway"
