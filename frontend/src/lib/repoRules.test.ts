@@ -261,7 +261,11 @@ describe("repo rules", () => {
     // 8120) only (audit pack-argus-studio-8c83e0eab8). CHANGELOG.md's released sections are history and stay as written.
     const docs = [...readdirSync(repo).filter((f) => /^compose.*\.ya?ml$/.test(f)), ".env.example", "README.md"];
     expect(docs.filter((f) => /-m\s*0?1777\b/.test(read(join(repo, f))))).toEqual([]);
-    expect(read(join(repo, "compose.yaml"))).toContain("install -d -m 2770 -o root -g argus /tmp/argus-gpu");
+    // /run/argus-gpu (argus-cortex ADR-0014): made at boot by tmpfiles.d, for the argus group only.
+    const compose = read(join(repo, "compose.yaml"));
+    expect(compose).toContain("d /run/argus-gpu 2770 root argus -");
+    expect(compose).toContain("install -d -m 2770 -o root -g argus /run/argus-gpu");
+    expect(compose).not.toContain("/tmp/argus-gpu");
   });
 
   it.skipIf(!hasRepo)("the wire-drift PR lists schema files from the index, after staging", () => {
