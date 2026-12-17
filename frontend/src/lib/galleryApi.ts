@@ -5,6 +5,7 @@ import { capabilityOf, healthMemo, requireCapability, type Capability } from "@/
 import { readNdjson } from "@/lib/lensApi";
 
 import { quarryUrl } from "@/lib/curatorEnv";
+import { forgetQuarryToken, quarryAuthHeaders, QuarryTokenRequired, readQuarryToken } from "@/lib/quarryToken";
 
 export interface QuarryHealth {
   status: string;
@@ -13,6 +14,8 @@ export interface QuarryHealth {
   quarry_home: string;
   /** QUARRY_ALLOW_FETCH=1 (newer quarry); absent on older servers. */
   fetch_allowed?: boolean;
+  /** A write needs ARGUS_QUARRY_API_TOKEN now (cortex ADR-0012, argus-quarry#122); absent on older servers. */
+  api_token_required?: boolean;
 }
 
 async function fetchQuarryHealth(signal?: AbortSignal): Promise<QuarryHealth> {
@@ -219,6 +222,19 @@ export interface ArchiveFacets {
   /** Items whose caption mentions a year, and the range of those years. */
   dated?: number;
   year_range?: [number, number] | null;
+  /** Where each date-like field comes from (`caption`, `clip-zero-shot`, `flickr-upload`, `museum-catalogue`); quarry#19. */
+  date_sources?: Partial<Record<"year" | "clip_era" | "clip_kind" | "upload_year" | "museum_year", string>>;
+  /** Items with a CLIP era estimate, and the counts per era and per kind (PD12M). */
+  clip_scored?: number;
+  clip_eras?: FacetCount[];
+  clip_kinds?: FacetCount[];
+  /** Items with an upload year, and their range (Megalith). */
+  upload_dated?: number;
+  upload_year_range?: [number, number] | null;
+  /** Items matched to a museum record, those with its catalogue date, and the range (PD12M). */
+  museum_matched?: number;
+  museum_dated?: number;
+  museum_year_range?: [number, number] | null;
 }
 
 export async function getArchiveFacets(name: string, signal?: AbortSignal): Promise<ArchiveFacets> {
@@ -246,6 +262,17 @@ export interface ArchiveQuery {
   /** A caption-mentioned year in range; undated items never match. */
   year_min?: number;
   year_max?: number;
+  /** CLIP zero-shot estimates; unscored items never match. */
+  clip_eras?: string[];
+  clip_era_min_conf?: number;
+  clip_kinds?: string[];
+  clip_kind_min_conf?: number;
+  /** When the photo was uploaded (Megalith), never when it was taken. */
+  upload_year_min?: number;
+  upload_year_max?: number;
+  /** The museum's catalogue date: begins at or after `min`, ends at or before `max` (BCE < 0). */
+  museum_year_min?: number;
+  museum_year_max?: number;
   ids?: string[];
   sort?: "shuffle" | "largest";
 }
@@ -267,6 +294,19 @@ export interface ArchiveItem {
   tone?: "bw" | "color" | null;
   medium?: string | null;
   year?: number | null;
+  /** CLIP zero-shot estimates and their probabilities. */
+  clip_era?: string | null;
+  clip_era_conf?: number | null;
+  clip_kind?: string | null;
+  clip_kind_conf?: number | null;
+  /** The year it was uploaded to Flickr, approximate; never when it was taken. */
+  upload_year?: number | null;
+  /** The matched museum record (`met`), its catalogue date as written and as years. */
+  museum?: string | null;
+  museum_object_url?: string | null;
+  museum_date?: string | null;
+  museum_year_begin?: number | null;
+  museum_year_end?: number | null;
 }
 
 export interface ArchivePage {
@@ -277,7 +317,7 @@ export interface ArchivePage {
 }
 
 /** The query as the server's GET parameters (lists comma-joined). */
-function archiveParams(query: ArchiveQuery): URLSearchParams {
+export function archiveParams(query: ArchiveQuery): URLSearchParams {
   const p = new URLSearchParams();
   if (query.q?.trim()) p.set("q", query.q.trim());
   if (query.exclude?.trim()) p.set("exclude", query.exclude.trim());
@@ -293,6 +333,14 @@ function archiveParams(query: ArchiveQuery): URLSearchParams {
   if (query.mediums?.length) p.set("medium", query.mediums.join(","));
   if (query.year_min != null) p.set("year_min", String(query.year_min));
   if (query.year_max != null) p.set("year_max", String(query.year_max));
+  if (query.clip_eras?.length) p.set("clip_era", query.clip_eras.join(","));
+  if (query.clip_era_min_conf != null) p.set("clip_era_min_conf", String(query.clip_era_min_conf));
+  if (query.clip_kinds?.length) p.set("clip_kind", query.clip_kinds.join(","));
+  if (query.clip_kind_min_conf != null) p.set("clip_kind_min_conf", String(query.clip_kind_min_conf));
+  if (query.upload_year_min != null) p.set("upload_year_min", String(query.upload_year_min));
+  if (query.upload_year_max != null) p.set("upload_year_max", String(query.upload_year_max));
+  if (query.museum_year_min != null) p.set("museum_year_min", String(query.museum_year_min));
+  if (query.museum_year_max != null) p.set("museum_year_max", String(query.museum_year_max));
   if (query.ids?.length) p.set("ids", query.ids.join(","));
   if (query.sort) p.set("sort", query.sort);
   return p;
@@ -372,6 +420,10 @@ export interface SliceFetchFrame {
  * Land a slice in the pool, streaming progress. Rejects on a streamed `error`
  * frame, and with {@link CapabilityRefused} before any request when the host
  * has fetch disabled (the page offers slice.json + the CLI command instead).
+ * Sends the tab's stored service token ({@link readQuarryToken}). Rejects with
+ * {@link QuarryTokenRequired} before any request when `/health` says a write
+ * needs the token and none is kept, and on a 401, so the page can ask for it
+ * and retry.
  */
 export async function fetchSlice(
   spec: SliceSpec,
@@ -384,12 +436,20 @@ export async function fetchSlice(
     "This argus-quarry server doesn't land slices itself (QUARRY_ALLOW_FETCH is off); download slice.json and run the CLI command instead.",
     signal,
   );
+  const token = readQuarryToken();
+  // Ask before a request quarry would refuse (the health is the one requireCapability just read).
+  if (!token && (await quarryHealth.current(signal))?.api_token_required === true) throw new QuarryTokenRequired(false);
   const resp = await fetch(`${quarryUrl()}/archives/${encodeURIComponent(spec.archive)}/fetch`, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", ...quarryAuthHeaders(token) },
     body: JSON.stringify(spec),
     signal,
   });
+  if (resp.status === 401) {
+    // A refused token is wrong for this server: drop it so the next try asks afresh.
+    if (token) forgetQuarryToken();
+    throw new QuarryTokenRequired(token !== null);
+  }
   if (!resp.ok) return asError(resp);
   let summary: Record<string, number | boolean> | null = null;
   let streamedError: string | null = null;
@@ -402,4 +462,19 @@ export async function fetchSlice(
   if (streamedError) throw new Error(streamedError);
   if (!summary) throw new Error("Fetch stream ended without a result");
   return summary;
+}
+
+/** Most rows one match-set slice asks for. */
+export const SLICE_MAX = 5000;
+
+/**
+ * The "Max images" field as the slice limit quarry gets: a whole number, capped at {@link SLICE_MAX}, or null when
+ * the field is empty, not a positive whole number ("150.5", "abc", "0"), so the form treats it as invalid rather
+ * than sending a fraction as a LIMIT.
+ */
+export function sliceLimit(raw: string): number | null {
+  const text = raw.trim();
+  if (!/^\d+$/.test(text)) return null;
+  const n = Number(text);
+  return n >= 1 ? Math.min(n, SLICE_MAX) : null;
 }

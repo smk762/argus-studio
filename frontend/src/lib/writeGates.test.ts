@@ -18,7 +18,11 @@ beforeEach(() => {
   routes = {};
   calls = [];
   vi.stubGlobal("fetch", async (url: string, init?: RequestInit) => {
-    const key = `${init?.method ?? "GET"} ${new URL(url).pathname}`;
+    // Writes to lens, curator, forge and proof go to the studio's proxy (ADR 0016), so
+    // its prefix is dropped to key them by the service's own path; that each
+    // client sends its writes there is checked in writeGateCoverage.test.ts.
+    const path = new URL(url, "http://studio.test").pathname.replace(/^\/api\/svc\/(lens|curator|forge|proof)(?=\/)/, "");
+    const key = `${init?.method ?? "GET"} ${path}`;
     calls.push(key);
     init?.signal?.throwIfAborted();
     const route = routes[key];
@@ -356,7 +360,7 @@ describe("forge, atlas and quarry writes", () => {
     routes["POST /run/r1/cancel"] = sent;
     const { startRun, cancelRun } = await import("@/lib/forgeApi");
 
-    await expect(startRun({ export_dir: "/data/out/set", trainer: "kohya" })).rejects.toThrow(/demo-safe/);
+    await expect(startRun({ export_dir: "/data/out/set", trainer: "kohya" }, "k1")).rejects.toThrow(/demo-safe/);
     await expect(cancelRun("r1")).rejects.toThrow(/demo-safe/);
     expect(calls).toEqual(["GET /health"]);
   });
@@ -369,13 +373,13 @@ describe("forge, atlas and quarry writes", () => {
     routes["POST /run"] = sent;
     const { startRun, RunInProgress } = await import("@/lib/forgeApi");
 
-    const err = await startRun({ export_dir: "/data/out/set", trainer: "kohya" }).catch((e) => e);
+    const err = await startRun({ export_dir: "/data/out/set", trainer: "kohya" }, "k1").catch((e) => e);
     expect(err).toBeInstanceOf(RunInProgress);
     expect(err.message).toContain("abcdef12");
     expect(calls).toEqual(["GET /health", "GET /runs"]);
 
     runs = [{ ...running, status: "succeeded" }];
-    await expect(startRun({ export_dir: "/data/out/set", trainer: "kohya" })).rejects.toThrow("reached the server");
+    await expect(startRun({ export_dir: "/data/out/set", trainer: "kohya" }, "k1")).rejects.toThrow("reached the server");
     expect(calls.at(-1)).toBe("POST /run");
   });
 
@@ -492,6 +496,92 @@ describe("forge, atlas and quarry writes", () => {
     await getQuarryHealth();
     await expect(fetchSlice(spec, () => {})).rejects.toThrow("reached the server");
   });
+
+  describe("quarry: the service token", () => {
+    const armedBody = { status: "ok", service: "argus-quarry", version: "0.5.0", quarry_home: "/q", fetch_allowed: true };
+    const armed = () => json(armedBody);
+    const spec = { archive: "pd12m" } as never;
+    let kept: Map<string, string>;
+    let sentAuth: (string | null)[];
+
+    beforeEach(() => {
+      kept = new Map();
+      sentAuth = [];
+      vi.stubGlobal("window", {
+        sessionStorage: {
+          getItem: (k: string) => kept.get(k) ?? null,
+          setItem: (k: string, v: string) => void kept.set(k, v),
+          removeItem: (k: string) => void kept.delete(k),
+        },
+      });
+      routes["GET /health"] = armed;
+    });
+
+    /** quarry's fetch route: 401 unless the request carries `Bearer good`. */
+    const guarded: Route = (init) => {
+      const auth = new Headers(init?.headers).get("authorization");
+      sentAuth.push(auth);
+      return auth === "Bearer good" ? sent(init) : json({ detail: "bearer token required" }, 401);
+    };
+
+    it("asks for the token on a 401 when none is kept", async () => {
+      routes["POST /archives/pd12m/fetch"] = guarded;
+      const { fetchSlice } = await import("@/lib/galleryApi");
+      const { QuarryTokenRequired } = await import("@/lib/quarryToken");
+
+      const err = await fetchSlice(spec, () => {}).catch((e) => e);
+      expect(err).toBeInstanceOf(QuarryTokenRequired);
+      expect(err.rejected).toBe(false);
+      expect(sentAuth).toEqual([null]);
+    });
+
+    it("sends the kept token as a bearer header", async () => {
+      routes["POST /archives/pd12m/fetch"] = guarded;
+      const { fetchSlice } = await import("@/lib/galleryApi");
+      const { saveQuarryToken } = await import("@/lib/quarryToken");
+
+      saveQuarryToken("good");
+      await expect(fetchSlice(spec, () => {})).rejects.toThrow("reached the server");
+      expect(sentAuth).toEqual(["Bearer good"]);
+    });
+
+    it("forgets a token quarry refuses, so the next try asks afresh", async () => {
+      routes["POST /archives/pd12m/fetch"] = guarded;
+      const { fetchSlice } = await import("@/lib/galleryApi");
+      const { QuarryTokenRequired, readQuarryToken, saveQuarryToken } = await import("@/lib/quarryToken");
+
+      saveQuarryToken("stale");
+      const err = await fetchSlice(spec, () => {}).catch((e) => e);
+      expect(err).toBeInstanceOf(QuarryTokenRequired);
+      expect(err.rejected).toBe(true);
+      expect(readQuarryToken()).toBeNull();
+    });
+
+    it("asks before sending when /health says a write needs the token and none is kept", async () => {
+      routes["GET /health"] = () => json({ ...armedBody, api_token_required: true });
+      routes["POST /archives/pd12m/fetch"] = guarded;
+      const { fetchSlice } = await import("@/lib/galleryApi");
+      const { QuarryTokenRequired, saveQuarryToken } = await import("@/lib/quarryToken");
+
+      const err = await fetchSlice(spec, () => {}).catch((e) => e);
+      expect(err).toBeInstanceOf(QuarryTokenRequired);
+      expect(err.rejected).toBe(false);
+      expect(calls).toEqual(["GET /health"]); // nothing sent that quarry would refuse
+
+      saveQuarryToken("good");
+      await expect(fetchSlice(spec, () => {})).rejects.toThrow("reached the server");
+      expect(sentAuth).toEqual(["Bearer good"]);
+    });
+
+    it("sends without a token when /health says writes are open (a loopback quarry)", async () => {
+      routes["GET /health"] = () => json({ ...armedBody, api_token_required: false });
+      routes["POST /archives/pd12m/fetch"] = sent;
+      const { fetchSlice } = await import("@/lib/galleryApi");
+
+      await expect(fetchSlice(spec, () => {})).rejects.toThrow("reached the server");
+      expect(calls).toEqual(["GET /health", "POST /archives/pd12m/fetch"]);
+    });
+  });
 });
 
 describe("lens writes", () => {
@@ -522,6 +612,45 @@ describe("lens writes", () => {
     const { captionFolder } = await import("@/lib/lensApi");
 
     await expect(captionFolder({ folder: "x" })).rejects.toThrow("reached the server");
+  });
+
+  // #356: an overwrite replaces descriptions a person wrote, so it carries the user's yes like a delete.
+  it("refuses an overwrite write-back without the user's yes, and sends nothing", async () => {
+    routes["POST /immich/caption/stream"] = sent;
+    const { immichCaptionStream } = await import("@/lib/lensApi");
+    const { Unconfirmed, spendConfirmation } = await import("@/lib/confirmed");
+    const req = { album_id: "a", write_back: true, write_back_mode: "overwrite" as const };
+
+    expect(await immichCaptionStream(req, () => {}).catch((e) => e)).toBeInstanceOf(Unconfirmed);
+    const spent = await yes();
+    spendConfirmation(spent);
+    expect(await immichCaptionStream(req, () => {}, undefined, spent).catch((e) => e)).toBeInstanceOf(Unconfirmed);
+    expect(calls).toEqual([]);
+
+    await expect(immichCaptionStream(req, () => {}, undefined, await yes())).rejects.toThrow("reached the server");
+    expect(calls).toEqual(["POST /immich/caption/stream"]);
+  });
+
+  it("needs no yes for the modes that keep a person's text, or with write-back off", async () => {
+    routes["POST /immich/caption/stream"] = sent;
+    const { immichCaptionStream } = await import("@/lib/lensApi");
+    for (const req of [
+      { album_id: "a", write_back: true, write_back_mode: "refresh" as const },
+      { album_id: "a", write_back: true, write_back_mode: "missing" as const },
+      { album_id: "a", write_back: true },
+      { album_id: "a", write_back: false, write_back_mode: "overwrite" as const },
+    ]) {
+      await expect(immichCaptionStream(req, () => {})).rejects.toThrow("reached the server");
+    }
+    expect(calls).toHaveLength(4);
+  });
+
+  it("explains a write lens refused for want of its API token", async () => {
+    routes["POST /immich/caption/stream"] = () => json({ detail: "bearer token required" }, 401);
+    const { immichCaptionStream } = await import("@/lib/lensApi");
+    const err = await immichCaptionStream({ album_id: "a" }, () => {}).catch((e) => e);
+    expect(err.status).toBe(401);
+    expect(err.message).toContain("ARGUS_LENS_API_TOKEN in .env");
   });
 });
 

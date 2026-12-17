@@ -22,6 +22,10 @@
  * Precedence per field: `ARGUS_*` (runtime) → `NEXT_PUBLIC_*` (build-time,
  * kept for backwards compatibility with existing compose files) → default.
  *
+ * The API bases are `ARGUS_<SERVICE>_BROWSER_URL`, not `ARGUS_<SERVICE>_URL`:
+ * the short name is the suite-wide server-to-server URL (argus-cortex `peers`),
+ * and a browser path under it would stop a service that reads it as a peer.
+ *
  * An explicitly **empty** URL means "same origin": the API clients build
  * relative URLs (`/scan/folder`). Only an *unset* variable falls back to the
  * `http://localhost:810x` dev defaults. A **path prefix** (`/api/curator`) works
@@ -62,6 +66,8 @@ export interface RuntimeConfig {
   maskUrl: string;
   /** Link to argus-assay, argus-mint's review UI, or empty for no link. */
   assayUrl: string;
+  /** Link to argus-puppet's demo UI (body pose), or empty for no link. */
+  puppetUiUrl: string;
   /** `demo` = bundled read-only sample, `live` = real backends. */
   curatorUiMode: CuratorUiMode;
   /**
@@ -132,6 +138,14 @@ function firstNonEmpty(
  * succeeds with `curator:` as the scheme, which is exactly the scheme-less
  * mistake {@link normalizeBase} exists to catch.
  */
+/**
+ * An origin-relative path (`/api/lens`): one leading `/`. A browser reads `//host` (and `/\host`) as an absolute
+ * URL on another host, so those are not paths, however they start.
+ */
+function isPath(value: string): boolean {
+  return value.startsWith("/") && !value.startsWith("//") && !value.startsWith("/\\");
+}
+
 function isAbsoluteUrl(value: string): boolean {
   try {
     const { protocol } = new URL(value);
@@ -153,7 +167,7 @@ function isAbsoluteUrl(value: string): boolean {
  */
 function normalizeBase(value: string, name = "API base"): string {
   const base = value.trim().replace(/\/+$/, "");
-  if (base !== "" && !base.startsWith("/") && !isAbsoluteUrl(base)) {
+  if (base !== "" && !isPath(base) && !isAbsoluteUrl(base)) {
     console.warn(
       `[argus] ${name}="${base}" is not a valid absolute URL or "/"-prefixed path; ` +
         `requests to it will fail. Set it to a full URL, a path prefix, or empty for same-origin.`,
@@ -162,24 +176,57 @@ function normalizeBase(value: string, name = "API base"): string {
   return base;
 }
 
-/** Resolve one API base from its runtime name, legacy build-time name, and dev default. */
+/**
+ * The pre-rename name of a browser-side URL (`ARGUS_LENS_URL` for
+ * `ARGUS_LENS_BROWSER_URL`), honoured only when its value is a path. That name is
+ * now the suite-wide *server* URL of the service (argus-cortex `peers`,
+ * smk762/argus-cortex#209), so an absolute URL under it is another service's
+ * setting and an empty one says nothing: both are ignored here, with a warning
+ * (read only when `newName` is unset), since on the frontend either is most
+ * likely a line left from before the rename.
+ */
+function deprecatedPath(
+  source: Record<string, string | undefined>,
+  oldName: string,
+  newName: string,
+): string | undefined {
+  const value = source[oldName]?.trim();
+  if (value === undefined) return undefined;
+  if (!isPath(value)) {
+    const what = value === "" ? "empty (it no longer means same origin)" : "a server URL, not the browser's";
+    console.warn(`[argus] ${oldName} is set but not used: ${what}. Set ${newName} for the browser.`);
+    return undefined;
+  }
+  console.warn(`[argus] ${oldName} is deprecated as a browser path; set ${newName} instead.`);
+  return value;
+}
+
+/**
+ * Resolve one API base: its runtime name, then the pre-rename name when that
+ * holds a path, then the legacy build-time name, then the dev default.
+ */
 function resolveBase(
   source: Record<string, string | undefined>,
-  names: readonly string[],
+  name: string,
+  oldName: string,
+  legacy: readonly string[],
   fallback: string,
 ): string {
-  return normalizeBase(firstDefined(source, names) ?? fallback, names[0]);
+  const value =
+    firstDefined(source, [name]) ?? deprecatedPath(source, oldName, name) ?? firstDefined(source, legacy) ?? fallback;
+  return normalizeBase(value, name);
 }
 
 /**
  * A link to another app, not an API base: empty means no link rather than same
  * origin, and it ends up in an `href`, so anything but http(s) or a path is
- * dropped instead of only warned about.
+ * dropped instead of only warned about. `oldName` is a pre-rename name, read
+ * as {@link deprecatedPath} reads it.
  */
-function resolveLink(source: Record<string, string | undefined>, name: string): string {
-  const value = firstNonEmpty(source, [name]);
+function resolveLink(source: Record<string, string | undefined>, name: string, oldName?: string): string {
+  const value = firstNonEmpty(source, [name]) ?? (oldName ? deprecatedPath(source, oldName, name) : undefined);
   if (value === undefined) return "";
-  if (value.startsWith("/") || isAbsoluteUrl(value)) return value.replace(/\/+$/, "");
+  if (isPath(value) || isAbsoluteUrl(value)) return value.replace(/\/+$/, "");
   console.warn(`[argus] ${name}="${value}" is not a valid absolute URL or "/"-prefixed path; omitting the link.`);
   return "";
 }
@@ -219,19 +266,20 @@ export function resolveRuntimeConfig(
     firstNonEmpty(source, ["ARGUS_CURATOR_UI_MODE", "NEXT_PUBLIC_CURATOR_UI_MODE"]),
   );
   return {
-    lensUrl: resolveBase(source, ["ARGUS_LENS_URL", "NEXT_PUBLIC_API_URL"], "http://localhost:8100"),
-    curatorUrl: resolveBase(source, ["ARGUS_CURATOR_URL", "NEXT_PUBLIC_CURATOR_URL"], "http://localhost:8101"),
-    quarryUrl: resolveBase(source, ["ARGUS_QUARRY_URL", "NEXT_PUBLIC_QUARRY_URL"], "http://localhost:8102"),
-    forgeUrl: resolveBase(source, ["ARGUS_FORGE_URL", "NEXT_PUBLIC_FORGE_URL"], "http://localhost:8103"),
-    proofUrl: resolveBase(source, ["ARGUS_PROOF_URL", "NEXT_PUBLIC_PROOF_URL"], "http://localhost:8104"),
-    atlasUrl: resolveBase(source, ["ARGUS_ATLAS_URL", "NEXT_PUBLIC_ATLAS_URL"], "http://localhost:8105"),
-    darkroomUrl: resolveBase(source, ["ARGUS_DARKROOM_URL"], "http://localhost:8106"),
+    lensUrl: resolveBase(source, "ARGUS_LENS_BROWSER_URL", "ARGUS_LENS_URL", ["NEXT_PUBLIC_API_URL"], "http://localhost:8100"),
+    curatorUrl: resolveBase(source, "ARGUS_CURATOR_BROWSER_URL", "ARGUS_CURATOR_URL", ["NEXT_PUBLIC_CURATOR_URL"], "http://localhost:8101"),
+    quarryUrl: resolveBase(source, "ARGUS_QUARRY_BROWSER_URL", "ARGUS_QUARRY_URL", ["NEXT_PUBLIC_QUARRY_URL"], "http://localhost:8102"),
+    forgeUrl: resolveBase(source, "ARGUS_FORGE_BROWSER_URL", "ARGUS_FORGE_URL", ["NEXT_PUBLIC_FORGE_URL"], "http://localhost:8103"),
+    proofUrl: resolveBase(source, "ARGUS_PROOF_BROWSER_URL", "ARGUS_PROOF_URL", ["NEXT_PUBLIC_PROOF_URL"], "http://localhost:8104"),
+    atlasUrl: resolveBase(source, "ARGUS_ATLAS_BROWSER_URL", "ARGUS_ATLAS_URL", ["NEXT_PUBLIC_ATLAS_URL"], "http://localhost:8105"),
+    darkroomUrl: resolveBase(source, "ARGUS_DARKROOM_BROWSER_URL", "ARGUS_DARKROOM_URL", [], "http://localhost:8106"),
     lightboxUrl: resolveLink(source, "ARGUS_LIGHTBOX_URL"),
     cullUrl: resolveLink(source, "ARGUS_CULL_URL"),
     safelightUrl: resolveLink(source, "ARGUS_SAFELIGHT_URL"),
     sightlineUrl: resolveLink(source, "ARGUS_SIGHTLINE_URL"),
-    maskUrl: resolveLink(source, "ARGUS_MASK_URL"),
+    maskUrl: resolveLink(source, "ARGUS_MASK_UI_URL", "ARGUS_MASK_URL"),
     assayUrl: resolveLink(source, "ARGUS_ASSAY_URL"),
+    puppetUiUrl: resolveLink(source, "ARGUS_PUPPET_UI_URL"),
     curatorUiMode,
     forgeUiMode: resolveStageMode(source, "ARGUS_FORGE_UI_MODE", curatorUiMode),
     proofUiMode: resolveStageMode(source, "ARGUS_PROOF_UI_MODE", curatorUiMode),
@@ -263,6 +311,7 @@ const STATIC_DEMO_CONFIG: RuntimeConfig = {
   sightlineUrl: "",
   maskUrl: "",
   assayUrl: "",
+  puppetUiUrl: "",
   curatorUiMode: "demo",
   forgeUiMode: "demo",
   proofUiMode: "demo",

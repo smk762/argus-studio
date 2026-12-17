@@ -10,6 +10,7 @@ import {
   listArchives,
   planSlice,
   searchArchive,
+  sliceLimit,
   type ArchiveFacets,
   type ArchiveItem,
   type ArchiveListing,
@@ -21,8 +22,10 @@ import { replaceQuery, useDeepLink } from "@/lib/deepLink";
 import { downloadText } from "@/lib/download";
 import { CapabilityNotice } from "@/components/CapabilityNotice";
 import { Modal } from "@/components/Modal";
-import { Info } from "@/components/Tooltip";
+import { ArchiveDateFilters } from "@/components/gallery/ArchiveDateFilters";
+import { EMPTY_DATES, dateQuery, itemDateRows, type DateForm } from "@/lib/archiveDates";
 import { tileLoading } from "@/lib/imageLoading";
+import { QuarryTokenRequired, saveQuarryToken } from "@/lib/quarryToken";
 
 const PAGE_SIZE = 48;
 /** One empty list, so the rows derived for a not-yet-loaded archive keep a stable identity. */
@@ -37,7 +40,7 @@ const selectClass =
 const inputClass =
   "rounded-lg border border-border bg-surface px-3 py-2 text-xs text-foreground placeholder:text-muted/60 focus:border-accent-amber/50 focus:outline-none";
 
-interface Form {
+interface Form extends DateForm {
   q: string;
   exclude: string;
   collection: string;
@@ -47,12 +50,10 @@ interface Form {
   sizedOnly: boolean;
   tone: "" | "bw" | "color";
   medium: string;
-  yearMin: string;
-  yearMax: string;
   sort: "shuffle" | "largest";
 }
 
-const EMPTY_FORM: Form = { q: "", exclude: "", collection: "", licence: "", minShort: 0, orientation: "", sizedOnly: false, tone: "", medium: "", yearMin: "", yearMax: "", sort: "shuffle" };
+const EMPTY_FORM: Form = { q: "", exclude: "", collection: "", licence: "", minShort: 0, orientation: "", sizedOnly: false, tone: "", medium: "", ...EMPTY_DATES, sort: "shuffle" };
 
 const MEDIUM_LABELS: Record<string, string> = {
   photo: "photograph",
@@ -63,11 +64,6 @@ const MEDIUM_LABELS: Record<string, string> = {
   text: "text / document",
   object: "object / sculpture",
 };
-
-function year(v: string): number | undefined {
-  const n = Number(v.trim());
-  return v.trim() !== "" && Number.isInteger(n) ? n : undefined;
-}
 
 function toQuery(f: Form): ArchiveQuery {
   return {
@@ -80,8 +76,7 @@ function toQuery(f: Form): ArchiveQuery {
     sized_only: f.sizedOnly || undefined,
     tone: f.tone || undefined,
     mediums: f.medium ? [f.medium] : undefined,
-    year_min: year(f.yearMin),
-    year_max: year(f.yearMax),
+    ...dateQuery(f),
     sort: f.sort,
   };
 }
@@ -97,8 +92,6 @@ function toQuery(f: Form): ArchiveQuery {
  * hands over the `slice.json` and the CLI command that lands it.
  */
 
-/** Most rows one match-set slice asks for: target() clamps the limit to it, and the count shown uses it too. */
-const SLICE_MAX = 5000;
 export function ArchiveBrowser({ onLanded }: { onLanded?: () => void }) {
   const [listing, setListing] = useState<ArchiveListing | null>(null);
   const [archive, setArchive] = useState<string>("");
@@ -170,6 +163,8 @@ export function ArchiveBrowser({ onLanded }: { onLanded?: () => void }) {
       setForm(EMPTY_FORM);
       setQuery(toQuery(EMPTY_FORM));
       setSelected(new Set());
+      // The old archive's collections and licences must not sit under the new one's labels while its own loads.
+      setFacets(null);
       try {
         setFacets(await getArchiveFacets(archive, ctrl.signal));
       } catch {
@@ -369,32 +364,7 @@ export function ArchiveBrowser({ onLanded }: { onLanded?: () => void }) {
                 ))}
               </select>
             )}
-            {facets?.dated ? (
-              <span className="flex items-center gap-1 text-xs text-muted">
-                year
-                <Info text={`Only ${facets.dated.toLocaleString()} captions mention a year; a range matches only those.`} />
-                <input
-                  value={form.yearMin}
-                  onChange={(e) => apply({ yearMin: e.target.value }, false)}
-                  onBlur={() => apply({})}
-                  placeholder={String(facets.year_range?.[0] ?? "from")}
-                  inputMode="numeric"
-                  aria-label="year from"
-                  className={`${inputClass} w-20`}
-                />
-                –
-                <input
-                  value={form.yearMax}
-                  onChange={(e) => apply({ yearMax: e.target.value }, false)}
-                  onBlur={() => apply({})}
-                  placeholder={String(facets.year_range?.[1] ?? "to")}
-                  inputMode="numeric"
-                  aria-label="year to"
-                  className={`${inputClass} w-20`}
-                />
-                <span className="text-[10px] text-muted">({compact(facets.dated)} dated)</span>
-              </span>
-            ) : null}
+            <ArchiveDateFilters facets={facets} form={form} apply={apply} />
             <select value={form.sort} onChange={(e) => apply({ sort: e.target.value as Form["sort"] })} className={selectClass}>
               <option value="shuffle">shuffled</option>
               <option value="largest">largest first</option>
@@ -505,13 +475,18 @@ function SliceBar({
   const [progress, setProgress] = useState<{ done: number; total: number; counts: Record<string, number> } | null>(null);
   const [result, setResult] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // quarry wants ARGUS_QUARRY_API_TOKEN: ask for it, keep it for this tab (sessionStorage), and retry.
+  const [tokenAsk, setTokenAsk] = useState<string | null>(null);
+  const [tokenDraft, setTokenDraft] = useState("");
+  const tokenId = useId();
   const ctrlRef = useRef<AbortController | null>(null);
   useEffect(() => () => ctrlRef.current?.abort(), []);
 
   const useSelection = selected.length > 0;
   const sliceQuery = useMemo<ArchiveQuery>(() => (useSelection ? { ...query, ids: selected } : query), [query, selected, useSelection]);
-  // The count shown is the count fetched: the same 5000 cap target() sends.
-  const n = useSelection ? selected.length : Math.min(total, Number(limit) || 0, SLICE_MAX);
+  // The count shown is the count fetched: the same whole, capped limit target() sends (sliceLimit).
+  const max = sliceLimit(limit);
+  const n = useSelection ? selected.length : Math.min(total, max ?? 0);
   const ready = subject.trim() !== "" && n > 0;
   const planKey = JSON.stringify([archive, sliceQuery, category, subject.trim(), limit]);
   const plan = saved?.key === planKey ? saved.plan : null;
@@ -519,7 +494,8 @@ function SliceBar({
   const target = () => ({
     category,
     subject: subject.trim(),
-    limit: useSelection ? selected.length : Math.max(1, Math.min(Number(limit) || 100, SLICE_MAX)),
+    // `ready` keeps an invalid limit from getting here.
+    limit: useSelection ? selected.length : (max ?? 1),
   });
 
   const save = async () => {
@@ -535,6 +511,7 @@ function SliceBar({
 
   const land = async () => {
     setError(null);
+    setTokenAsk(null);
     setResult(null);
     setRunning(true);
     const ctrl = new AbortController();
@@ -562,7 +539,12 @@ function SliceBar({
       onLanded?.();
     } catch (err) {
       if (ctrl.signal.aborted) return;
-      setError(err instanceof Error ? err.message : "Fetch failed");
+      if (err instanceof QuarryTokenRequired) {
+        setProgress(null);
+        setTokenAsk(err.message);
+      } else {
+        setError(err instanceof Error ? err.message : "Fetch failed");
+      }
     } finally {
       if (!ctrl.signal.aborted) setRunning(false);
       if (ctrlRef.current === ctrl) ctrlRef.current = null;
@@ -662,6 +644,50 @@ function SliceBar({
           </span>
         </div>
       )}
+      {tokenAsk && (
+        <form
+          method="post"
+          aria-label="argus-quarry service token"
+          onSubmit={(e) => {
+            e.preventDefault();
+            saveQuarryToken(tokenDraft);
+            setTokenDraft("");
+            void land();
+          }}
+          className="flex flex-wrap items-end gap-3"
+        >
+          {/* A hidden username lets password managers file the token under this server. */}
+          <input type="text" name="username" autoComplete="username" value="argus-quarry" readOnly hidden />
+          <label htmlFor={tokenId} className="space-y-1 text-[10px] uppercase tracking-wide text-muted">
+            <span className="block">Quarry token</span>
+            <input
+              id={tokenId}
+              name="token"
+              type="password"
+              autoComplete="current-password"
+              autoCapitalize="none"
+              autoCorrect="off"
+              spellCheck={false}
+              enterKeyHint="go"
+              required
+              value={tokenDraft}
+              onChange={(e) => setTokenDraft(e.target.value)}
+              aria-describedby={`${tokenId}-why`}
+              className={`${inputClass} w-72`}
+            />
+          </label>
+          <button
+            type="submit"
+            disabled={running}
+            className="cursor-pointer rounded-lg bg-accent-amber px-4 py-2 text-sm font-medium text-on-accent transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
+          >
+            Use token and fetch
+          </button>
+          <p id={`${tokenId}-why`} role="status" className="basis-full text-xs text-accent-red-ink">
+            {tokenAsk} It is kept for this tab only.
+          </p>
+        </form>
+      )}
       {result && <p className="text-xs text-accent-green-ink">{result}</p>}
       {error && <p className="text-xs text-accent-red-ink">{error}</p>}
     </section>
@@ -699,6 +725,7 @@ function ItemDetail({
   const titleId = useId();
   const sourceUrl = externalUrl(item?.source_url);
   const imageUrl = externalUrl(item?.url);
+  const museumUrl = externalUrl(item?.museum_object_url);
 
   return (
     <Modal labelledBy={titleId} className="max-w-3xl" onClose={onClose}>
@@ -736,11 +763,19 @@ function ItemDetail({
                       .join(" · ")}
                   />
                 )}
+                {itemDateRows(item).map((row) => (
+                  <Row key={row.label} label={row.label} value={row.value} />
+                ))}
                 <Row label="ID" value={item.id} mono />
               </dl>
               {sourceUrl && (
                 <a href={sourceUrl} target="_blank" rel="noopener noreferrer" className="block truncate text-accent-amber-ink hover:text-accent-amber-ink">
                   View source ↗
+                </a>
+              )}
+              {museumUrl && (
+                <a href={museumUrl} target="_blank" rel="noopener noreferrer" className="block truncate text-accent-amber-ink hover:text-accent-amber-ink">
+                  Museum catalogue entry ↗
                 </a>
               )}
               {imageUrl && imageUrl !== sourceUrl && (

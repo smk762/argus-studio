@@ -27,6 +27,7 @@
 // Usage: node scripts/check-overflow.mjs [outDir] [--width=390]
 
 import { createRequire } from "node:module";
+import { fullLoadProblem } from "./navigation.mjs";
 import { readdir } from "node:fs/promises";
 import path from "node:path";
 import { serveStatic } from "./static-server.mjs";
@@ -115,7 +116,8 @@ async function checkNavigation(page, route) {
     theme: document.documentElement.dataset.theme ?? null,
   }));
   const out = [];
-  if (!new URL(r.full).pathname.startsWith(route)) out.push(`navigation: ${target} was a full page load, not a client-side navigation`);
+  const reloaded = fullLoadProblem(r.full, route, target, page.url());
+  if (reloaded) out.push(reloaded);
   if (r.theme !== "dark") out.push(`navigation: data-theme=${r.theme} after a client-side navigation to ${target}`);
   if (!r.pressed.length || r.pressed.some((p) => p !== "true")) out.push(`navigation: toggle aria-pressed=[${r.pressed}] on a dark page after navigating to ${target}`);
   await page.evaluate(() => window.dhTheme.set(null));

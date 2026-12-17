@@ -2,39 +2,39 @@
   "cortex": {
     "repo": "smk762/argus-cortex",
     "branch": "dev",
-    "commit": "281bfe97e832fdcf592279fd2b0f0825d83f4b7a",
-    "version": "0.10.1.dev54+g281bfe9",
+    "commit": "b1642185fc3235da597d8be7cd2009d7c72ffbfe",
+    "version": "0.22.1.dev30+gb164218",
     "path": "taxonomy-schema.json",
-    "sha256": "41360429bb7542230bb4e64ad3f94043b521a2eebcdb4b2e723e5fdaab861966"
+    "sha256": "b3e710dd87e6bc07272e13302136b89f6b21b03422641629d8264a6646dfe630"
   },
   "curator": {
     "repo": "smk762/argus-curator",
     "branch": "dev",
-    "commit": "252cfde51d6e918d46ce0780e28f7b669a28a783",
-    "version": "0.17.1.dev30+g252cfde",
-    "sha256": "ac67d4f9f6f198b2cc50d35c43d0650a1d4f3d078fea283328aaedb3a6feade2"
+    "commit": "f6e96c088287f066b2ded144cc7d5c8b6651ae90",
+    "version": "0.27.0",
+    "sha256": "2a8977dc8e5de68f3f8eb2d54e1fb8defd3318ee3ede602d7aeae94469224b25"
   },
   "forge": {
     "repo": "smk762/argus-forge",
     "branch": "dev",
-    "commit": "2415e84c778109700d53599f669bcdf901ff59d2",
-    "version": "0.3.1.dev2+g2415e84",
-    "sha256": "596f19381673160a2427c0ccfce514f699ee3f9e9cef95cee9413e79b8f4ca4e"
+    "commit": "879fd43cc295b77bab36682505da2b1d6715555a",
+    "version": "0.3.1.dev92+g879fd43",
+    "sha256": "d83bc8063ce4b581d8fc7cebadbfd70afd369331c2a06396e45eb0566af59d2e"
   },
   "proof": {
     "repo": "smk762/argus-proof",
     "branch": "dev",
-    "commit": "3773d89214ee750befb24c5b37d0997c04859cd4",
-    "version": "0.5.2",
-    "sha256": "af8741ed1ff62ca274f12502ddeabc696869680c167034215b1c438631da0719"
+    "commit": "8b6f8a3038a99b3a25bec970f8cdd5f14c2b1eb8",
+    "version": "0.9.1.dev32+g8b6f8a3",
+    "sha256": "9c73627b7947c8992988d3ce38f0b81497ca50de9fd28c41e912564ddb51b34b"
   },
   "forge-parity": {
     "repo": "smk762/argus-forge",
     "branch": "dev",
     "kind": "fixture",
     "path": "schema/forge-parity.json",
-    "commit": "2415e84c778109700d53599f669bcdf901ff59d2",
-    "version": "0.3.1.dev2+g2415e84",
+    "commit": "879fd43cc295b77bab36682505da2b1d6715555a",
+    "version": "0.3.1.dev92+g879fd43",
     "sha256": "f56517f899f0ce669eb1ad6d064d19e5dd6b233b4f864b900c4d79e55d0485ac"
   }
 }

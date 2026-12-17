@@ -1,6 +1,6 @@
 /** Thin client for the argus-curator API (:8101). */
 
-import { curatorUrl } from "@/lib/curatorEnv";
+import { curatorUrl, curatorWriteUrl } from "@/lib/curatorEnv";
 import {
   capabilityOf,
   CapabilityRefused,
@@ -111,6 +111,14 @@ export function normalizeExportResult(result: ExportResult): NormalizedExportRes
     manifestGap: reason,
   });
 
+  // Declared but unparseable ("v2", "02.1", ""): forge would refuse the manifest, so it must not pass as legacy.
+  // Only an omitted field is the 2.0 case below, as in speaksSupportedManifest.
+  if (result.manifest_version != null && major === null) {
+    return refuse(
+      `this curator declares manifest version ${JSON.stringify(result.manifest_version)}, which neither this app ` +
+        "nor argus-forge can read — fix or upgrade the curator",
+    );
+  }
   if (major !== null && major !== SUPPORTED_MANIFEST_MAJOR) {
     return refuse(
       `this curator writes manifest ${result.manifest_version}, but this app reads ` +
@@ -424,7 +432,7 @@ async function scanRefused(resp: Response): Promise<never> {
 
 export async function scanFolder(folder: string, cfg: CuratorConfig): Promise<ScanSummary> {
   await requireScanCapabilities(cfg);
-  const resp = await fetch(`${curatorUrl()}/scan/folder`, {
+  const resp = await fetch(`${curatorWriteUrl()}/scan/folder`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(buildScanBody(folder, cfg)),
@@ -445,7 +453,7 @@ export async function uploadImages(files: File[], folder: string): Promise<Uploa
   const fd = new FormData();
   for (const f of files) fd.append("files", f);
   fd.append("folder", folder);
-  const resp = await fetch(`${curatorUrl()}/upload`, { method: "POST", body: fd });
+  const resp = await fetch(`${curatorWriteUrl()}/upload`, { method: "POST", body: fd });
   if (!resp.ok) return asError(resp);
   return resp.json();
 }
@@ -455,7 +463,17 @@ export async function getScan(scanId: string, limit = 10000, signal?: AbortSigna
   const params = new URLSearchParams({ limit: String(limit) });
   const resp = await fetch(`${curatorUrl()}/scan/${encodeURIComponent(scanId)}?${params.toString()}`, { signal });
   if (!resp.ok) return asError(resp);
-  return resp.json();
+  return imageScan(await resp.json(), scanId);
+}
+
+/**
+ * The scan, unless it is a speech scan (curator 0.19+): that one has clips and
+ * no image rows, and this app has no view for it.
+ */
+export function imageScan(summary: ScanSummary, scanId: string): ScanSummary {
+  const modality: string | undefined = summary.target_profile?.modality;
+  if (modality === "speech") throw new Error(`Scan ${scanId} is a speech scan, which Studio cannot show.`);
+  return summary;
 }
 
 /**
@@ -579,7 +597,7 @@ export async function scanFolderStream(
   signal?: AbortSignal,
 ): Promise<ScanSummary> {
   await requireScanCapabilities(cfg, signal);
-  const resp = await fetch(`${curatorUrl()}/scan/folder/stream`, {
+  const resp = await fetch(`${curatorWriteUrl()}/scan/folder/stream`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(buildScanBody(folder, cfg)),
@@ -597,7 +615,7 @@ export async function cancelScan(scanId: string, signal?: AbortSignal): Promise<
     "This curator cannot stop a running scan (it predates scan control).",
     signal,
   );
-  const resp = await fetch(`${curatorUrl()}/scan/${encodeURIComponent(scanId)}/cancel`, { method: "POST", signal });
+  const resp = await fetch(`${curatorWriteUrl()}/scan/${encodeURIComponent(scanId)}/cancel`, { method: "POST", signal });
   if (resp.status === 404) return;
   if (!resp.ok) return asError(resp);
 }
@@ -649,7 +667,7 @@ export async function deleteCachedScan(scanId: string, confirmed: Confirmed, sig
     "This curator cannot delete a cached scan (it predates scan delete).",
     signal,
   );
-  const resp = await fetch(`${curatorUrl()}/scan/${encodeURIComponent(scanId)}`, { method: "DELETE", signal });
+  const resp = await fetch(`${curatorWriteUrl()}/scan/${encodeURIComponent(scanId)}`, { method: "DELETE", signal });
   if (!resp.ok) return asError(resp);
 }
 
@@ -687,7 +705,7 @@ export async function deleteScanImages(
   const anyImage = permits(allowsDeleteAny(await curatorHealth.current(signal)));
   for (const batch of deleteBatches(paths, anyImage ? undefined : 1)) {
     try {
-      const resp = await fetch(`${curatorUrl()}/scan/${encodeURIComponent(scanId)}/delete`, {
+      const resp = await fetch(`${curatorWriteUrl()}/scan/${encodeURIComponent(scanId)}/delete`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ rel_paths: batch }),
@@ -716,7 +734,7 @@ export async function purgeScans(confirmed: Confirmed, signal?: AbortSignal): Pr
     "This curator cannot purge cached scans (it predates scan control).",
     signal,
   );
-  const resp = await fetch(`${curatorUrl()}/scans/purge`, { method: "POST", signal });
+  const resp = await fetch(`${curatorWriteUrl()}/scans/purge`, { method: "POST", signal });
   if (!resp.ok) return asError(resp);
   return resp.json();
 }
@@ -733,7 +751,7 @@ export interface ExportProgress {
  * no `/health` field covers it. It therefore has no capability gate.
  */
 export async function previewKeepSet(scanId: string, body: SelectRequest, signal?: AbortSignal): Promise<SelectResult> {
-  const resp = await fetch(`${curatorUrl()}/scan/${encodeURIComponent(scanId)}/select`, {
+  const resp = await fetch(`${curatorWriteUrl()}/scan/${encodeURIComponent(scanId)}/select`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
@@ -782,7 +800,7 @@ export async function exportSelectionStream(
     await requireCapability(curatorHealth, allowsExportSidecars, EXPORT_SIDECARS_DENIED, signal);
   }
   if (scanCropped && req.mode !== "copy") throw new CapabilityRefused(CROPPED_COPY_ONLY, true);
-  const resp = await fetch(`${curatorUrl()}/export/stream`, {
+  const resp = await fetch(`${curatorWriteUrl()}/export/stream`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(req),

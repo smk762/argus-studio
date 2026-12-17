@@ -57,8 +57,11 @@ export const config = {
   matcher: [
     {
       // Pages only: not Next's static chunks, image optimisation, the favicon,
-      // or the bundled demo samples, and not link prefetches.
-      source: "/((?!_next/static|_next/image|favicon.ico|curator-sample|darkroom-sample).*)",
+      // or the bundled demo samples, and not link prefetches. Not the write
+      // proxy (app/api/svc) either: a request this proxy matches has its body
+      // buffered and cut at proxyClientMaxBodySize (10 MB), which would
+      // truncate an image upload on its way to lens or curator.
+      source: "/((?!_next/static|_next/image|favicon.ico|curator-sample|darkroom-sample|api/svc/).*)",
       missing: [
         { type: "header", key: "next-router-prefetch" },
         { type: "header", key: "purpose", value: "prefetch" },

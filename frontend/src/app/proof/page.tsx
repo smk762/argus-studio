@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import {
+  afterPurgeUnlisted,
   allowsEval,
   allowsPurge,
   getProofHealth,
@@ -20,6 +21,7 @@ import { DEMO_REPORT, DEMO_SUMMARY } from "@/lib/proofSample";
 import { proofLive } from "@/lib/curatorEnv";
 import { REPO_URL, STATIC_DEMO } from "@/lib/staticDemo";
 import { DemoBadge } from "@/components/DemoChrome";
+import { BranchHandoffs } from "@/components/BranchHandoffs";
 import { SiteHeader } from "@/components/SiteHeader";
 import { ApiVersionBadge } from "@/components/ApiVersionBadge";
 import { ProofBoard } from "@/components/proof/ProofBoard";
@@ -161,17 +163,18 @@ export default function ProofPage() {
   // A devmode purge (#229): re-read the list, and leave a run that no longer exists.
   const onPurged = useCallback(
     async (removed: string | null) => {
-      let next: ReportSummary[] = [];
+      let next: ReportSummary[];
+      let nextRun: string | null;
       try {
         next = await listReports();
+        nextRun = next[0]?.run_id ?? null;
       } catch {
-        // the list refresh is best-effort; the deleted run is dropped below regardless
-        next = summaries.filter((s) => removed !== null && s.run_id !== removed);
+        // The list refresh is best-effort: drop what we know was deleted, and only that.
+        ({ summaries: next, selected: nextRun } = afterPurgeUnlisted(summaries, removed, selected));
       }
       setSummaries(next);
       if (removed === null || removed === selected) {
         setReport(null);
-        const nextRun = next[0]?.run_id ?? null;
         // No run left: the aborted load leaves its spinner to a successor that
         // never starts (the selection effect returns early on null), so clear it here.
         if (nextRun === null) {
@@ -179,6 +182,8 @@ export default function ProofPage() {
           setError(null);
         }
         setSelected(nextRun);
+        // The run already selected can survive a bulk purge: setSelected is then a no-op, so reload it here.
+        if (nextRun !== null) setReloadKey((k) => k + 1);
       }
     },
     [summaries, selected],
@@ -214,6 +219,7 @@ export default function ProofPage() {
 
       <main id="main" tabIndex={-1} className="mx-auto w-full max-w-7xl flex-1 px-4 py-8 sm:px-6">
         <MadeWith pkg="proof" verb="Report from" version={version} command="argus-proof run → score → gate" className="mb-4" />
+        <BranchHandoffs from="/proof" className="-mt-2 mb-4" />
         {STATIC_DEMO && !previewSample ? (
           <ProofComingSoon onPreview={() => setPreviewSample(true)} />
         ) : unreachable ? (

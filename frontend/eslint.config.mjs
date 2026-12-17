@@ -37,7 +37,7 @@ const eslintConfig = defineConfig([
     // NODE_ENV is the exception: it is a build-time fact by design.
     files: ["src/**/*.{ts,tsx,mts,js,jsx,mjs}"],
     ignores: [
-      "src/**/*.test.ts",
+      "src/**/*.test.{ts,tsx}",
       // The one sanctioned literal read: the static demo is a separate build.
       "src/lib/staticDemo.ts",
     ],

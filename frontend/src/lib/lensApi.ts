@@ -2,10 +2,12 @@
 
 import type { FolderListing } from "@/components/curator/types";
 import type { BatchCaptionResult, BatchCaptionRow, CaptionFolderRequest, CaptionRequest, CaptionResult } from "@/types";
-import { asError } from "@/lib/apiError";
+import { ApiError, asError, readError } from "@/lib/apiError";
 import { capabilityOf, healthMemo, requireCapability, type Capability } from "@/lib/capabilities";
 
-import { lensUrl } from "@/lib/curatorEnv";
+import { lensUrl, lensWriteUrl } from "@/lib/curatorEnv";
+import { spendConfirmation, Unconfirmed, type Confirmed } from "@/lib/confirmed";
+import { replacesPeoplesText, type ImmichProgressLine, type ImmichWriteBackMode } from "@/lib/immichWriteBack";
 
 /**
  * Server-side captioning profiles (GET /profiles): lens's own taxonomy, so the
@@ -54,6 +56,36 @@ export interface LensHealth {
   version?: string;
   /** The folder root lens browses and folder-captions under; null when none is configured. */
   source_root?: string | null;
+  /** Lens 0.19+: every POST needs `ARGUS_LENS_API_TOKEN`, which the studio's server adds (ADR 0016). */
+  api_token_required?: boolean;
+}
+
+/**
+ * What to tell the user when lens refuses a write for want of its API token
+ * (lens 0.19, argus-cortex ADR-0012), or null for any other refusal. Lens's own
+ * words ("bearer token required") name neither the variable nor where it goes.
+ * The studio's proxy never answers 401 itself, so a 401 is lens's.
+ */
+export function lensTokenHint(status: number, detail: string): string | null {
+  if (status === 401) {
+    return (
+      "argus-lens refused the studio's API token. Set ARGUS_LENS_API_TOKEN in .env to the value lens has, " +
+      "then restart the frontend: the studio's server adds it to every lens write."
+    );
+  }
+  if (status === 503 && /API_TOKEN/.test(detail)) {
+    return (
+      "argus-lens has no ARGUS_LENS_API_TOKEN set, so it refuses every caption (lens 0.19+). Set it in .env: " +
+      "compose passes it to lens and to the studio's server."
+    );
+  }
+  return null;
+}
+
+/** Throw a refused lens write as an {@link ApiError}, explaining a missing or wrong token. */
+async function lensWriteError(resp: Response): Promise<never> {
+  const detail = await readError(resp);
+  throw new ApiError(lensTokenHint(resp.status, detail) ?? detail, resp.status);
 }
 
 async function fetchLensHealth(signal?: AbortSignal): Promise<LensHealth> {
@@ -180,13 +212,13 @@ export function backendsLabel(backends: readonly LensBackend[]): string {
 
 /** Caption one image by URL (POST /caption/url). A read: it writes nothing on the lens host. */
 export async function captionUrl(req: CaptionRequest, signal?: AbortSignal): Promise<CaptionResult> {
-  const resp = await fetch(`${lensUrl()}/caption/url`, {
+  const resp = await fetch(`${lensWriteUrl()}/caption/url`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(req),
     signal,
   });
-  if (!resp.ok) return asError(resp);
+  if (!resp.ok) return lensWriteError(resp);
   return resp.json();
 }
 
@@ -215,12 +247,12 @@ export async function listLensFolders(path = "", signal?: AbortSignal): Promise<
 /** Batch-caption every image in a server-side folder (POST /caption/folder). */
 export async function captionFolder(req: CaptionFolderRequest): Promise<BatchCaptionResult> {
   await requireCapability(lensHealth, allowsFolderWrites, NO_SOURCE_ROOT);
-  const resp = await fetch(`${lensUrl()}/caption/folder`, {
+  const resp = await fetch(`${lensWriteUrl()}/caption/folder`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(req),
   });
-  if (!resp.ok) return asError(resp);
+  if (!resp.ok) return lensWriteError(resp);
   return resp.json();
 }
 
@@ -263,8 +295,8 @@ export async function captionManifest(file: File, opts?: ManifestCaptionOptions)
   const fd = new FormData();
   fd.append("manifest", file);
   appendManifestOptions(fd, opts);
-  const resp = await fetch(`${lensUrl()}/caption/manifest`, { method: "POST", body: fd });
-  if (!resp.ok) return asError(resp);
+  const resp = await fetch(`${lensWriteUrl()}/caption/manifest`, { method: "POST", body: fd });
+  if (!resp.ok) return lensWriteError(resp);
   return resp.json();
 }
 
@@ -286,6 +318,8 @@ export interface CaptionSummary {
   failed: number;
   /** Sidecars written (manifest streams, lens ≥ 0.7). */
   xmp_written?: number;
+  /** Assets an Immich write-back left alone (lens 0.19+). */
+  skipped?: number;
 }
 
 /**
@@ -341,12 +375,12 @@ export async function captionManifestStream(
   form.append("manifest", new Blob([manifestJsonl], { type: "application/x-ndjson" }), "manifest.jsonl");
   appendManifestOptions(form, opts);
 
-  const resp = await fetch(`${lensUrl()}/caption/manifest/stream`, {
+  const resp = await fetch(`${lensWriteUrl()}/caption/manifest/stream`, {
     method: "POST",
     body: form,
     signal,
   });
-  if (!resp.ok) return asError(resp);
+  if (!resp.ok) return lensWriteError(resp);
 
   let summary: CaptionSummary | null = null;
   await readNdjson(resp, (obj) => {
@@ -410,8 +444,8 @@ export async function captionFilesStream(
   if (params.backend) fd.append("backend", params.backend);
   appendHybrid(fd, params);
 
-  const resp = await fetch(`${lensUrl()}/caption/stream`, { method: "POST", body: fd, signal });
-  if (!resp.ok) return asError(resp);
+  const resp = await fetch(`${lensWriteUrl()}/caption/stream`, { method: "POST", body: fd, signal });
+  if (!resp.ok) return lensWriteError(resp);
 
   const rows: UploadCaptionRow[] = [];
   const errors: UploadCaptionError[] = [];
@@ -458,36 +492,44 @@ export interface ImmichCaptionRequest extends HybridBalanceParams {
   prose_enrichment?: boolean;
   /** Push each caption back to Immich (asset description + keywords). The server defaults this to false. */
   write_back?: boolean;
+  /** Which assets a write-back may touch (lens 0.19+; lens defaults to `refresh`). An older lens ignores it. */
+  write_back_mode?: ImmichWriteBackMode;
   /** Also write an `.xmp` sidecar per asset (lens ≥ 0.7). */
   write_xmp?: boolean;
 }
 
-export interface ImmichCaptionProgress {
+export interface ImmichCaptionProgress extends ImmichProgressLine {
   done: number;
   total: number;
   asset_id: string;
-  name: string;
-  final_caption?: string;
-  error?: string;
 }
 
 /**
  * Caption an Immich album (POST /immich/caption/stream), streaming NDJSON
  * progress per asset. Assets are fetched from Immich in memory — nothing is
  * written to the dataset. With write_back, captions land in Immich itself.
+ *
+ * An `overwrite` write-back replaces descriptions a person wrote, so it needs
+ * the user's yes, as a delete does (ADR 0004): without a live `confirmed` it
+ * throws before anything is sent.
  */
 export async function immichCaptionStream(
   req: ImmichCaptionRequest,
   onProgress: (p: ImmichCaptionProgress) => void,
   signal?: AbortSignal,
+  confirmed?: Confirmed,
 ): Promise<CaptionSummary> {
-  const resp = await fetch(`${lensUrl()}/immich/caption/stream`, {
+  if (replacesPeoplesText(req.write_back === true, req.write_back_mode ?? "refresh")) {
+    if (!confirmed) throw new Unconfirmed("Replacing every Immich description needs the user's confirmation, and has none.");
+    spendConfirmation(confirmed);
+  }
+  const resp = await fetch(`${lensWriteUrl()}/immich/caption/stream`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(req),
     signal,
   });
-  if (!resp.ok) return asError(resp);
+  if (!resp.ok) return lensWriteError(resp);
 
   let summary: CaptionSummary | null = null;
   await readNdjson(resp, (obj) => {
@@ -529,13 +571,13 @@ export async function immichPullStream(
   signal?: AbortSignal,
 ): Promise<ImmichPullResult> {
   await requireCapability(lensHealth, allowsFolderWrites, NO_SOURCE_ROOT, signal);
-  const resp = await fetch(`${lensUrl()}/immich/pull`, {
+  const resp = await fetch(`${lensWriteUrl()}/immich/pull`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(req),
     signal,
   });
-  if (!resp.ok) return asError(resp);
+  if (!resp.ok) return lensWriteError(resp);
 
   let result: ImmichPullResult | null = null;
   await readNdjson(resp, (obj) => {

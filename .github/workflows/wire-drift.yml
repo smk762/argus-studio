@@ -35,7 +35,7 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: dev
 
@@ -46,8 +46,13 @@ jobs:
             branch=$(jq -r ".[\"$name\"].branch" frontend/schema/demo.json)
             recorded=$(jq -r ".[\"$name\"].commit" frontend/schema/demo.json)
             version=$(jq -r ".[\"$name\"].version" frontend/schema/demo.json)
-            head=$(git ls-remote "https://github.com/$repo" "refs/heads/$branch" | cut -f1)
-            if [ -n "$head" ] && [ "$head" != "$recorded" ]; then
+            # A lookup that fails or finds no branch is not "up to date": stop, so the issue is never closed on it.
+            head=$(git ls-remote "https://github.com/$repo" "refs/heads/$branch" | cut -f1) || head=""
+            if [ -z "$head" ]; then
+              echo "::error::could not read $repo's $branch HEAD (git ls-remote failed or found no branch)"
+              exit 1
+            fi
+            if [ "$head" != "$recorded" ]; then
               behind="$behind
           - $repo: recorded at $version (\`${recorded:0:7}\`), dev is now \`${head:0:7}\` ([diff](https://github.com/$repo/compare/$recorded...$head))"
             fi
@@ -56,6 +61,12 @@ jobs:
           number=$(gh issue list --state open --search "\"$title\" in:title" --json number --jq '.[0].number // empty')
           if [ -z "$behind" ]; then
             echo "Every recording is at its package's dev HEAD."
+            # An issue left open would still list the packages that were behind: close it, saying why.
+            if [ -n "$number" ]; then
+              gh issue close "$number" --reason completed \
+                --comment "Every recorded demo sample is now at its package's dev HEAD ($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID)."
+              echo "Closed #$number."
+            fi
             exit 0
           fi
           body="These recorded demo samples were made by an older \`dev\` commit than their package's current one:
@@ -72,16 +83,18 @@ jobs:
   drift:
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    # No job-wide GH_TOKEN, and checkout keeps no credential: npm ci, wire:pull and the checks run code and
+    # schemas from other repos' dev branches, so the write token reaches only the steps that call gh or push.
     env:
-      GH_TOKEN: ${{ github.token }}
       BRANCH: chore/wire-sync
     defaults:
       run:
         working-directory: frontend
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: dev
+          persist-credentials: false
 
       - id: compare
         run: |
@@ -90,15 +103,24 @@ jobs:
             repo=$(jq -r ".[\"$name\"].repo" schema/pins.json)
             branch=$(jq -r ".[\"$name\"].branch" schema/pins.json)
             recorded=$(jq -r ".[\"$name\"].commit" schema/pins.json)
-            head=$(git ls-remote "https://github.com/$repo" "refs/heads/$branch" | cut -f1)
-            if [ -n "$head" ] && [ "$head" != "$recorded" ]; then
+            head=$(git ls-remote "https://github.com/$repo" "refs/heads/$branch" | cut -f1) || head=""
+            if [ -z "$head" ]; then
+              echo "::error::could not read $repo's $branch HEAD (git ls-remote failed or found no branch)"
+              exit 1
+            fi
+            if [ "$head" != "$recorded" ]; then
               # A package with a recorded demo sample (schema/demo.json) keeps its pin on the
               # recorded commit until its schema itself changes: the two move together, and
               # re-recording needs a GPU host (the recordings job tracks that lag).
               if jq -e --arg n "$name" 'has($n)' schema/demo.json >/dev/null; then
                 path=$(jq -r ".[\"$name\"].path // \"schema/$name-wire.schema.json\"" schema/pins.json)
                 pinned=$(jq -r ".[\"$name\"].sha256" schema/pins.json)
-                now=$(curl -sfL "https://raw.githubusercontent.com/$repo/$head/$path" | sha256sum | cut -d' ' -f1)
+                # Hash only what was downloaded: a failed fetch hashed as empty would read as a schema change.
+                if ! curl -sSfL --retry 3 -o "$RUNNER_TEMP/$name.schema.json" "https://raw.githubusercontent.com/$repo/$head/$path"; then
+                  echo "::error::could not download $repo@${head:0:9}:$path to compare with its pin"
+                  exit 1
+                fi
+                now=$(sha256sum "$RUNNER_TEMP/$name.schema.json" | cut -d' ' -f1)
                 if [ "$now" = "$pinned" ]; then
                   echo "$name: dev moved to ${head:0:9}, schema unchanged; the pin stays with its recording"
                   continue
@@ -112,7 +134,7 @@ jobs:
           [ -n "$moved" ] || echo "Every pinned package's dev is still at its recorded commit."
 
       - if: steps.compare.outputs.moved != ''
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "22.23.4"
           cache: npm
@@ -141,16 +163,37 @@ jobs:
       - id: pr
         if: steps.compare.outputs.moved != '' && steps.check.outcome == 'success'
         env:
+          GH_TOKEN: ${{ github.token }}
           MOVED: ${{ steps.compare.outputs.moved }}
         run: |
+          # The checkout kept no credential: this step alone reads and pushes the branch, with gh's token.
+          git config --local "http.https://github.com/.extraheader" \
+            "AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
           summary=$(jq -r 'to_entries[] | "- \(.value.repo) \(.value.version) @ \(.value.commit[0:7])"' schema/pins.json)
-          changed=$(git diff --name-only -- schema/*.schema.json schema/taxonomy-schema.json schema/forge-parity.json | xargs -r -n1 basename | tr '\n' ' ')
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git switch -C "$BRANCH"
+          # Staged first and listed from the index, so a schema wire:pull creates for the first time (untracked,
+          # which a plain `git diff` leaves out) is named too (audit pack-argus-studio-7a89140ab1).
           git add schema src/lib/generated
+          changed=$(git diff --cached --name-only -- schema/*.schema.json schema/taxonomy-schema.json schema/forge-parity.json | xargs -r -n1 basename | tr '\n' ' ')
+          bot="41898282+github-actions[bot]@users.noreply.github.com"
+          git config user.name "github-actions[bot]"
+          git config user.email "$bot"
+          # The branch is rebuilt from dev each run, but a person may have pushed fixes to it (the blocked
+          # issue says to). Never overwrite those: leave the branch and say so on its PR.
+          remote=$(git ls-remote origin "refs/heads/$BRANCH" | cut -f1)
+          if [ -n "$remote" ]; then
+            others=$(gh api "repos/${{ github.repository }}/compare/dev...$remote" --jq "[.commits[] | select(.commit.author.email != \"$bot\")] | length")
+            if [ "$others" != "0" ]; then
+              msg="The wire schemas moved again ($MOVED), but \`$BRANCH\` holds $others commit(s) not made by this workflow, so it was left as it is. Merge this PR or delete the branch, and the next run re-syncs."
+              echo "::warning::$msg"
+              number=$(gh pr list --head "$BRANCH" --base dev --state open --json number --jq '.[0].number // empty')
+              [ -z "$number" ] || gh pr comment "$number" --body "$msg"
+              exit 0
+            fi
+          fi
+          git switch -C "$BRANCH"
           git commit -m "chore(wire): sync wire schemas to dev HEAD ($MOVED)"
-          git push --force origin "$BRANCH"
+          # The lease fails the push if the branch moved since it was read above.
+          git push --force-with-lease="$BRANCH:$remote" origin "$BRANCH"
           body="Re-pulls the wire schemas at each package's current \`dev\` HEAD (moved: $MOVED). Schema files changed: ${changed:-none, only the recorded commit and version}. wire:check, lint, typecheck and the tests passed in the drift job.
 
           $summary
@@ -168,6 +211,7 @@ jobs:
 
       - if: steps.compare.outputs.moved != '' && steps.check.outcome == 'failure'
         env:
+          GH_TOKEN: ${{ github.token }}
           MOVED: ${{ steps.compare.outputs.moved }}
           RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |

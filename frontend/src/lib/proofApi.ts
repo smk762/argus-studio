@@ -8,7 +8,7 @@
  * app reads without a check. Follows the forgeApi.ts / galleryApi.ts pattern.
  */
 
-import { proofUrl } from "@/lib/curatorEnv";
+import { proofUrl, proofWriteUrl } from "@/lib/curatorEnv";
 import type * as Wire from "@/lib/generated/proof";
 import type { Filled } from "@/lib/wire";
 import { asError } from "@/lib/apiError";
@@ -56,6 +56,8 @@ export interface EvalReport {
   created_at: string | null;
   /** The gate the report was scored with (proof wire 1.9); older reports omit it. */
   gate?: Wire.GateConfig | null;
+  /** Body-pose diversity and the comparison with the training poses (proof 0.5.3); null or absent when not scored. Not shown yet (#281). */
+  pose?: Wire.PoseReport | null;
 }
 
 /**
@@ -101,6 +103,22 @@ export function withReportSummary(summaries: ReportSummary[], report: EvalReport
       ? { ...s, ...summaryFromReport(report), n_refined: refinedCount(report), created_at: s.created_at }
       : s,
   );
+}
+
+/**
+ * The run list and selection after a purge whose list refresh failed. Deleting
+ * one run drops it (`removed`) and, if it was open, moves to the next. After a
+ * bulk purge (null) some runs may survive and nothing here says which, so the
+ * list and the selection stay as they were.
+ */
+export function afterPurgeUnlisted(
+  summaries: ReportSummary[],
+  removed: string | null,
+  selected: string | null,
+): { summaries: ReportSummary[]; selected: string | null } {
+  if (removed === null) return { summaries, selected };
+  const left = summaries.filter((s) => s.run_id !== removed);
+  return { summaries: left, selected: selected === removed ? (left[0]?.run_id ?? null) : selected };
 }
 
 // --- HITL request shapes (POST /report/{id}/hitl) --------------------------
@@ -309,7 +327,7 @@ export function needsReviewFrames(images: readonly ImageScores[]): number {
 // passes if any member passes, needs review if any is undecided, else fails —
 // and the pass-rate is over groups, not frames.
 
-/** Default GateConfig.run_pass_rate — the bar the group pass-rate must clear. */
+/** Default GateConfig.run_pass_rate, for reports that carry no gate — the bar the group pass-rate must clear. */
 export const RUN_PASS_RATE = 0.75;
 
 /** A reviewer's unsaved decision for one image. */
@@ -361,9 +379,12 @@ function rollup(images: ImageScores[]): { n_groups: number; n_passed: number; n_
 export function applyEdits(report: EvalReport, edits: Map<string, HitlEdit>, rater: string | null): EvalReport {
   const images = report.images.map((img) => withEdit(img, edits.get(img.image_id), rater));
   const r = rollup(images);
-  const passed = r.pass_rate >= RUN_PASS_RATE;
+  // The bar the run was scored against (proof wire 1.9), not the default, so the
+  // preview agrees with the server for a run gated at another rate.
+  const threshold = report.gate?.run_pass_rate ?? RUN_PASS_RATE;
+  const passed = r.pass_rate >= threshold;
   const bestCase = r.n_groups ? (r.n_passed + r.n_needs_hitl) / r.n_groups : 0;
-  const pending = !passed && r.n_needs_hitl > 0 && bestCase >= RUN_PASS_RATE;
+  const pending = !passed && r.n_needs_hitl > 0 && bestCase >= threshold;
   const status = passed ? "passed" : pending ? "pending review" : "failed";
   return {
     ...report,
@@ -373,7 +394,7 @@ export function applyEdits(report: EvalReport, edits: Map<string, HitlEdit>, rat
       passed,
       pending,
       reasons: [
-        `pass_rate ${r.pass_rate.toFixed(2)} vs threshold ${RUN_PASS_RATE.toFixed(2)} — ${status} ` +
+        `pass_rate ${r.pass_rate.toFixed(2)} vs threshold ${threshold.toFixed(2)} — ${status} ` +
           `(${r.n_passed}/${r.n_groups} groups passed, ${r.n_needs_hitl} need review)`,
         ...(report.aggregate.diversity != null ? [`diversity ${report.aggregate.diversity.toFixed(2)}`] : []),
       ],
@@ -500,7 +521,7 @@ export async function getReport(runId: string, signal?: AbortSignal): Promise<Ev
 /** Apply a HITL review and get the recomputed report (POST /report/{id}/hitl). */
 export async function submitHitl(runId: string, req: HitlRequest, signal?: AbortSignal): Promise<EvalReport> {
   await requireCapability(proofHealth, allowsEval, READ_ONLY, signal);
-  const resp = await fetch(`${proofUrl()}/report/${encodeURIComponent(runId)}/hitl`, {
+  const resp = await fetch(`${proofWriteUrl()}/report/${encodeURIComponent(runId)}/hitl`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(req),
@@ -514,7 +535,7 @@ export async function submitHitl(runId: string, req: HitlRequest, signal?: Abort
  * (POST /report/{id}/refine). Verdict and aggregate come back unchanged. */
 export async function submitRefinement(runId: string, req: RefinementRequest, signal?: AbortSignal): Promise<EvalReport> {
   await requireCapability(proofHealth, allowsEval, READ_ONLY, signal);
-  const resp = await fetch(`${proofUrl()}/report/${encodeURIComponent(runId)}/refine`, {
+  const resp = await fetch(`${proofWriteUrl()}/report/${encodeURIComponent(runId)}/refine`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(req),
@@ -556,7 +577,7 @@ export interface PurgeAllResult {
 async function postPurge<T>(path: string, confirmed: Confirmed, signal?: AbortSignal): Promise<T> {
   spendConfirmation(confirmed);
   await requireCapability(proofHealth, allowsPurge, PURGE_DENIED, signal);
-  const resp = await fetch(`${proofUrl()}${path}`, {
+  const resp = await fetch(`${proofWriteUrl()}/${path}`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     // The confirmation proof (like darkroom) requires on every purge.
@@ -569,12 +590,12 @@ async function postPurge<T>(path: string, confirmed: Confirmed, signal?: AbortSi
 
 /** Delete one run's report and run dir (POST /purge/{run_id}). 409 while it is still generating. */
 export function purgeRun(runId: string, confirmed: Confirmed, signal?: AbortSignal): Promise<PurgeRunResult> {
-  return postPurge(`/purge/${encodeURIComponent(runId)}`, confirmed, signal);
+  return postPurge(`purge/${encodeURIComponent(runId)}`, confirmed, signal);
 }
 
 /** Delete every run (POST /purge). */
 export function purgeAllRuns(confirmed: Confirmed, signal?: AbortSignal): Promise<PurgeAllResult> {
-  return postPurge("/purge", confirmed, signal);
+  return postPurge("purge", confirmed, signal);
 }
 
 // --- evaluation runs ---------------------------------------------------------
@@ -699,7 +720,7 @@ export async function runEvalStream(
   signal?: AbortSignal,
 ): Promise<ReportSummary> {
   await requireCapability(proofHealth, allowsEval, READ_ONLY, signal);
-  const resp = await fetch(`${proofUrl()}/run/stream`, {
+  const resp = await fetch(`${proofWriteUrl()}/run/stream`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(req),

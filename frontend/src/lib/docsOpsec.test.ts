@@ -16,7 +16,7 @@ describe("opsecFindings", () => {
   });
 
   it("refuses private, CGNAT and link-local addresses", () => {
-    const rules = opsecFindings("10.0.0.5 172.20.1.1 192.168.1.20 100.70.0.1 169.254.1.1 fe80::1 fd12:3456::1").map(
+    const rules = opsecFindings("10.0.0.5 172.20.1.1 192.168.200.20 100.70.0.1 169.254.1.1 fe80::1 fd12:3456::1").map(
       (f) => f.rule,
     );
     expect(rules).toEqual(["private-ip", "private-ip", "private-ip", "private-ip", "link-local", "private-ip", "link-local"]);
@@ -28,6 +28,41 @@ describe("opsecFindings", () => {
       ["home-path", 2],
       ["server-path", 3],
       ["email", 4],
+    ]);
+  });
+
+  // Audit pack-argus-studio-f57e423ee8: a path after `:`, `/`, `,`, `[` or `>` is still a path.
+  it("refuses a home or host path after any non-path character", () => {
+    const lines = [
+      "file:///home/alice/models",
+      "PATH=$PATH:/home/alice/bin",
+      "--mount=type=bind,src=/mnt/tank/data",
+      "[/srv/argus]",
+      "<code>/home/alice</code>",
+      "-v /media/photos:/data/images",
+    ];
+    expect(opsecFindings(lines.join("\n")).map((f) => [f.rule, f.match, f.line])).toEqual([
+      ["home-path", "/home/alice", 1],
+      ["home-path", "/home/alice", 2],
+      ["server-path", "/mnt/tank", 3],
+      ["server-path", "/srv/argus", 4],
+      ["home-path", "/home/alice", 5],
+      ["server-path", "/media/photos", 6],
+    ]);
+  });
+
+  it("passes /home inside a longer path or a URL", () => {
+    expect(opsecFindings("/data/home/x and https://docs.example.org/home/page and ./srv/x and a.mnt/y")).toEqual([]);
+  });
+
+  // Audit pack-argus-studio-1dfc0e3066: Windows homes in either case and with either separator.
+  it("refuses a Windows home in any case or separator", () => {
+    const found = opsecFindings(String.raw`c:\Users\alice C:/Users/alice "C:\\Users\\alice" D:\users\bob`);
+    expect(found.map((f) => [f.rule, f.match])).toEqual([
+      ["home-path", String.raw`c:\Users\alice`],
+      ["home-path", "C:/Users/alice"],
+      ["home-path", String.raw`C:\\Users\\alice`],
+      ["home-path", String.raw`D:\users\bob`],
     ]);
   });
 

@@ -76,6 +76,12 @@ export interface BatchCaptionError {
   error: string;
 }
 
+/** An Immich asset a write-back left alone, and why (lens 0.19+). */
+export interface BatchCaptionSkip {
+  rel_path: string;
+  reason: string;
+}
+
 /** Response shape shared by /caption/folder and /caption/manifest. */
 export interface BatchCaptionResult {
   total: number;
@@ -83,8 +89,12 @@ export interface BatchCaptionResult {
   failed: number;
   /** Sidecars written (lens ≥ 0.7). */
   xmp_written?: number;
+  /** Assets an Immich write-back left alone (lens 0.19+); absent elsewhere. */
+  skipped?: number;
   results: BatchCaptionRow[];
   errors: BatchCaptionError[];
+  /** The assets counted in `skipped`, with lens's reason for each. */
+  skips?: BatchCaptionSkip[];
 }
 
 export const TARGET_BACKENDS = [

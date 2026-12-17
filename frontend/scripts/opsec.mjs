@@ -26,16 +26,27 @@ function ipv4Rule(a, b) {
   return null;
 }
 
+// Not inside a longer path or word; a leading `/` only as `file:///`'s third.
+const PATH_START = String.raw`(?<![A-Za-z0-9._~-])(?<!(?<!:\/)\/)`;
+const NAME = "[A-Za-z0-9._-]+";
+const NOT_AFTER_DRIVE = String.raw`(?<!(?<![A-Za-z0-9])[A-Za-z]:)`;
+
 /** @type {{ rule: OpsecRule, re: RegExp }[]} */
 const PATTERNS = [
   // IPv6 unique-local and link-local, written with at least one more group.
   { rule: "private-ip", re: /\bf[cd][0-9a-f]{2}:[0-9a-f:]*:[0-9a-f]+\b/gi },
   { rule: "link-local", re: /\bfe80:[0-9a-f:]*\b/gi },
   // A real user's home directory. `~/` alone stays allowed: it names no one.
-  { rule: "home-path", re: /(?:^|[\s"'`(=])(\/home\/[A-Za-z0-9._-]+|\/Users\/[A-Za-z0-9._-]+|[A-Z]:\\Users\\[A-Za-z0-9._-]+)/g },
+  // A path starts after anything but a path character (`:`, `,`, `[`, `>` too:
+  // PATH and volume specs, markup), or after `file://`; a `/home/…` inside a
+  // longer path or URL (`/data/home/x`, `https://site/home/x`) is not one.
+  // (`/Users/…` right after a lone drive letter is the Windows rule's.)
+  { rule: "home-path", re: new RegExp(`${PATH_START}(\\/home\\/${NAME}|${NOT_AFTER_DRIVE}\\/Users\\/${NAME})`, "g") },
+  // Windows, either case and either separator, escaped or not (`c:/users/x`, `C:\\Users\\x`).
+  { rule: "home-path", re: new RegExp(`${PATH_START}([A-Za-z]:[\\\\/]+Users[\\\\/]+${NAME})`, "gi") },
   // Host mount points that only exist on one machine. Container paths
   // (`/data/…`, `/models`, `/app`) are the documented alternative.
-  { rule: "server-path", re: /(?:^|[\s"'`(=])(\/(?:mnt|media|srv|volume\d+)\/[A-Za-z0-9._-]+)/g },
+  { rule: "server-path", re: new RegExp(`${PATH_START}(\\/(?:mnt|media|srv|volume\\d+)\\/${NAME})`, "g") },
   { rule: "email", re: /\b[A-Za-z0-9._%+-]+@([A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,})\b/g },
 ];
 

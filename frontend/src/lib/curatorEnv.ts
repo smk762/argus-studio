@@ -12,6 +12,12 @@
  *                    for the public GitHub demo.
  *   live           — real scans/exports against the curator URL using folder
  *                    paths on the curator host (e.g. Docker volumes).
+ *
+ * /forge and /proof follow the curator mode unless `ARGUS_FORGE_UI_MODE` /
+ * `ARGUS_PROOF_UI_MODE` is set (#59), so a public demo can keep curator on its
+ * sample while those pages call read-only servers. Gate a page on its own
+ * stage's mode ({@link forgeLive}, {@link proofLive}), never on {@link isLive}
+ * for another service.
  */
 
 import { runtimeConfig, type CuratorUiMode } from "@/lib/runtimeConfig";
@@ -51,6 +57,33 @@ export function curatorUrl(): string {
 /** URL the browser uses to reach the argus-lens API. */
 export function lensUrl(): string {
   return runtimeConfig().lensUrl;
+}
+
+/**
+ * Where the browser sends a write (any method but GET) to a service that takes
+ * a service token: the studio's own server, which adds the token
+ * (lib/serviceProxy.ts, ADR 0016). Reads still use {@link lensUrl} and friends.
+ */
+export const WRITE_PROXY_PREFIX = "/api/svc";
+
+/** Base for argus-lens writes, through the studio server. */
+export function lensWriteUrl(): string {
+  return `${WRITE_PROXY_PREFIX}/lens`;
+}
+
+/** Base for argus-curator writes, through the studio server. */
+export function curatorWriteUrl(): string {
+  return `${WRITE_PROXY_PREFIX}/curator`;
+}
+
+/** Base for argus-forge writes, through the studio server. */
+export function forgeWriteUrl(): string {
+  return `${WRITE_PROXY_PREFIX}/forge`;
+}
+
+/** Base for argus-proof writes, through the studio server. */
+export function proofWriteUrl(): string {
+  return `${WRITE_PROXY_PREFIX}/proof`;
 }
 
 /** URL the browser uses to reach the argus-quarry API (provenance gallery). */
@@ -116,4 +149,9 @@ export function maskUrl(): string {
 /** Link to argus-assay (argus-mint's review UI), or "" for no link. */
 export function assayUrl(): string {
   return runtimeConfig().assayUrl;
+}
+
+/** Link to argus-puppet's demo UI (body pose), or "" for no link. Studio does not call puppet itself. */
+export function puppetUiUrl(): string {
+  return runtimeConfig().puppetUiUrl;
 }

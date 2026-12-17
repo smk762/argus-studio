@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import type { BatchCaptionResult, BatchCaptionRow, CaptionResult, CaptionRequest } from "@/types";
+import type { BatchCaptionResult, BatchCaptionRow, BatchCaptionSkip, CaptionResult, CaptionRequest } from "@/types";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
 import { ApiVersionBadge } from "@/components/ApiVersionBadge";
@@ -46,6 +46,7 @@ import {
 } from "@/lib/lensApi";
 import { LensBackends } from "@/components/LensBackends";
 import { finalChoice } from "@/lib/captionFinal";
+import { CaptionRuns } from "@/lib/captionRun";
 import { bucketsOf } from "@/lib/captionFacets";
 import { sizedForBackend, tokenBudget, tokenBudgetsOf } from "@/lib/captionTokens";
 import { STATIC_DEMO } from "@/lib/staticDemo";
@@ -54,6 +55,18 @@ import { DemoBadge, RecordedDemoNote } from "@/components/DemoChrome";
 import { ExternalLink } from "@/components/ExternalLink";
 import { MadeWith } from "@/components/MadeWith";
 import { lensCaptionCommand } from "@/lib/madeWith";
+import { askConfirm } from "@/lib/confirmed";
+import {
+  DEFAULT_WRITE_BACK_MODE,
+  LENS_DEFAULT_CATEGORY,
+  WRITE_BACK_MODES,
+  immichCategoryField,
+  immichCategoryOptions,
+  immichOutcome,
+  overwriteQuestion,
+  replacesPeoplesText,
+  type ImmichWriteBackMode,
+} from "@/lib/immichWriteBack";
 
 type InputMode = "url" | "upload" | "folder" | "immich" | "manifest";
 
@@ -86,9 +99,12 @@ export default function Home() {
   const [immichError, setImmichError] = useState<string | null>(null);
   const [albumId, setAlbumId] = useState("");
   const [writeBack, setWriteBack] = useState(true);
+  const [writeBackMode, setWriteBackMode] = useState<ImmichWriteBackMode>(DEFAULT_WRITE_BACK_MODE);
   const [targetBackend, setTargetBackend] = useState("sdxl");
   const [targetStyle, setTargetStyle] = useState("photo");
   const [targetCategory, setTargetCategory] = useState("identity");
+  // The Immich tab's own: a description defaults to lens's sentences (lens 0.19.1), not a tag list.
+  const [immichCategory, setImmichCategory] = useState(LENS_DEFAULT_CATEGORY);
   // Lens's own category list once /profiles answers; the static list until then
   // (and in demo mode). An unknown category captions to an empty string (#102).
   const [categories, setCategories] = useState(() => categoryOptions(undefined, TARGET_CATEGORIES));
@@ -227,9 +243,24 @@ export default function Home() {
     setFinalVariant(null);
   };
 
+  // The tab on screen now, and the newest run in any mode, for a run that
+  // finishes after the user moved on: its result, error and hand-off must not
+  // land in another tab, nor its reset in a newer run.
+  const modeRef = useRef(mode);
+  useEffect(() => {
+    modeRef.current = mode;
+  }, [mode]);
+  const runs = useRef(new CaptionRuns<InputMode>());
+  const resetRun = () => {
+    setLoading(false);
+    setProgress(null);
+  };
+
   const runUrl = async (url: string) => {
     if (!url) return;
+    const run = runs.current.begin(modeRef.current);
     setLoading(true);
+    setProgress(null);
     setError(null);
 
     try {
@@ -244,13 +275,15 @@ export default function Home() {
       };
 
       const data = await captionUrl(body);
+      if (!run.shows(modeRef.current)) return;
       showResult(data, targetBackend);
       setAnalyzedUrl(url);
       setLastSingle({ kind: "url", url });
     } catch (err) {
+      if (!run.shows(modeRef.current)) return;
       setError(err instanceof Error ? err.message : "Unknown error");
     } finally {
-      setLoading(false);
+      run.finish(resetRun);
     }
   };
 
@@ -258,17 +291,6 @@ export default function Home() {
     e.preventDefault();
     void runUrl(imageUrl.trim());
   };
-
-  // The tab on screen now, and the newest batch run (folder, manifest, Immich),
-  // for a run that finishes after the user moved on: its result, error and
-  // hand-off must not land in another tab.
-  const modeRef = useRef(mode);
-  useEffect(() => {
-    modeRef.current = mode;
-  }, [mode]);
-  const batchRun = useRef(0);
-  const isStale = (run: number, runMode: InputMode) =>
-    run !== batchRun.current || modeRef.current !== runMode;
 
   const runFolder = async () => {
     // Snapshot the path for this run: the input stays editable while captioning
@@ -280,10 +302,11 @@ export default function Home() {
     // below must agree on what this run wrote.
     const sidecars = writeSidecar;
     setLoading(true);
+    setProgress(null);
     setError(null);
     setBatchResult(null);
     setCaptionedFolder(null);
-    const run = ++batchRun.current;
+    const run = runs.current.begin("folder");
     try {
       const data = await captionFolder({
         folder,
@@ -300,7 +323,7 @@ export default function Home() {
         ...backendField(captionBackend, backendInfo),
       });
       // The sidecars are written either way; only what this page shows is skipped.
-      if (isStale(run, "folder")) return;
+      if (!run.shows(modeRef.current)) return;
       setBatchResult(data);
       setBatchSource(folder);
       // Sidecars are what forge sizes a dataset from: without them the folder
@@ -308,22 +331,23 @@ export default function Home() {
       if (sidecars && data.captioned > 0) setCaptionedFolder(folder);
     } catch (err) {
       // Like a result, a stale run's failure must not land in another tab.
-      if (isStale(run, "folder")) return;
+      if (!run.shows(modeRef.current)) return;
       setError(err instanceof Error ? err.message : "Unknown error");
     } finally {
-      setLoading(false);
+      run.finish(resetRun);
     }
   };
 
   const runManifest = async () => {
     if (!manifestFile) return;
     setLoading(true);
+    setProgress(null);
     setError(null);
     setResult(null);
     setBatchResult(null);
     setCaptionedFolder(null);
     setBatchSource(manifestFile.name);
-    const run = ++batchRun.current;
+    const run = runs.current.begin("manifest");
 
     const rows: BatchCaptionRow[] = [];
     const errors: { rel_path: string; error: string }[] = [];
@@ -332,7 +356,7 @@ export default function Home() {
       // Seed a total from the manifest line count so the bar renders before the
       // first row lands; the server's authoritative total overrides it below.
       const total = manifestText.split("\n").filter((l) => l.trim()).length;
-      if (!isStale(run, "manifest")) setProgress({ done: 0, total });
+      if (run.shows(modeRef.current)) setProgress({ done: 0, total });
 
       const summary = await captionManifestStream(
         manifestText,
@@ -341,7 +365,7 @@ export default function Home() {
           else rows.push({ rel_path: p.rel_path, final_caption: p.final_caption ?? "", metadata: p.metadata });
           // The rows keep streaming (and the sidecars keep being written); only
           // what another tab would show is skipped.
-          if (isStale(run, "manifest")) return;
+          if (!run.shows(modeRef.current)) return;
           setProgress({ done: p.done, total: p.total });
           // Publish a growing snapshot so captions stream into the results table.
           setBatchResult({
@@ -361,19 +385,20 @@ export default function Home() {
           ...backendField(captionBackend, backendInfo),
         },
       );
-      if (isStale(run, "manifest")) return;
+      if (!run.shows(modeRef.current)) return;
       setBatchResult({ ...summary, results: rows, errors });
     } catch (err) {
-      if (isStale(run, "manifest")) return;
+      if (!run.shows(modeRef.current)) return;
       setError(err instanceof Error ? err.message : "Unknown error");
     } finally {
-      setLoading(false);
-      setProgress(null);
+      run.finish(resetRun);
     }
   };
 
   const runUpload = async (files: File[] = uploadFiles) => {
     if (files.length === 0) return;
+    // Like the other runs: a result or error lands only in the tab the run started in (recaptionLast reuses this).
+    const run = runs.current.begin(modeRef.current);
     setLoading(true);
     setError(null);
     setResult(null);
@@ -390,8 +415,11 @@ export default function Home() {
           ...hybridRequestFields(hybrid),
           ...backendField(captionBackend, backendInfo),
         },
-        (_row, done) => setProgress({ done, total: files.length }),
+        (_row, done) => {
+          if (run.shows(modeRef.current)) setProgress({ done, total: files.length });
+        },
       );
+      if (!run.shows(modeRef.current)) return;
       if (rows.length === 0 && errors.length > 0) {
         setError(errors.length === 1 ? errors[0].error : `${errors.length} images failed: ${errors[0].error}`);
       } else if (rows.length === 1 && files.length === 1) {
@@ -424,51 +452,64 @@ export default function Home() {
         setBatchSource(`${files.length} uploaded file(s)`);
       }
     } catch (err) {
+      if (!run.shows(modeRef.current)) return;
       setError(err instanceof Error ? err.message : "Unknown error");
     } finally {
-      setLoading(false);
-      setProgress(null);
+      run.finish(resetRun);
     }
   };
 
   const runImmich = async () => {
     if (!albumId) return;
     const album = immichAlbums?.find((a) => a.id === albumId);
+    // Replacing a person's descriptions takes the user's yes first (#356, ADR 0004).
+    const confirmed = replacesPeoplesText(writeBack, writeBackMode)
+      ? askConfirm(overwriteQuestion(album ? `"${album.name}"` : "this album"))
+      : undefined;
+    if (confirmed === null) return;
     setLoading(true);
     setError(null);
     setBatchResult(null);
     setCaptionedFolder(null);
     setProgress(null);
-    const run = ++batchRun.current;
+    const run = runs.current.begin("immich");
     const rows: BatchCaptionRow[] = [];
     const errors: { rel_path: string; error: string }[] = [];
+    const skips: BatchCaptionSkip[] = [];
     try {
       const summary = await immichCaptionStream(
         {
           album_id: albumId,
           target_style: targetStyle,
-          target_category: targetCategory,
+          ...immichCategoryField(immichCategory),
           target_backend: targetBackend,
           prose_enrichment: proseEnrichment,
           write_back: writeBack,
+          ...(writeBack ? { write_back_mode: writeBackMode } : {}),
           ...hybridRequestFields(hybrid),
           ...backendField(captionBackend, backendInfo),
         },
         (p) => {
-          if (p.error) errors.push({ rel_path: p.name, error: p.error });
-          else rows.push({ rel_path: p.name, final_caption: p.final_caption ?? "" });
-          if (!isStale(run, "immich")) setProgress({ done: p.done, total: p.total });
+          const outcome = immichOutcome(p);
+          if (outcome.kind === "skipped") skips.push({ rel_path: p.name, reason: outcome.reason });
+          else if (outcome.kind === "failed") {
+            errors.push({ rel_path: p.name, error: outcome.error });
+            // A write-back that failed after captioning: the caption was made.
+            if (outcome.caption) rows.push({ rel_path: p.name, final_caption: outcome.caption });
+          } else rows.push({ rel_path: p.name, final_caption: outcome.caption });
+          if (run.shows(modeRef.current)) setProgress({ done: p.done, total: p.total });
         },
+        undefined,
+        confirmed,
       );
-      if (isStale(run, "immich")) return;
-      setBatchResult({ ...summary, results: rows, errors });
+      if (!run.shows(modeRef.current)) return;
+      setBatchResult({ ...summary, results: rows, errors, skips });
       setBatchSource(album ? `Immich · ${album.name}` : "Immich album");
     } catch (err) {
-      if (isStale(run, "immich")) return;
+      if (!run.shows(modeRef.current)) return;
       setError(err instanceof Error ? err.message : "Unknown error");
     } finally {
-      setLoading(false);
-      setProgress(null);
+      run.finish(resetRun);
     }
   };
 
@@ -656,7 +697,8 @@ export default function Home() {
               <p className="text-xs text-muted">
                 Caption an <ExternalLink className="text-accent-purple-ink hover:text-accent-purple-ink" href="https://immich.app">Immich</ExternalLink>{" "}
                 album straight from your photo server — nothing is copied into the dataset. With write-back enabled,
-                each caption is pushed to the asset&apos;s description in Immich.
+                each caption is pushed to the asset&apos;s description in Immich, and tagged{" "}
+                <span className="font-mono">argus-lens</span> so a later run knows lens wrote it.
               </p>
               {immichError ? (
                 <div className="rounded-lg border border-accent-red/30 bg-accent-red/5 p-3 text-xs text-accent-red-ink">
@@ -694,10 +736,31 @@ export default function Home() {
                   </button>
                 </div>
               )}
-              <div className="flex items-center gap-4">
+              <div className="flex flex-wrap items-center gap-4">
                 <Toggle checked={writeBack} onChange={setWriteBack} label="Write captions back to Immich" />
+                <label className="flex items-center gap-2 text-xs text-muted">
+                  Write to
+                  <select
+                    value={writeBackMode}
+                    onChange={(e) => setWriteBackMode(e.target.value as ImmichWriteBackMode)}
+                    disabled={!writeBack}
+                    className="rounded-md border border-border bg-surface px-2 py-1 text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-accent-purple/50 disabled:opacity-40 cursor-pointer"
+                  >
+                    {WRITE_BACK_MODES.map((m) => (
+                      <option key={m.value} value={m.value}>
+                        {m.label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
                 {progress && <ProgressLine done={progress.done} total={progress.total} />}
               </div>
+              {replacesPeoplesText(writeBack, writeBackMode) && (
+                <p className="text-xs text-accent-red-ink">
+                  This replaces descriptions a person wrote, and asks before it runs. Descriptions from lens 0.18 or
+                  earlier carry no <span className="font-mono">argus-lens</span> tag, so only this mode replaces them.
+                </p>
+              )}
             </div>
           )}
 
@@ -824,11 +887,11 @@ export default function Home() {
             <ParamInfo conceptId="target_category">
               <select
                 aria-label="Target category"
-                value={targetCategory}
-                onChange={(e) => setTargetCategory(e.target.value)}
+                value={mode === "immich" ? immichCategory : targetCategory}
+                onChange={(e) => (mode === "immich" ? setImmichCategory : setTargetCategory)(e.target.value)}
                 className="w-full px-3 py-2 rounded-lg bg-surface border border-border text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-accent-purple/50 cursor-pointer"
               >
-                {categories.map((cat) => (
+                {(mode === "immich" ? immichCategoryOptions(categories) : categories).map((cat) => (
                   <option key={cat.value} value={cat.value}>
                     {cat.label}
                   </option>

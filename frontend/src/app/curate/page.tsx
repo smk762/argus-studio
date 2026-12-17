@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { askConfirm } from "@/lib/confirmed";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
+import { BranchHandoffs } from "@/components/BranchHandoffs";
 import { ApiVersionBadge } from "@/components/ApiVersionBadge";
 import { ScanConfigPanel } from "@/components/curator/ScanConfigPanel";
 import { FolderPicker } from "@/components/curator/FolderPicker";
@@ -600,13 +601,18 @@ export default function CuratePage() {
           command={curatorScanCommand()}
           className="mb-4"
         />
+        {/* Puppet's demo UI, when deployed: body pose is a service, not a stage (#281). */}
+        <BranchHandoffs from="/curate" className="-mt-2 mb-4" />
         {STATIC_DEMO && (
           <div className="mb-6">
-            <RecordedDemoNote summary={`A recorded argus-curator ${CURATOR_SAMPLE_VERSION} scan of 14 synthetic images.`}>
-              The images were generated for this demo with SDXL (CyberRealistic XL Desire v2.0, with InstantID to
-              keep each face consistent); both people are fictional. Every score, face, pose, scene, garment and
-              moderation verdict here is the curator&apos;s real output, recorded with its own thumbnails. Filtering, selection and the export manifest all run in your
-              browser; scanning real folders needs a running argus-curator.
+            <RecordedDemoNote summary={`A recorded argus-curator ${CURATOR_SAMPLE_VERSION} scan of 50 images.`}>
+              Fourteen are public-domain (CC0) sports photos from PD12M, found and fetched with argus-quarry: two
+              handball players, a volleyball player, a skier and a relay team, with a near duplicate and three
+              deliberate rejects. The other 36 are argus-cull&apos;s synthetic demo frames of five fictional adults,
+              including crime-film stills and lingerie that SingGuard&apos;s policies judge differently. Every score,
+              face, head and body pose (body pose from argus-puppet), scene, garment and moderation verdict here is the curator&apos;s real output, recorded with its
+              own thumbnails. Filtering, selection and the export manifest all run in your browser; scanning real
+              folders needs a running argus-curator.
             </RecordedDemoNote>
           </div>
         )}
@@ -746,7 +752,7 @@ export default function CuratePage() {
                   visibleCount={filtered.length}
                   pending={pending}
                 />
-                <SelectionInsights summary={summary} selectedResults={selectedResults} />
+                <SelectionInsights summary={summary} selectedResults={selectedResults} pending={pending} />
                 {scanning ? (
                   <p className="rounded-xl border border-border bg-surface p-4 text-[11px] leading-relaxed text-muted">
                     Export opens when the scan finishes. The keep-set is chosen then.

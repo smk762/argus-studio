@@ -1,3 +1,8 @@
+// `curator/types.ts` (suggestTrainingParams, datasetSizeStatus, DATASET_SIZE_GUIDE) and
+// `curator/forgeDemo.ts` hand-copy argus-forge's heuristics and kohya emitter. This checks them
+// against schema/forge-parity.json, a `kind: "fixture"` pin that `npm run wire:pull` fetches like
+// a schema. When it fails after a pull, port forge's change into the twins; never edit the fixture.
+
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { parse } from "smol-toml";

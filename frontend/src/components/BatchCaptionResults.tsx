@@ -13,7 +13,7 @@ interface Props {
   source: string;
 }
 
-/** Renders the per-image results of a /caption/folder or /caption/manifest run. */
+/** Renders the per-image results of a /caption/folder, /caption/manifest or Immich run. */
 export function BatchCaptionResults({ result, source }: Props) {
   const [copied, setCopied] = useState(false);
   const [selection, setSelection] = useState<Selection>({});
@@ -30,6 +30,7 @@ export function BatchCaptionResults({ result, source }: Props) {
   const groups = useMemo(() => (faceted ? facetGroups(result.results) : []), [faceted, result.results]);
   const rows = useMemo(() => filterRows(result.results, selection), [result.results, selection]);
   const filtering = activeCount(selection) > 0;
+  const skips = result.skips ?? [];
 
   // The export is every row's caption, as before: buckets are for filtering here,
   // not part of the captions.jsonl format.
@@ -55,6 +56,7 @@ export function BatchCaptionResults({ result, source }: Props) {
       <div className="flex flex-wrap items-center gap-3 rounded-lg border border-border bg-surface p-4">
         <Stat label="Captioned" value={result.captioned} tone="text-accent-green-ink" />
         <Stat label="Failed" value={result.failed} tone={result.failed ? "text-accent-red-ink" : "text-muted"} />
+        {result.skipped != null && <Stat label="Skipped" value={result.skipped} tone="text-muted" />}
         <Stat label="Total" value={result.total} tone="text-foreground" />
         <div className="min-w-0 flex-1 truncate text-right font-mono text-xs text-muted" title={source}>
           {source}
@@ -92,6 +94,23 @@ export function BatchCaptionResults({ result, source }: Props) {
               </li>
             ))}
             {result.errors.length > 20 && <li className="text-muted">…and {result.errors.length - 20} more</li>}
+          </ul>
+        </div>
+      )}
+
+      {/* Assets an Immich write-back left alone: not failures, so not red */}
+      {skips.length > 0 && (
+        <div className="rounded-lg border border-border bg-surface p-3">
+          <h3 className="mb-1 text-[10px] font-semibold uppercase tracking-wider text-muted">
+            {skips.length} skipped by the write-back mode
+          </h3>
+          <ul className="space-y-0.5 text-xs text-muted">
+            {skips.slice(0, 20).map((skip, i) => (
+              <li key={i}>
+                <span className="font-mono text-foreground/80">{skip.rel_path}</span>: {skip.reason}
+              </li>
+            ))}
+            {skips.length > 20 && <li>…and {skips.length - 20} more</li>}
           </ul>
         </div>
       )}

@@ -117,6 +117,17 @@ describe("normalizeExportResult", () => {
     expect(n.manifestGap).toMatch(/manifest 3\.0/);
     expect(n.exported_paths).toEqual({});
   });
+
+  // Audit pack-argus-studio-4193b5ec2c: only an omitted version is legacy, as speaksSupportedManifest rules.
+  it.each(["v2", "02.1", "garbage", ""])("refuses a declared but malformed version %j even with paths", (v) => {
+    const n = normalizeExportResult(result({ manifest_version: v, exported_paths: { "x.jpg": "x.jpg" } }));
+    expect(n.manifestGap).toMatch(/neither this app nor argus-forge can read/);
+    expect(n.exported_paths).toEqual({});
+  });
+
+  it("still takes an omitted or null version as 2.0 by its paths", () => {
+    expect(normalizeExportResult(result({ manifest_version: null as never, exported_paths: { "x.jpg": "x.jpg" } })).manifestGap).toBeNull();
+  });
 });
 
 describe("exported locators", () => {
@@ -209,6 +220,22 @@ describe("getWholeScan", () => {
     const scan = await getWholeScan("s1");
     expect(scan.results).toHaveLength(10003);
     expect(limits).toEqual([10000, 10003]);
+  });
+
+  it("refuses a speech scan, which has clips and no image rows", async () => {
+    vi.stubGlobal("fetch", async () => ({
+      ok: true,
+      json: async () => ({ scan_id: "s2", total: 0, results: [], clips: [{}], target_profile: { modality: "speech", target_category: "voice" } }),
+    }));
+    await expect(getWholeScan("s2")).rejects.toThrow("Scan s2 is a speech scan");
+  });
+
+  it("takes an image scan from a curator that sends no modality", async () => {
+    vi.stubGlobal("fetch", async () => ({
+      ok: true,
+      json: async () => ({ scan_id: "s3", total: 0, results: [], target_profile: { target_category: "identity" } }),
+    }));
+    expect((await getWholeScan("s3")).scan_id).toBe("s3");
   });
 
   it("takes a scan that fits the first page in one request", async () => {

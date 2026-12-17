@@ -35,6 +35,7 @@ function image(id: string, overrides: Partial<ImageScores> = {}): ImageScores {
     passed: null,
     duplicate_group: null,
     refinement: null,
+    content_rating: null,
     ...overrides,
   };
 }
@@ -51,6 +52,7 @@ function report(images: ImageScores[]): EvalReport {
       n_groups: null,
       n_needs_hitl: 0,
       diversity: null,
+      content_ratings: null,
     },
     scorers: [],
     verdict: { passed: false, pending: false, reasons: [] },
@@ -103,6 +105,20 @@ describe("applyEdits", () => {
     expect(r.verdict.passed).toBe(true);
   });
 
+  // Audit pack-argus-studio-60e92c891f: the bar is the one the report was scored with.
+  it("uses the report's own gate threshold, falling back to the default", () => {
+    const half = { ...report([image("a", { passed: true }), image("b", { passed: false })]), gate: { run_pass_rate: 0.5 } };
+    const low = applyEdits(half, new Map(), null);
+    expect(low.verdict.passed).toBe(true);
+    expect(low.verdict.reasons[0]).toContain("vs threshold 0.50");
+
+    const undecided = report([image("a", { passed: true }), image("b", { passed: true }), image("c", { passed: true }), image("d")]);
+    const strict = applyEdits({ ...undecided, gate: { run_pass_rate: 0.9 } }, new Map(), null);
+    expect(strict.verdict).toMatchObject({ passed: false, pending: true });
+    expect(applyEdits({ ...undecided, gate: null }, new Map(), null).verdict.passed).toBe(true);
+    expect(applyEdits({ ...undecided, gate: {} }, new Map(), null).verdict.passed).toBe(true);
+  });
+
   it("is pending when undecided groups could still clear the bar", () => {
     const r = applyEdits(report([image("a", { passed: true }), image("b"), image("c"), image("d", { passed: true })]), new Map(), null);
     expect(r.verdict.passed).toBe(false);
@@ -117,6 +133,19 @@ describe("applyEdits", () => {
     expect(b.passed).toBe(true);
     expect(b.hitl_rater).toBe("sam");
     expect(r.aggregate.pass_rate).toBe(1);
+  });
+
+  it("judges the run by the report's own gate, not the default rate", () => {
+    const half = [image("a", { passed: true }), image("b", { passed: false })];
+    const strict = applyEdits({ ...report(half), gate: { run_pass_rate: 0.5 } }, new Map(), null);
+    expect(strict.verdict.passed).toBe(true);
+    expect(strict.verdict.reasons[0]).toContain("threshold 0.50");
+    expect(applyEdits(report(half), new Map(), null).verdict.passed).toBe(false);
+    const pendingAt = (rate: number) =>
+      applyEdits({ ...report([image("a", { passed: true }), image("b")]), gate: { run_pass_rate: rate } }, new Map(), null)
+        .verdict.pending;
+    expect(pendingAt(0.9)).toBe(true);
+    expect(pendingAt(1.1)).toBe(false);
   });
 
   it("falls back to the gate's decision when a rating is cleared", () => {
