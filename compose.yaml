@@ -81,7 +81,7 @@ services:
       - ARGUS_PROOF_BROWSER_URL=${ARGUS_PROOF_BROWSER_URL-${NEXT_PUBLIC_PROOF_URL-http://localhost:8104}}
       - ARGUS_ATLAS_BROWSER_URL=${ARGUS_ATLAS_BROWSER_URL-${NEXT_PUBLIC_ATLAS_URL-http://localhost:8105}}
       - ARGUS_DARKROOM_BROWSER_URL=${ARGUS_DARKROOM_BROWSER_URL-http://localhost:8106}
-      # Lens, curator and forge take a service token on every write (argus-cortex
+      # Lens, curator, forge and proof take a service token on every write (argus-cortex
       # ADR-0012), which the browser must never hold. So the browser sends those
       # writes to this server (/api/svc/<service>/…), which forwards them to the
       # service's server URL below with the token added (ADR 0016); reads still go
@@ -92,12 +92,14 @@ services:
       - ARGUS_LENS_URL=${ARGUS_LENS_URL:-http://argus-lens:8100}
       - ARGUS_CURATOR_URL=${ARGUS_CURATOR_URL:-http://argus-curator:8101}
       - ARGUS_FORGE_URL=${ARGUS_FORGE_URL:-http://argus-forge:8103}
+      - ARGUS_PROOF_URL=${ARGUS_PROOF_URL:-http://argus-proof:8104}
       - ARGUS_LENS_API_TOKEN=${ARGUS_LENS_API_TOKEN:-${LENS_API_TOKEN:-}}
       - ARGUS_CURATOR_API_TOKEN=${ARGUS_CURATOR_API_TOKEN:-}
       - ARGUS_FORGE_API_TOKEN=${ARGUS_FORGE_API_TOKEN:-}
+      - ARGUS_PROOF_API_TOKEN=${ARGUS_PROOF_API_TOKEN:-}
       # The compose network is plain http, so name its hosts as allowed to carry
       # a token; anything you add in .env is kept after them.
-      - ARGUS_PLAIN_HTTP_KEY_HOSTS=argus-lens:8100,argus-curator:8101,argus-forge:8103,${ARGUS_PLAIN_HTTP_KEY_HOSTS:-}
+      - ARGUS_PLAIN_HTTP_KEY_HOSTS=argus-lens:8100,argus-curator:8101,argus-forge:8103,argus-proof:8104,${ARGUS_PLAIN_HTTP_KEY_HOSTS:-}
       # Host names (no port) the studio is browsed by, for a write through its
       # proxy: localhost and IP addresses need none (DNS rebinding, ADR 0016).
       - ARGUS_STUDIO_TRUSTED_HOSTS=${ARGUS_STUDIO_TRUSTED_HOSTS:-}
@@ -471,7 +473,9 @@ services:
     # Demo-safe: live GPU eval (POST /run/stream) 403s by default (argus-halo#7).
     image: ghcr.io/smk762/argus-proof:${PROOF_TAG:-0.8.0}
     ports:
-      # Loopback by default, like darkroom: no auth here. PROOF_PUBLISH=0.0.0.0:8104 (or a LAN IP) opens it.
+      # Loopback by default. Proof images that check ARGUS_PROOF_API_TOKEN (argus-proof#247)
+      # refuse writes without it, so the browser's writes go through the studio's proxy.
+      # PROOF_PUBLISH=0.0.0.0:8104 (or a LAN IP) opens it.
       - "${PROOF_PUBLISH:-127.0.0.1:${PROOF_PORT:-8104}}:8104"
     labels:
       argus.peer: proof
@@ -480,6 +484,11 @@ services:
       argus.port: "8104"
     environment:
       ARGUS_PEER: proof
+      # Service token (argus-cortex ADR-0012, argus-proof#247): HITL, refine, purge
+      # and POST /run/stream need `Authorization: Bearer` with it. Unset, a proof
+      # image that checks it refuses every write with 503. The studio's server
+      # holds the same value and adds it to the writes the browser sends it.
+      ARGUS_PROOF_API_TOKEN: ${ARGUS_PROOF_API_TOKEN:-}
       # Where the report store reads/writes <run_id>.json (under the mounted
       # output volume, so reviews persist across restarts).
       ARGUS_PROOF_REPORTS_DIR: /data/out/proof/reports

@@ -21,6 +21,13 @@ describe("proxyTarget", () => {
     expect(href(t)).toBe("http://argus-curator:8101/scan/a%20b/delete?x=1");
   });
 
+  it("sends proof's writes, /run/stream included, to ARGUS_PROOF_URL (argus-proof#247)", () => {
+    expect(href(proxyTarget("proof", ["run", "stream"], "", { ARGUS_PROOF_URL: "http://argus-proof:8104" }))).toBe(
+      "http://argus-proof:8104/run/stream",
+    );
+    expect(href(proxyTarget("proof", ["report", "r1", "hitl"], "", {}))).toBe("http://localhost:8104/report/r1/hitl");
+  });
+
   it("falls back to the localhost default when the server URL is unset or blank", () => {
     expect(href(proxyTarget("lens", ["caption", "url"], "", {}))).toBe("http://localhost:8100/caption/url");
     expect(href(proxyTarget("forge", ["run"], "", { ARGUS_FORGE_URL: " " }))).toBe("http://localhost:8103/run");
@@ -31,7 +38,7 @@ describe("proxyTarget", () => {
   });
 
   it("refuses a service without a token, and a dot or empty segment", () => {
-    expect(proxyTarget("proof", ["purge"], "", {})).toEqual({ status: 404, detail: "no write proxy for proof" });
+    expect(proxyTarget("atlas", ["bake"], "", {})).toEqual({ status: 404, detail: "no write proxy for atlas" });
     expect(proxyTarget("toString", ["x"], "", {})).toMatchObject({ status: 404 });
     expect(proxyTarget("lens", ["..", "admin"], "", {})).toMatchObject({ status: 400 });
     expect(proxyTarget("lens", ["a", "."], "", {})).toMatchObject({ status: 400 });
@@ -56,6 +63,8 @@ describe("serviceToken", () => {
     expect(serviceToken("forge", { ARGUS_FORGE_API_TOKEN: TOKEN })).toBe(TOKEN);
     expect(serviceToken("forge", { ARGUS_CURATOR_API_TOKEN: TOKEN })).toBeNull();
     expect(serviceToken("curator", { ARGUS_CURATOR_API_TOKEN: "" })).toBeNull();
+    expect(serviceToken("proof", { ARGUS_PROOF_API_TOKEN: TOKEN })).toBe(TOKEN);
+    expect(serviceToken("proof", { ARGUS_FORGE_API_TOKEN: TOKEN })).toBeNull();
   });
 });
 

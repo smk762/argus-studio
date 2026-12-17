@@ -18,10 +18,10 @@ beforeEach(() => {
   routes = {};
   calls = [];
   vi.stubGlobal("fetch", async (url: string, init?: RequestInit) => {
-    // Writes to lens, curator and forge go to the studio's proxy (ADR 0016), so
+    // Writes to lens, curator, forge and proof go to the studio's proxy (ADR 0016), so
     // its prefix is dropped to key them by the service's own path; that each
     // client sends its writes there is checked in writeGateCoverage.test.ts.
-    const path = new URL(url, "http://studio.test").pathname.replace(/^\/api\/svc\/(lens|curator|forge)(?=\/)/, "");
+    const path = new URL(url, "http://studio.test").pathname.replace(/^\/api\/svc\/(lens|curator|forge|proof)(?=\/)/, "");
     const key = `${init?.method ?? "GET"} ${path}`;
     calls.push(key);
     init?.signal?.throwIfAborted();

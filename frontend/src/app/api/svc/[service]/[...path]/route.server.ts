@@ -1,5 +1,5 @@
 /**
- * Forwards a browser's write to argus-lens, argus-curator or argus-forge with
+ * Forwards a browser's write to argus-lens, argus-curator, argus-forge or argus-proof with
  * the service token added, so the token never reaches the browser (ADR 0016).
  * The rules (target, token, plain http, cross-site) are in lib/serviceProxy.ts.
  * Only write methods are exported: a GET here is 405, and reads go to each

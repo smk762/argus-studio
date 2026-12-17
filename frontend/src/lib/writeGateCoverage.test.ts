@@ -262,6 +262,7 @@ describe("write gate coverage", () => {
     ["lensApi.ts", "lensWriteUrl"],
     ["curatorApi.ts", "curatorWriteUrl"],
     ["forgeApi.ts", "forgeWriteUrl"],
+    ["proofApi.ts", "proofWriteUrl"],
   ])("%s sends every write through the studio's proxy (%s)", (file, base) => {
     const source = ts.createSourceFile(file, readFileSync(join(LIB, file), "utf8"), ts.ScriptTarget.Latest, true);
     const writes = calls(source).filter(isWrite);

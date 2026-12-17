@@ -55,7 +55,7 @@ Everything is under `frontend/` (Next.js 16 App Router, React 19, Tailwind v4, l
 holds only compose and env: `compose.yaml` gated by profiles, with `compose.gpu.yaml` (NVIDIA), `compose.train.yaml`
 (live forge training) and `compose.build.yaml` as overrides. `src/lib/` has one thin fetch client per backend
 (`*Api.ts`), plus `runtimeConfig.ts` and `curatorEnv.ts`. The browser calls each backend directly (ADR 0002);
-lens, curator and forge writes go via `app/api/svc` (ADR 0016).
+lens, curator, forge and proof writes go via `app/api/svc` (ADR 0016).
 
 ## Commands
 

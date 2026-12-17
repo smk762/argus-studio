@@ -8,7 +8,7 @@
  * app reads without a check. Follows the forgeApi.ts / galleryApi.ts pattern.
  */
 
-import { proofUrl } from "@/lib/curatorEnv";
+import { proofUrl, proofWriteUrl } from "@/lib/curatorEnv";
 import type * as Wire from "@/lib/generated/proof";
 import type { Filled } from "@/lib/wire";
 import { asError } from "@/lib/apiError";
@@ -521,7 +521,7 @@ export async function getReport(runId: string, signal?: AbortSignal): Promise<Ev
 /** Apply a HITL review and get the recomputed report (POST /report/{id}/hitl). */
 export async function submitHitl(runId: string, req: HitlRequest, signal?: AbortSignal): Promise<EvalReport> {
   await requireCapability(proofHealth, allowsEval, READ_ONLY, signal);
-  const resp = await fetch(`${proofUrl()}/report/${encodeURIComponent(runId)}/hitl`, {
+  const resp = await fetch(`${proofWriteUrl()}/report/${encodeURIComponent(runId)}/hitl`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(req),
@@ -535,7 +535,7 @@ export async function submitHitl(runId: string, req: HitlRequest, signal?: Abort
  * (POST /report/{id}/refine). Verdict and aggregate come back unchanged. */
 export async function submitRefinement(runId: string, req: RefinementRequest, signal?: AbortSignal): Promise<EvalReport> {
   await requireCapability(proofHealth, allowsEval, READ_ONLY, signal);
-  const resp = await fetch(`${proofUrl()}/report/${encodeURIComponent(runId)}/refine`, {
+  const resp = await fetch(`${proofWriteUrl()}/report/${encodeURIComponent(runId)}/refine`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(req),
@@ -577,7 +577,7 @@ export interface PurgeAllResult {
 async function postPurge<T>(path: string, confirmed: Confirmed, signal?: AbortSignal): Promise<T> {
   spendConfirmation(confirmed);
   await requireCapability(proofHealth, allowsPurge, PURGE_DENIED, signal);
-  const resp = await fetch(`${proofUrl()}${path}`, {
+  const resp = await fetch(`${proofWriteUrl()}/${path}`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     // The confirmation proof (like darkroom) requires on every purge.
@@ -590,12 +590,12 @@ async function postPurge<T>(path: string, confirmed: Confirmed, signal?: AbortSi
 
 /** Delete one run's report and run dir (POST /purge/{run_id}). 409 while it is still generating. */
 export function purgeRun(runId: string, confirmed: Confirmed, signal?: AbortSignal): Promise<PurgeRunResult> {
-  return postPurge(`/purge/${encodeURIComponent(runId)}`, confirmed, signal);
+  return postPurge(`purge/${encodeURIComponent(runId)}`, confirmed, signal);
 }
 
 /** Delete every run (POST /purge). */
 export function purgeAllRuns(confirmed: Confirmed, signal?: AbortSignal): Promise<PurgeAllResult> {
-  return postPurge("/purge", confirmed, signal);
+  return postPurge("purge", confirmed, signal);
 }
 
 // --- evaluation runs ---------------------------------------------------------
@@ -720,7 +720,7 @@ export async function runEvalStream(
   signal?: AbortSignal,
 ): Promise<ReportSummary> {
   await requireCapability(proofHealth, allowsEval, READ_ONLY, signal);
-  const resp = await fetch(`${proofUrl()}/run/stream`, {
+  const resp = await fetch(`${proofWriteUrl()}/run/stream`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(req),

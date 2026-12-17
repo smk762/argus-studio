@@ -2,7 +2,7 @@
  * The studio server's write proxy for services that take a service token
  * (ADR 0016; argus-cortex ADR-0012).
  *
- * argus-lens, argus-curator and argus-forge refuse a write (any method but
+ * argus-lens, argus-curator, argus-forge and argus-proof refuse a write (any method but
  * GET, HEAD or OPTIONS) without `Authorization: Bearer <token>`. The browser
  * must never hold that token, so it sends those writes to this server under
  * {@link WRITE_PROXY_PREFIX}, and `app/api/svc/[service]/[...path]/route.ts`
@@ -53,6 +53,8 @@ export const TOKEN_SERVICES: Readonly<Record<string, TokenService>> = {
   },
   curator: { urlEnv: "ARGUS_CURATOR_URL", defaultUrl: "http://localhost:8101", tokenEnv: ["ARGUS_CURATOR_API_TOKEN"] },
   forge: { urlEnv: "ARGUS_FORGE_URL", defaultUrl: "http://localhost:8103", tokenEnv: ["ARGUS_FORGE_API_TOKEN"] },
+  // argus-proof#247: HITL, refine, purge and /run/stream (a streamed NDJSON run, passed through unbuffered).
+  proof: { urlEnv: "ARGUS_PROOF_URL", defaultUrl: "http://localhost:8104", tokenEnv: ["ARGUS_PROOF_API_TOKEN"] },
 };
 
 export const PLAIN_HTTP_KEY_HOSTS_VAR = "ARGUS_PLAIN_HTTP_KEY_HOSTS";
