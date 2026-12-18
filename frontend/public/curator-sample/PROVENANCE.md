@@ -97,7 +97,7 @@ pHash cluster distance 10; InsightFace `buffalo_l` faces with MiVOLO age and gen
 Places365 scenes; Fashionpedia garments; body pose from a throwaway `ghcr.io/smk762/argus-puppet:0.4.0-gpu`
 (DWPose-l and YOLOX-m, its GPU leased from argus-iris; `pose.enabled: true`, so a curator without puppet refuses the scan); NudeNet (the imogen NudeNet server, run as a throwaway container from its image); watermark crops (`crops.detect`,
 max cut 15%) with argus-retina's watermark detector 0.2.1 (the image and weights argus-cull runs); SingGuard
-(`SingGuard-4b`, the Q4_K_M GGUF through Ollama on dragon) under the `adult` policy with the `default`,
+(`SingGuard-4b`, the Q4_K_M GGUF through Ollama on `<GPU_HOST>`) under the `adult` policy with the `default`,
 `adult-granular`, `adult-cautious` and `adult-cinematic` variants, in cascade mode. SingGuard ran with one
 worker and a 300 s timeout, and a scan whose log held a failed remote check would have been discarded (the recorder
 now refuses one itself); this one had none. One check was decided by curator's **guard judge**
@@ -167,4 +167,4 @@ What it found is what the page shows:
 - **The photographs:** CC0, as PD12M records each one (Spawning's PD12M keeps only CC0 and Public Domain Mark
   images). No attribution is required; the institution is named above as a courtesy.
 - **Derived frames** (the photo near duplicate and the three photo rejects) are released under CC0 too.
-- The scan and thumbnails ship with Argus Studio as demo data.
+- **The shipped thumbnails and `scan.json`:** the bundle as a whole is **not** CC0. The 10 photograph thumbnails and 4 derived photo thumbnails (14 total) are CC0, matching their PD12M sources; the 36 synthetic-derived thumbnails inherit the non-commercial demo restriction of their upstream models (CyberRealistic XL Desire v2.0 under CreativeML Open RAIL-M and InstantID's InsightFace `antelopev2` non-commercial research weights) and are for this non-commercial demo only. `scan.json` is recorded curator metadata derived from both subsets and ships as demo data alongside them.

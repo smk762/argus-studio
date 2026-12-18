@@ -208,6 +208,62 @@ def test_wait_for_scan_gives_up_when_no_scan_is_running(monkeypatch: pytest.Monk
         rec.wait_for_scan("http://c", sleep=lambda _s: None)
 
 
+def test_wait_for_scan_waits_through_startup_grace_before_giving_up(monkeypatch: pytest.MonkeyPatch) -> None:
+    answers = iter(
+        [
+            {"active": None, "scans": []},
+            {"active": None, "scans": []},
+            {"active": {"scan_id": "s1"}},
+            {"active": None, "scans": []},
+            {"scan_id": "s1", "results": []},
+        ]
+    )
+    urls: list[str] = []
+
+    @contextlib.contextmanager
+    def fake_open(url: str, timeout: float, **_: object):
+        urls.append(url)
+        yield io.BytesIO(json.dumps(next(answers)).encode())
+
+    monkeypatch.setattr(rec, "open_http", fake_open)
+    assert rec.wait_for_scan("http://c", sleep=lambda _s: None) == {"scan_id": "s1", "results": []}
+    assert urls[-1] == "http://c/scan/s1"
+
+
+def test_wait_for_scan_uses_known_scan_id_when_already_finished(monkeypatch: pytest.MonkeyPatch) -> None:
+    answers = iter([{"active": None, "scans": []}, {"scan_id": "s1", "results": [{"rel_path": "a.jpg"}]}])
+    urls: list[str] = []
+
+    @contextlib.contextmanager
+    def fake_open(url: str, timeout: float, **_: object):
+        urls.append(url)
+        yield io.BytesIO(json.dumps(next(answers)).encode())
+
+    monkeypatch.setattr(rec, "open_http", fake_open)
+    assert rec.wait_for_scan("http://c", sleep=lambda _s: None, scan_id="s1") == {
+        "scan_id": "s1",
+        "results": [{"rel_path": "a.jpg"}],
+    }
+    assert urls == ["http://c/scans", "http://c/scan/s1"]
+
+
+def test_run_scan_passes_scan_id_from_progress_to_wait_for_scan(monkeypatch: pytest.MonkeyPatch) -> None:
+    @contextlib.contextmanager
+    def fake_open(url: str, timeout: float, **_: object):
+        yield io.BytesIO(b'event: progress\ndata: {"done": 1, "scan_id": "s1"}\n\n')
+
+    waited: list[tuple[str, float, str | None]] = []
+
+    def fake_wait(base: str, *, poll_s: float = 15.0, scan_id: str | None = None, **_kw: object) -> dict:
+        waited.append((base, poll_s, scan_id))
+        return {"scan_id": "s1", "results": []}
+
+    monkeypatch.setattr(rec, "open_http", fake_open)
+    monkeypatch.setattr(rec, "wait_for_scan", fake_wait)
+    assert rec.run_scan("http://c", b"{}", {}, poll_s=1.5) == {"scan_id": "s1", "results": []}
+    assert waited == [("http://c", 1.5, "s1")]
+
+
 def test_run_scan_waits_when_the_stream_closes_cleanly(monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]) -> None:
     """A stream that ends without complete, error or cancelled waits for the scan (audit pack-argus-studio-da1e58c268)."""
     scans = iter([b'{"active": {"scan_id": "s1"}}', b'{"active": null}'])

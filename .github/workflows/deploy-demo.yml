@@ -54,6 +54,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           SHA: ${{ github.sha }}
+        # Nothing is checked out yet, so the job's default (frontend) doesn't exist: run in the workspace.
+        working-directory: .
         run: |
           for _ in $(seq 1 30); do
             runs=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?head_sha=$SHA&event=push" \

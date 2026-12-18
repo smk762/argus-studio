@@ -37,7 +37,11 @@ export function parseSseFrames(buffer: string): { events: SseFrame[]; rest: stri
     }
     const data = dataLines.join("\n");
     if (!data.trim()) continue;
-    events.push({ event, data: JSON.parse(data) });
+    try {
+      events.push({ event, data: JSON.parse(data) });
+    } catch {
+      // Skip malformed/non-JSON frames so earlier and later valid frames in the same chunk survive.
+    }
   }
   return { events, rest: heldCr ? `${rest}\r` : rest };
 }

@@ -234,6 +234,10 @@ describe("repo rules", () => {
     expect(arms(read(join(repo, ".env.example")))).toBe(false);
   });
 
+  it.skipIf(!hasRepo)("the example env keeps PROOF_DEVMODE=0 active by default", () => {
+    expect(code(read(join(repo, ".env.example")))).toMatch(/^PROOF_DEVMODE=0$/m);
+  });
+
   it.skipIf(!hasRepo)("no workflow pastes a step output, input or event text into a script", () => {
     const dir = join(repo, ".github/workflows");
     const pasted = readdirSync(dir).flatMap((f) => runExpressions(read(join(dir, f))).map((e) => `${f}:${e}`));
@@ -250,6 +254,13 @@ describe("repo rules", () => {
       /if:[^\n]*startsWith\(github\.ref, 'refs\/tags\/'\)[\s\S]*SHA: \$\{\{ github\.sha \}\}/,
     );
     expect(gate).toBeLessThan(deploy.indexOf("actions/checkout@"));
+    // Before the checkout the job's default working directory (frontend) doesn't exist, and a step that inherits it
+    // can't start: the v0.7.0 tag's deploy failed that way. The gate, and any other run step before the checkout,
+    // runs in the workspace.
+    const preCheckout = deploy.slice(deploy.indexOf("steps:"), deploy.indexOf("actions/checkout@"));
+    const runSteps = preCheckout.split(/\n\s*- /).filter((step) => /^\s*run:/m.test(step));
+    expect(runSteps.length).toBeGreaterThan(0);
+    for (const step of runSteps) expect(step).toMatch(/^\s*working-directory: \.\s*$/m);
     expect(deploy).toMatch(/^\s*actions: read\b/m);
   });
 
@@ -350,6 +361,16 @@ describe("repo rules", () => {
     const add = drift.indexOf("git add schema src/lib/generated");
     expect(add).toBeGreaterThan(-1);
     expect(add).toBeLessThan(changed);
+  });
+
+  it.skipIf(!hasRepo)("wire-drift keeps DOCS_OPSEC_DENYLIST out of pulled-schema checks and reports pull failures", () => {
+    const drift = code(read(join(repo, ".github/workflows/wire-drift.yml")));
+    expect(drift).not.toContain("DOCS_OPSEC_DENYLIST:");
+    expect(drift).toContain("DOCS_OPSEC_DENYLIST_OPTIONAL:");
+    expect(drift).toMatch(/- id: pull[\s\S]*?continue-on-error: true/);
+    expect(drift).toMatch(/- id: check\s*\n\s*if:[^\n]*steps\.pull\.outcome == 'success'/);
+    expect(drift).toMatch(/- id: pr\s*\n\s*if:[^\n]*steps\.pull\.outcome == 'success'/);
+    expect(drift).toMatch(/if:[^\n]*steps\.pull\.outcome == 'failure' \|\| steps\.check\.outcome == 'failure'/);
   });
 
   it("next.config.ts pins no headers, so the CSP stays per request", () => {

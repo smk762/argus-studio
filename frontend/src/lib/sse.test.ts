@@ -32,6 +32,17 @@ describe("parseSseFrames", () => {
   it("skips comments and frames with empty data", () => {
     expect(parseSseFrames(": keepalive\n\nevent: ping\ndata:\n\n").events).toEqual([]);
   });
+
+  it("skips a malformed JSON frame without discarding valid frames in the same chunk", () => {
+    const { events, rest } = parseSseFrames(
+      'event: a\ndata: {"n":1}\n\nevent: bad\ndata: not-json\n\nevent: b\ndata: {"n":2}\n\nevent: tail\ndata: {"n"',
+    );
+    expect(events).toEqual([
+      { event: "a", data: { n: 1 } },
+      { event: "b", data: { n: 2 } },
+    ]);
+    expect(rest).toBe('event: tail\ndata: {"n"');
+  });
 });
 
 describe("readSseFrames", () => {
@@ -76,6 +87,15 @@ describe("readSseFrames", () => {
 
   it("drops a last frame cut off mid-JSON", async () => {
     expect(await collect(['event: a\ndata: {"n":1}\n\nevent: complete\ndata: {"id"'])).toEqual([{ event: "a", data: { n: 1 } }]);
+  });
+
+  it("delivers valid frames before and after a malformed frame in one chunk", async () => {
+    expect(
+      await collect(['event: progress\ndata: {"done":1}\n\ndata: keepalive\n\nevent: complete\ndata: {"id":"s1"}\n\n']),
+    ).toEqual([
+      { event: "progress", data: { done: 1 } },
+      { event: "complete", data: { id: "s1" } },
+    ]);
   });
 
   it("releases the stream when a handler throws", async () => {

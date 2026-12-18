@@ -4,6 +4,19 @@ All notable changes to argus-studio are recorded here. The format follows [Keep 
 
 ## [Unreleased]
 
+## [0.7.1] - 2026-12-17
+
+### Fixed
+
+- **A release tag deploys the demo to production again.** The deploy's "CI passed on the tagged commit" gate runs before the checkout, but inherited the job's default working directory, `frontend/`, which doesn't exist yet. So the step couldn't start, and v0.7.0's production deploy failed. The gate now runs in the workspace, and `repoRules.test.ts` holds it there.
+- **One malformed server-sent event no longer drops the events beside it** (#375). A frame whose data isn't JSON is skipped; the valid frames before and after it in the same chunk still arrive.
+- **The curator demo recorder follows the scan it started** (#373). It remembers the `scan_id` from the stream's progress, so a stream that drops after the scan finished still fetches that scan, and it waits a few polls for a scan that hasn't shown up in `GET /scans` yet.
+- **The nightly wire-schema sync no longer hands the docs denylist to code pulled from other repos' `dev`** (#376), and a failing `wire:pull` now opens the "Wire schema sync blocked" issue instead of failing silently. The denylist gate still runs on the sync PR itself.
+
+### Changed
+
+- **`.env.example` sets `PROOF_DEVMODE=0`** (#377), so uncommenting `DEVMODE=1` there no longer opens proof's purge route as well. The README and `.env.example` also say plainly what the 0.7.0 upgrade leaves to you: remove an empty `ARGUS_ALLOWED_BACKENDS=` line, and set `ARGUS_ADMIN_TOKEN` before exposing lens. `curator-sample/PROVENANCE.md` now separates the CC0 photo thumbnails from the synthetic ones, which carry their models' non-commercial terms.
+
 ## [0.7.0] - 2026-12-17
 
 ### Upgrading
@@ -93,7 +106,7 @@ Each step is explained in its entry below.
 - **`/atlas` shows the new Iceland bake.** Its seven recorded jobs are re-bundled from argus-atlas's Iceland bake at chunk zoom 8 (0.3.1.dev62, `597cf38`, baked 2026-11-21 for argus-realms, sidecar contract 0.5), one chunk per style spread over the island: antique over Reykjavík (with its ten OSM place names), imhof over Tröllaskagi, watercolor at Vatnajökull, pixel over the Westfjords, tolkien over the East Fjords, cyberpunk and minecraft on the west and south coasts. They replace the z7 Iceland and z11 Réunion chunks of 2026-11-13, and the maps behind them sit on the NAS share both hosts read.
 - **`/darkroom`'s sample follows argus-safelight's current fixture.** The bundled records are re-copied unchanged from Safelight, which follows darkroom 0.1.4.dev82 (`fixture/darkroom.json`) where the old copy followed 0.1.1: records now carry the policy behind each verdict, NudeNet's detections, the people darkroom found and the model family and workflow, and three cases join the twelve (image-to-image and inpainting passes, and an input image refused for exposure). A blocked request's prompt is darkroom's withheld marker, so refilling the form from one fills in the marker, as in Safelight.
 - **Demo recordings and the curator wire pin move to each package's `dev` HEAD** (#250, #259). The static `/` caption is re-recorded on argus-lens 0.14.1.dev9 (`61d8c16`): the same flags, now with lens's factual `straightforward` prompt and reconcile checks, so the prose reads plainer. `/curate`'s scan is re-recorded on argus-curator 0.18.0 (`b94d89b`) over the kept 2026-11-18 images, against the same NudeNet and SingGuard servers as before, and finds exactly what it found before. The curator pin moves with it, adding `legacy_min_short_side` to `ScanSummary`. The GPU work of both runs was leased from argus-iris.
-- **Lens allows only `ARGUS_BACKEND` per request unless told otherwise** (audit pack 0ffbea8c43). Compose passed an empty `ARGUS_ALLOWED_BACKENDS`, which lets any caption request load another model or send its image to a hosted provider. Unset now means `ARGUS_BACKEND` alone; set it empty to allow any registered backend, or list the ones to offer. `.env.example` no longer ships it empty. An existing `.env` copied from the old example still sets it empty, and keeps the old behaviour.
+- **Lens allows only `ARGUS_BACKEND` per request unless told otherwise** (audit pack 0ffbea8c43). Compose passed an empty `ARGUS_ALLOWED_BACKENDS`, which lets any caption request load another model or send its image to a hosted provider. Unset now means `ARGUS_BACKEND` alone; set it empty to allow any registered backend, or list the ones to offer. `.env.example` no longer ships it empty. **Upgrading:** remove any empty `ARGUS_ALLOWED_BACKENDS=` line from an existing `.env` copied from an older example, or lens will silently keep allowing any registered backend (including hosted providers).
 
 ### Fixed
 
@@ -399,7 +412,8 @@ Each step is explained in its entry below.
 
 First published image. It covers the caption page (`/`), curation (`/curate`), the provenance gallery (`/gallery`), training configs (`/forge`) and LoRA evaluation with HITL review (`/proof`), plus the `/docs` handbook. The suite `compose.yaml` runs the backends from published GHCR images, and API config is resolved at runtime rather than baked into the bundle (#71).
 
-[Unreleased]: https://github.com/smk762/argus-studio/compare/v0.7.0...HEAD
+[Unreleased]: https://github.com/smk762/argus-studio/compare/v0.7.1...HEAD
+[0.7.1]: https://github.com/smk762/argus-studio/compare/v0.7.0...v0.7.1
 [0.7.0]: https://github.com/smk762/argus-studio/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/smk762/argus-studio/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/smk762/argus-studio/compare/v0.4.0...v0.5.0

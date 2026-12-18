@@ -145,15 +145,18 @@ jobs:
 
       - id: pull
         if: steps.compare.outputs.moved != ''
+        continue-on-error: true
         env:
           MOVED: ${{ steps.compare.outputs.moved }}
         run: npm run wire:pull -- $MOVED
 
       - id: check
-        if: steps.compare.outputs.moved != ''
+        if: steps.compare.outputs.moved != '' && steps.pull.outcome == 'success'
         continue-on-error: true
         env:
-          DOCS_OPSEC_DENYLIST: ${{ secrets.DOCS_OPSEC_DENYLIST }}
+          # Never expose DOCS_OPSEC_DENYLIST to code pulled from other repos' dev branches;
+          # wire:pull touches only schema/ and src/lib/generated/, and ci.yml runs the denylist gate on the PR.
+          DOCS_OPSEC_DENYLIST_OPTIONAL: "1"
         run: |
           npm run wire:check
           npm run lint
@@ -161,7 +164,7 @@ jobs:
           npm test
 
       - id: pr
-        if: steps.compare.outputs.moved != '' && steps.check.outcome == 'success'
+        if: steps.compare.outputs.moved != '' && steps.pull.outcome == 'success' && steps.check.outcome == 'success'
         env:
           GH_TOKEN: ${{ github.token }}
           MOVED: ${{ steps.compare.outputs.moved }}
@@ -209,14 +212,14 @@ jobs:
             gh pr create --base dev --head "$BRANCH" --title "chore(wire): sync wire schemas to dev HEAD" --body "$body"
           fi
 
-      - if: steps.compare.outputs.moved != '' && steps.check.outcome == 'failure'
+      - if: steps.compare.outputs.moved != '' && (steps.pull.outcome == 'failure' || steps.check.outcome == 'failure')
         env:
           GH_TOKEN: ${{ github.token }}
           MOVED: ${{ steps.compare.outputs.moved }}
           RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           title="Wire schema sync blocked"
-          body="Pulling the wire schemas at \`dev\` HEAD (moved: $MOVED) breaks wire:check, lint, typecheck or the tests. Run: $RUN
+          body="Pulling the wire schemas at \`dev\` HEAD (moved: $MOVED) failed in \`wire:pull\` or broke wire:check, lint, typecheck or the tests. Run: $RUN
 
           - If typecheck or a wire test fails, Studio's code has to follow a schema change: reproduce with \`npm run wire:pull -- $MOVED\` in frontend/ and fix what it reports.
           - If \`src/components/curator/forgeParity.test.ts\` fails, argus-forge changed its training heuristics or kohya emitter: port the change into \`types.ts\` / \`forgeDemo.ts\` (\`schema/forge-parity.json\` shows forge's new answers).

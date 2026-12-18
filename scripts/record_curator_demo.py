@@ -245,6 +245,7 @@ def run_scan(base: str, body: bytes, headers: dict[str, str], *, poll_s: float =
     event, the scan goes on in curator, so the recorder then waits for it through ``GET /scans`` and reads the
     finished summary (:func:`wait_for_scan`) instead of losing the run (audit pack-argus-studio-da1e58c268).
     """
+    scan_id: str | None = None
     try:
         with open_http(f"{base}/scan/folder/stream", timeout=600, data=body, headers=headers) as resp:
             for event, data in sse_events(resp):
@@ -252,32 +253,50 @@ def run_scan(base: str, body: bytes, headers: dict[str, str], *, poll_s: float =
                     return json.loads(data)
                 if event in ("error", "cancelled"):
                     raise SystemExit(f"scan {event}: {data}")
+                try:
+                    payload = json.loads(data)
+                except (ValueError, TypeError):
+                    payload = None
+                if isinstance(payload, dict) and isinstance(payload.get("scan_id"), str) and payload["scan_id"]:
+                    scan_id = payload["scan_id"]
     except (ConnectionError, TimeoutError, http.client.HTTPException, urllib.error.URLError) as exc:
         if isinstance(exc, urllib.error.HTTPError):
             raise
         print(f"scan stream dropped ({type(exc).__name__}); waiting for the scan in curator")
-        return wait_for_scan(base, poll_s=poll_s)
+        return wait_for_scan(base, poll_s=poll_s, scan_id=scan_id)
     print("scan stream ended without a result; waiting for the scan in curator")
-    return wait_for_scan(base, poll_s=poll_s)
+    return wait_for_scan(base, poll_s=poll_s, scan_id=scan_id)
 
 
-def wait_for_scan(base: str, *, poll_s: float = 15.0, sleep=time.sleep) -> dict:
+def wait_for_scan(
+    base: str,
+    *,
+    poll_s: float = 15.0,
+    sleep=time.sleep,
+    scan_id: str | None = None,
+    grace_polls: int = 3,
+) -> dict:
     """The summary of the scan curator is running, once it finishes; exits if it ends without one."""
-    scan_id = None
+    missing = 0
     while True:
         with open_http(f"{base}/scans", timeout=30) as resp:
             active = json.load(resp).get("active")
         if active is not None:
             scan_id = active["scan_id"]
+            missing = 0
             sleep(poll_s)
             continue
         if scan_id is None:
-            raise SystemExit("the scan stream dropped and curator is running no scan to wait for")
+            if missing < grace_polls:
+                missing += 1
+                sleep(poll_s)
+                continue
+            raise SystemExit("curator is running no scan to wait for")
         try:
             with open_http(f"{base}/scan/{scan_id}", timeout=60) as resp:
                 return json.load(resp)
         except urllib.error.HTTPError as exc:
-            raise SystemExit(f"scan {scan_id} ended without a result (GET /scan answered {exc.code})") from None
+            raise SystemExit(f"scan {scan_id} ended without a result (GET /scan/{scan_id} answered {exc.code})") from None
 
 
 def missing_verdicts(summary: dict) -> list[str]:
