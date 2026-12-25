@@ -10,6 +10,7 @@ All notable changes to argus-studio are recorded here. The format follows [Keep 
 
 ### Changed
 
+- **Compose settings for lens, quarry, forge, proof, atlas and survey take their new names, `ARGUS_<SERVICE>_<NAME>`** (smk762/argus-cortex#409). An existing `.env` keeps working: the new name is read first, then the old one. Each container gets the value under both names, because the pinned images predate their renames and would ignore the new one, leaving a guard at its default. README, "Renamed settings", has the table. If you merge the new `.env.example` into your `.env`, drop the old line for each setting you copy, since the new name wins.
 - **argus-ci moves to v1.4.0.** Every SHA-pinned argus-ci workflow and action follows it.
 - **Every wire pin names its file.** `frontend/schema/pins.json` gives each pin the `path` its sha256 covers, where curator, darkroom, forge and proof relied on a default.
 - **The darkroom record's types are generated from darkroom's own schema**, like curator's, forge's and proof's, instead of copied by hand. `frontend/schema/pins.json` pins darkroom's `dev`, the daily wire job follows it, and a change to the record that the studio doesn't fit fails its typecheck. Health, policies, models, requests, pre-flight and the stream's events stay hand-written, because darkroom's schema doesn't cover them.

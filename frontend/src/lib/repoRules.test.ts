@@ -488,6 +488,53 @@ describe("repo rules", () => {
     }
   });
 
+  it.skipIf(!hasRepo)("compose sets each renamed setting under both names, and .env may use either", () => {
+    // An image from before its rename (argus-cortex ADR-0010) ignores the new name without a word, so a guard such
+    // as a CORS list or the captioning fence would fall back to its default. Drop a pair's old name here and in
+    // compose.yaml once the default tag has the rename (compose.yaml, RENAMED SETTINGS).
+    const own = (service: string, ...names: string[]) =>
+      names.map((n) => [`ARGUS_${service}_${n}`, `${service}_${n}`] as const);
+    const lens = (...names: string[]) => names.map((n) => [`ARGUS_LENS_${n}`, `ARGUS_${n}`] as const);
+    const pairs: Record<string, (readonly [string, string])[]> = {
+      "argus-lens": [
+        ...own("LENS", "CORS_ORIGINS", "TRUSTED_HOSTS", "SOURCE_PATH", "URL_ALLOWED_HOSTS", "URL_FETCH"),
+        ...lens("BACKEND", "ALLOWED_BACKENDS", "IDLE_UNLOAD_S"),
+        ...lens("OPENAI_COMPAT_BASE_URL", "OPENAI_COMPAT_MODEL", "OPENAI_COMPAT_API_KEY", "OPENAI_COMPAT_PROMPT"),
+        ...lens("REFINE", "REFINE_MODEL", "REFINE_BASE_URL", "REFINE_API_KEY", "REFINE_VARIANTS"),
+        ["ARGUS_LENS_WD14_MODEL_REPO", "WD14_MODEL_REPO"],
+        ["ARGUS_LENS_WD14_MODEL_SHA256", "WD14_MODEL_SHA256"],
+        ["ARGUS_LENS_WD14_TAGS_SHA256", "WD14_TAGS_SHA256"],
+      ],
+      "argus-quarry": [...own("QUARRY", "HOME", "MAX_GB"), ["ARGUS_QUARRY_USER_AGENT", "COMMONS_USER_AGENT"]],
+      "argus-quarry-server": own("QUARRY", "HOME", "PD12M_DIR", "MEGALITH_DIR", "ALLOW_FETCH", "CORS_ORIGINS", "MAX_GB"),
+      "argus-forge": own("FORGE", "CORS_ORIGINS"),
+      "argus-proof": own("PROOF", "BACKEND", "MODELS_DIR", "NUDENET_URL"),
+      "argus-atlas": own(
+        "ATLAS",
+        ...["JOBS_DIR", "DEM_DIR", "MODELS_DIR", "ALLOW_BAKE", "ALLOW_OSM", "OVERPASS_URL", "CORS_ORIGINS"],
+      ),
+      "argus-survey": own("SURVEY", "ALLOW_PROCESS", "CORS_ORIGINS"),
+    };
+    const blocks = composeServices(code(read(join(repo, "compose.yaml"))));
+    const example = code(read(join(repo, ".env.example")));
+    for (const [service, renamed] of Object.entries(pairs)) {
+      const env = Object.fromEntries(
+        [...blocks[service].matchAll(/^ {6}(?:- )?([A-Z][A-Z0-9_]*)(?:=|: )(.*)$/gm)].map((m) => [m[1], m[2].trim()]),
+      );
+      for (const [name, old] of renamed) {
+        expect(env[name], `${service} ${name}`).toBeDefined();
+        expect(env[old], `${service} ${old}`).toBe(env[name]);
+        // A host-side value reads the new name, then the old; a fixed container path reads neither.
+        if (env[name].includes("${")) expect(env[name]).toMatch(new RegExp(`^\\$\\{${name}:-\\$\\{${old}:-.*\\}\\}$`));
+        if (env[name].includes("${")) expect(example, `.env.example ${old}`).not.toMatch(new RegExp(`^${old}=`, "m"));
+      }
+      // A new pair joins the table above: nothing else in the block falls back from a new name to an old one.
+      const other = Object.entries(env).filter(([, value]) => /^\$\{(ARGUS_[A-Z0-9_]+):-\$\{/.test(value));
+      const known = new Set([...renamed.flat(), "ARGUS_LENS_API_TOKEN", "COMFYUI_BASE_URL"]);
+      expect(other.map(([name]) => name).filter((name) => !known.has(name)), service).toEqual([]);
+    }
+  });
+
   it.skipIf(!hasRepo)("every port compose publishes binds to loopback unless an operator opens it", () => {
     // None of the backends authenticates, and the UIs carry their dev-mode and live controls, so each port is
     // `${NAME_PUBLISH:-127.0.0.1:…}:<container port>`: an operator opens one by naming an address (ADR 0014; audit
