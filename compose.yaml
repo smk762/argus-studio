@@ -29,6 +29,17 @@
 # (Only `frontend` is always built locally from ./frontend — it is this repo,
 # argus-studio, and has no published image yet.)
 #
+# RENAMED SETTINGS (argus-cortex ADR-0010). A service's own variable is now
+# ARGUS_<SERVICE>_<NAME>. In .env the new name wins and the old one is still read.
+# Each container gets the same value under BOTH names, because an image from before
+# its rename ignores the new one silently, which could switch a guard off. The old
+# names sit at the end of each `environment:` (repoRules.test.ts holds the pairs equal).
+# What only compose reads keeps its name: *_TAG, *_PORT, *_PUBLISH, *_EXTRAS,
+# PROOF_DEVMODE and the host directories (QUARRY_HOME, ATLAS_RECIPES_DIR). Delete the old names once
+# the default tag is
+#   lens >= 0.20.0, forge >= 0.5.0, atlas >= 0.7.0, or
+#   quarry, proof, survey: the first release after 0.6.0, 0.10.0 and 0.4.0.
+#
 # BUILD FROM LOCAL SOURCE (sibling repos checked out) — layer the override that
 # re-adds each backend's `build:` context. Requires ../argus-{curator,lens,...}:
 #   docker compose -f compose.yaml -f compose.build.yaml --profile full up --build
@@ -148,15 +159,15 @@ services:
       # The argus.peer label above, repeated for the process (it cannot read its
       # own labels): an image on argus-cortex 0.16+ reports it in GET /health.
       - ARGUS_PEER=lens
-      - ARGUS_BACKEND=${ARGUS_BACKEND:-hybrid}
+      - ARGUS_LENS_BACKEND=${ARGUS_LENS_BACKEND:-${ARGUS_BACKEND:-hybrid}}
       # Backends a caption request may switch to (comma-separated; the default is
-      # always allowed). Unset or empty = ARGUS_BACKEND alone, so no request loads
+      # always allowed). Unset or empty = ARGUS_LENS_BACKEND alone, so no request loads
       # a second model or sends an image to a hosted provider. An empty
-      # ARGUS_ALLOWED_BACKENDS= left over from an older .env used to allow every
+      # ARGUS_ALLOWED_BACKENDS= (the old name) left over in .env used to allow every
       # registered backend; `:-` treats that empty line as unset. List the backends
       # to offer. Lens images before per-request selection (lens#107) ignore it.
-      - ARGUS_ALLOWED_BACKENDS=${ARGUS_ALLOWED_BACKENDS:-${ARGUS_BACKEND:-hybrid}}
-      # Hosted caption backends (ARGUS_BACKEND=hf-inference | nvidia-nim | openai |
+      - ARGUS_LENS_ALLOWED_BACKENDS=${ARGUS_LENS_ALLOWED_BACKENDS:-${ARGUS_ALLOWED_BACKENDS:-${ARGUS_LENS_BACKEND:-${ARGUS_BACKEND:-hybrid}}}}
+      # Hosted caption backends (ARGUS_LENS_BACKEND=hf-inference | nvidia-nim | openai |
       # replicate); each sends the image to that provider. hf-inference and
       # nvidia-nim work with the published image. openai and replicate also need
       # their extra: a source build with LENS_EXTRAS=server,local,openai,replicate.
@@ -168,10 +179,10 @@ services:
       # (lens 0.11+), and a write from any other origin gets a 403. This stops
       # browsers only: curl sends any Origin, so what keeps other callers out is
       # LENS_PUBLISH's loopback default (ADR-0014).
-      - LENS_CORS_ORIGINS=${LENS_CORS_ORIGINS:-}
+      - ARGUS_LENS_CORS_ORIGINS=${ARGUS_LENS_CORS_ORIGINS:-${LENS_CORS_ORIGINS:-}}
       # Host names (no port) lens is reached by, for a page served from lens's
       # own host:port (argus-cortex 0.6 refuses a same-host write by DNS name).
-      - LENS_TRUSTED_HOSTS=${LENS_TRUSTED_HOSTS:-}
+      - ARGUS_LENS_TRUSTED_HOSTS=${ARGUS_LENS_TRUSTED_HOSTS:-${LENS_TRUSTED_HOSTS:-}}
       # Bearer token for every write (argus-cortex ADR-0012, lens ADR-0020). In a
       # container lens binds 0.0.0.0, so with this unset a lens image that checks
       # it refuses every write with 503. The studio's server sends it (frontend
@@ -186,43 +197,43 @@ services:
       # row outside it, and curator exports land in /data/out, so the default is
       # /data: the parent of every dataset mount below. Narrow it to
       # /data/images to keep captioning off the exports.
-      - LENS_SOURCE_PATH=${LENS_SOURCE_PATH:-/data}
+      - ARGUS_LENS_SOURCE_PATH=${ARGUS_LENS_SOURCE_PATH:-${LENS_SOURCE_PATH:-/data}}
       # Lens 0.12+ refuses /caption/url for private, loopback and LAN addresses
-      # (SSRF). Name trusted LAN hosts here, comma-separated; LENS_URL_FETCH=off
-      # refuses every URL.
-      - LENS_URL_ALLOWED_HOSTS=${LENS_URL_ALLOWED_HOSTS:-}
-      - LENS_URL_FETCH=${LENS_URL_FETCH:-}
+      # (SSRF). Name trusted LAN hosts here, comma-separated;
+      # ARGUS_LENS_URL_FETCH=off refuses every URL.
+      - ARGUS_LENS_URL_ALLOWED_HOSTS=${ARGUS_LENS_URL_ALLOWED_HOSTS:-${LENS_URL_ALLOWED_HOSTS:-}}
+      - ARGUS_LENS_URL_FETCH=${ARGUS_LENS_URL_FETCH:-${LENS_URL_FETCH:-}}
       # Lens images from 0.18 run as uid 1000 (HOME=/home/lens). Its caches are
       # mounted under that HOME, which older root images use just as well.
       - HOME=/home/lens
       - HF_HOME=/home/lens/.cache/huggingface
       - HF_TRUST_REMOTE_CODE=${HF_TRUST_REMOTE_CODE:-false}
       # Prose from an OpenAI-compatible server (Ollama, vLLM, LM Studio), used by
-      # ARGUS_BACKEND=openai-compat or hybrid:wd14+openai-compat. The URL is
+      # ARGUS_LENS_BACKEND=openai-compat or hybrid:wd14+openai-compat. The URL is
       # reached FROM THE CONTAINER: a LAN host by IP, or this compose host as
       # http://host.docker.internal:11434/v1 (see extra_hosts below).
-      - ARGUS_OPENAI_COMPAT_BASE_URL=${ARGUS_OPENAI_COMPAT_BASE_URL:-}
-      - ARGUS_OPENAI_COMPAT_MODEL=${ARGUS_OPENAI_COMPAT_MODEL:-}
-      - ARGUS_OPENAI_COMPAT_API_KEY=${ARGUS_OPENAI_COMPAT_API_KEY:-}
-      - ARGUS_OPENAI_COMPAT_PROMPT=${ARGUS_OPENAI_COMPAT_PROMPT:-}
+      - ARGUS_LENS_OPENAI_COMPAT_BASE_URL=${ARGUS_LENS_OPENAI_COMPAT_BASE_URL:-${ARGUS_OPENAI_COMPAT_BASE_URL:-}}
+      - ARGUS_LENS_OPENAI_COMPAT_MODEL=${ARGUS_LENS_OPENAI_COMPAT_MODEL:-${ARGUS_OPENAI_COMPAT_MODEL:-}}
+      - ARGUS_LENS_OPENAI_COMPAT_API_KEY=${ARGUS_LENS_OPENAI_COMPAT_API_KEY:-${ARGUS_OPENAI_COMPAT_API_KEY:-}}
+      - ARGUS_LENS_OPENAI_COMPAT_PROMPT=${ARGUS_LENS_OPENAI_COMPAT_PROMPT:-${ARGUS_OPENAI_COMPAT_PROMPT:-}}
       # Which WD v3 tagger to use (default SmilingWolf/wd-vit-tagger-v3). A
       # non-default repo downloads into its own subdir of the WD14 cache below.
       # Lens 0.19 refuses a repo that isn't one of SmilingWolf's five pinned v3
       # taggers unless both SHA-256s below are set (model.onnx, selected_tags.csv).
-      - WD14_MODEL_REPO=${WD14_MODEL_REPO:-}
-      - WD14_MODEL_SHA256=${WD14_MODEL_SHA256:-}
-      - WD14_TAGS_SHA256=${WD14_TAGS_SHA256:-}
+      - ARGUS_LENS_WD14_MODEL_REPO=${ARGUS_LENS_WD14_MODEL_REPO:-${WD14_MODEL_REPO:-}}
+      - ARGUS_LENS_WD14_MODEL_SHA256=${ARGUS_LENS_WD14_MODEL_SHA256:-${WD14_MODEL_SHA256:-}}
+      - ARGUS_LENS_WD14_TAGS_SHA256=${ARGUS_LENS_WD14_TAGS_SHA256:-${WD14_TAGS_SHA256:-}}
       # LLM rewrite of assembled captions; a rewrite is kept only if it passes
       # lens's post-check. On by default against the ollama service below;
-      # ARGUS_REFINE=off disables it. Unreachable endpoint = deterministic captions.
-      - ARGUS_REFINE=${ARGUS_REFINE:-}
-      - ARGUS_REFINE_MODEL=${ARGUS_REFINE_MODEL:-}
-      - ARGUS_REFINE_BASE_URL=${ARGUS_REFINE_BASE_URL:-http://ollama:11434/v1}
-      - ARGUS_REFINE_API_KEY=${ARGUS_REFINE_API_KEY:-}
-      - ARGUS_REFINE_VARIANTS=${ARGUS_REFINE_VARIANTS:-}
+      # ARGUS_LENS_REFINE=off disables it. Unreachable endpoint = deterministic captions.
+      - ARGUS_LENS_REFINE=${ARGUS_LENS_REFINE:-${ARGUS_REFINE:-}}
+      - ARGUS_LENS_REFINE_MODEL=${ARGUS_LENS_REFINE_MODEL:-${ARGUS_REFINE_MODEL:-}}
+      - ARGUS_LENS_REFINE_BASE_URL=${ARGUS_LENS_REFINE_BASE_URL:-${ARGUS_REFINE_BASE_URL:-http://ollama:11434/v1}}
+      - ARGUS_LENS_REFINE_API_KEY=${ARGUS_LENS_REFINE_API_KEY:-${ARGUS_REFINE_API_KEY:-}}
+      - ARGUS_LENS_REFINE_VARIANTS=${ARGUS_LENS_REFINE_VARIANTS:-${ARGUS_REFINE_VARIANTS:-}}
       # Sharing the GPU with ComfyUI: free lens's VRAM after N idle seconds
       # (ComfyUI takes no lease from argus-iris or the lock file).
-      - ARGUS_IDLE_UNLOAD_S=${ARGUS_IDLE_UNLOAD_S:-}
+      - ARGUS_LENS_IDLE_UNLOAD_S=${ARGUS_LENS_IDLE_UNLOAD_S:-${ARGUS_IDLE_UNLOAD_S:-}}
       # The GPU (argus_cortex.gpu). ARGUS_GPU_BROKER_URL and ARGUS_GPU_BROKER_TOKEN
       # alone (here or in the suite file) ask argus-iris, the suite's GPU broker,
       # for each lease; it queues by priority and makes room across nodes. The
@@ -245,6 +256,27 @@ services:
       # open to anyone who reaches lens (audit pack-argus-studio-82467a8f9d).
       # Set the token iris sends.
       - ARGUS_ADMIN_TOKEN=${ARGUS_ADMIN_TOKEN:-}
+      # Old names, for lens images before 0.20.0 (see RENAMED SETTINGS at the top).
+      - ARGUS_BACKEND=${ARGUS_LENS_BACKEND:-${ARGUS_BACKEND:-hybrid}}
+      - ARGUS_ALLOWED_BACKENDS=${ARGUS_LENS_ALLOWED_BACKENDS:-${ARGUS_ALLOWED_BACKENDS:-${ARGUS_LENS_BACKEND:-${ARGUS_BACKEND:-hybrid}}}}
+      - LENS_CORS_ORIGINS=${ARGUS_LENS_CORS_ORIGINS:-${LENS_CORS_ORIGINS:-}}
+      - LENS_TRUSTED_HOSTS=${ARGUS_LENS_TRUSTED_HOSTS:-${LENS_TRUSTED_HOSTS:-}}
+      - LENS_SOURCE_PATH=${ARGUS_LENS_SOURCE_PATH:-${LENS_SOURCE_PATH:-/data}}
+      - LENS_URL_ALLOWED_HOSTS=${ARGUS_LENS_URL_ALLOWED_HOSTS:-${LENS_URL_ALLOWED_HOSTS:-}}
+      - LENS_URL_FETCH=${ARGUS_LENS_URL_FETCH:-${LENS_URL_FETCH:-}}
+      - ARGUS_OPENAI_COMPAT_BASE_URL=${ARGUS_LENS_OPENAI_COMPAT_BASE_URL:-${ARGUS_OPENAI_COMPAT_BASE_URL:-}}
+      - ARGUS_OPENAI_COMPAT_MODEL=${ARGUS_LENS_OPENAI_COMPAT_MODEL:-${ARGUS_OPENAI_COMPAT_MODEL:-}}
+      - ARGUS_OPENAI_COMPAT_API_KEY=${ARGUS_LENS_OPENAI_COMPAT_API_KEY:-${ARGUS_OPENAI_COMPAT_API_KEY:-}}
+      - ARGUS_OPENAI_COMPAT_PROMPT=${ARGUS_LENS_OPENAI_COMPAT_PROMPT:-${ARGUS_OPENAI_COMPAT_PROMPT:-}}
+      - WD14_MODEL_REPO=${ARGUS_LENS_WD14_MODEL_REPO:-${WD14_MODEL_REPO:-}}
+      - WD14_MODEL_SHA256=${ARGUS_LENS_WD14_MODEL_SHA256:-${WD14_MODEL_SHA256:-}}
+      - WD14_TAGS_SHA256=${ARGUS_LENS_WD14_TAGS_SHA256:-${WD14_TAGS_SHA256:-}}
+      - ARGUS_REFINE=${ARGUS_LENS_REFINE:-${ARGUS_REFINE:-}}
+      - ARGUS_REFINE_MODEL=${ARGUS_LENS_REFINE_MODEL:-${ARGUS_REFINE_MODEL:-}}
+      - ARGUS_REFINE_BASE_URL=${ARGUS_LENS_REFINE_BASE_URL:-${ARGUS_REFINE_BASE_URL:-http://ollama:11434/v1}}
+      - ARGUS_REFINE_API_KEY=${ARGUS_LENS_REFINE_API_KEY:-${ARGUS_REFINE_API_KEY:-}}
+      - ARGUS_REFINE_VARIANTS=${ARGUS_LENS_REFINE_VARIANTS:-${ARGUS_REFINE_VARIANTS:-}}
+      - ARGUS_IDLE_UNLOAD_S=${ARGUS_LENS_IDLE_UNLOAD_S:-${ARGUS_IDLE_UNLOAD_S:-}}
     # The suite file (argus-cortex ADR-0009): /etc/argus/suite.env, owned by root, group
     # argus (gid 8120), mode 640, holds what every Argus service on the host shares (peer
     # URLs, the GPU broker URL and token), read after the environment below. The
@@ -281,10 +313,10 @@ services:
       # bind-mount /.cache on the host root. Set HF_CACHE_DIR to keep the usual
       # ~/.cache path. Curator's caches still use ${HOME} directly.
       - ${HF_CACHE_DIR:-${HOME:-.}/.cache/huggingface}:/home/lens/.cache/huggingface
-      # WD14 tagger weights. RW so a new WD14_MODEL_REPO can download into it.
+      # WD14 tagger weights. RW so a new ARGUS_LENS_WD14_MODEL_REPO can download into it.
       - ${WD14_CACHE_DIR:-${HOME:-.}/.cache/wd14_tagger}:/home/lens/.cache/wd14_tagger
       # RAM++ photo-tagger checkpoint (~3 GB, downloaded on first use by
-      # ARGUS_BACKEND=ram / hybrid:ram+...). Mounted so it survives recreation.
+      # ARGUS_LENS_BACKEND=ram / hybrid:ram+...). Mounted so it survives recreation.
       - ${RAM_CACHE_DIR:-${HOME:-.}/.cache/ram_plus}:/home/lens/.cache/ram_plus
     extra_hosts:
       # Reach an Ollama (or other OpenAI-compatible server) on the compose host.
@@ -307,7 +339,7 @@ services:
     image: ollama/ollama:${OLLAMA_TAG:-0.40.16}
     environment:
       - OLLAMA_HOST=ollama:11434
-    command: ["pull", "${ARGUS_REFINE_MODEL:-qwen3:8b}"]
+    command: ["pull", "${ARGUS_LENS_REFINE_MODEL:-${ARGUS_REFINE_MODEL:-qwen3:8b}}"]
     depends_on:
       - ollama
     restart: on-failure
@@ -451,10 +483,12 @@ services:
       - ARGUS_PEER=forge
       # Same deal as CURATOR_CORS_ORIGINS above: default mirrors the image's
       # --cors (localhost:3000); add other browser origins comma-separated.
-      - FORGE_CORS_ORIGINS=${FORGE_CORS_ORIGINS:-http://localhost:3000}
+      - ARGUS_FORGE_CORS_ORIGINS=${ARGUS_FORGE_CORS_ORIGINS:-${FORGE_CORS_ORIGINS:-http://localhost:3000}}
       # Bearer token for every write (argus-cortex ADR-0012); unset, a forge
       # image that checks it refuses every write with 503. See ARGUS_LENS_API_TOKEN.
       - ARGUS_FORGE_API_TOKEN=${ARGUS_FORGE_API_TOKEN:-}
+      # Old name, for forge images before 0.5.0 (see RENAMED SETTINGS at the top).
+      - FORGE_CORS_ORIGINS=${ARGUS_FORGE_CORS_ORIGINS:-${FORGE_CORS_ORIGINS:-http://localhost:3000}}
     # The suite file's group (argus-cortex ADR-0009; see argus-lens).
     group_add:
       - "8120"
@@ -514,17 +548,17 @@ services:
       ARGUS_PROOF_DEVMODE: ${PROOF_DEVMODE:-0}
       # Generation backend: a ComfyUI reachable FROM THE CONTAINER. The default
       # targets a ComfyUI on the compose host (see extra_hosts below).
-      PROOF_BACKEND: ${PROOF_BACKEND:-comfyui}
+      ARGUS_PROOF_BACKEND: ${ARGUS_PROOF_BACKEND:-${PROOF_BACKEND:-comfyui}}
       COMFYUI_BASE_URL: ${ARGUS_COMFYUI_URL:-${COMFYUI_BASE_URL:-http://host.docker.internal:8188}}
       # Checkpoints/LoRAs (mounted below) — resolved + SHA256-pinned into run
       # manifests, and listed by GET /models (checkpoints/ + loras/ layout).
       # Two roots (PATH-style) mirror ComfyUI's main + extra_model_paths trees;
       # with MODELS_EXTRA_DIR unset both point at the same tree (harmless).
-      PROOF_MODELS_DIR: /data/models:/data/models-extra
+      ARGUS_PROOF_MODELS_DIR: /data/models:/data/models-extra
       # Safety scoring: the suite's NudeNet 640m (the nudenet service). An exposed
       # score of at least 0.2 is unsafe, and the report names the detector.
-      # PROOF_NUDENET_URL (the older name) wins when set; `off` skips safety.
-      PROOF_NUDENET_URL: ${PROOF_NUDENET_URL:-}
+      # ARGUS_PROOF_NUDENET_URL wins when set; `off` skips safety.
+      ARGUS_PROOF_NUDENET_URL: ${ARGUS_PROOF_NUDENET_URL:-${PROOF_NUDENET_URL:-}}
       ARGUS_NUDENET_URL: ${ARGUS_NUDENET_URL:-http://nudenet:8080}
       # GPU leases, as lens and curator take them: one batch lease per run, given
       # back between seeds. Proof 0.9 is on argus-cortex 0.20, which asks
@@ -534,6 +568,10 @@ services:
       ARGUS_GPU_LEASE_TIMEOUT_S: ${ARGUS_GPU_LEASE_TIMEOUT_S:-300}
       ARGUS_GPU_BROKER_URL: ${ARGUS_GPU_BROKER_URL-}
       ARGUS_GPU_BROKER_TOKEN: ${ARGUS_GPU_BROKER_TOKEN-}
+      # Old names, for proof images up to 0.10.0 (see RENAMED SETTINGS at the top).
+      PROOF_BACKEND: ${ARGUS_PROOF_BACKEND:-${PROOF_BACKEND:-comfyui}}
+      PROOF_MODELS_DIR: /data/models:/data/models-extra
+      PROOF_NUDENET_URL: ${ARGUS_PROOF_NUDENET_URL:-${PROOF_NUDENET_URL:-}}
     # The suite file's group (argus-cortex ADR-0009; see argus-lens).
     group_add:
       - "8120"
@@ -560,8 +598,8 @@ services:
     profiles: ["atlas", "full"]
     # Bakes one georeferenced fantasy-map overlay from a DEM: GDAL controls ->
     # ComfyUI restyle -> alignment gate -> PMTiles. The image ships GDAL 3.11.
-    # Demo-safe: POST /bake/stream 403s unless ATLAS_ALLOW_BAKE=1, and the
-    # server never fetches OSM unless ATLAS_ALLOW_OSM=1. POST /controls and
+    # Demo-safe: POST /bake/stream 403s unless ARGUS_ATLAS_ALLOW_BAKE=1, and the
+    # server never fetches OSM unless ARGUS_ATLAS_ALLOW_OSM=1. POST /controls and
     # POST /tiles are GDAL-only and always allowed.
     image: ghcr.io/smk762/argus-atlas:${ATLAS_TAG:-0.3.1}
     ports:
@@ -576,18 +614,26 @@ services:
       ARGUS_PEER: atlas
       # The image's defaults, restated: jobs under the shared output volume,
       # DEMs/vectors/OSM extracts under /data/dem, models read-only.
-      ATLAS_JOBS_DIR: /data/out/atlas
-      ATLAS_DEM_DIR: /data/dem
-      ATLAS_MODELS_DIR: /data/models
-      ATLAS_ALLOW_BAKE: ${ATLAS_ALLOW_BAKE:-}
-      ATLAS_ALLOW_OSM: ${ATLAS_ALLOW_OSM:-}
-      ATLAS_OVERPASS_URL: ${ATLAS_OVERPASS_URL:-}
+      ARGUS_ATLAS_JOBS_DIR: /data/out/atlas
+      ARGUS_ATLAS_DEM_DIR: /data/dem
+      ARGUS_ATLAS_MODELS_DIR: /data/models
+      ARGUS_ATLAS_ALLOW_BAKE: ${ARGUS_ATLAS_ALLOW_BAKE:-${ATLAS_ALLOW_BAKE:-}}
+      ARGUS_ATLAS_ALLOW_OSM: ${ARGUS_ATLAS_ALLOW_OSM:-${ATLAS_ALLOW_OSM:-}}
+      ARGUS_ATLAS_OVERPASS_URL: ${ARGUS_ATLAS_OVERPASS_URL:-${ATLAS_OVERPASS_URL:-}}
       # A ComfyUI reachable FROM THE CONTAINER (see extra_hosts below). Shared
       # with argus-proof, which bakes through the same engine.
       # The pinned atlas predates argus-cortex peers, so the suite-wide name is read here.
       COMFYUI_BASE_URL: ${ARGUS_COMFYUI_URL:-${COMFYUI_BASE_URL:-http://host.docker.internal:8188}}
       # The image's --cors allows http://localhost:3000; widen for a LAN origin.
-      ATLAS_CORS_ORIGINS: ${ATLAS_CORS_ORIGINS:-http://localhost:3000}
+      ARGUS_ATLAS_CORS_ORIGINS: ${ARGUS_ATLAS_CORS_ORIGINS:-${ATLAS_CORS_ORIGINS:-http://localhost:3000}}
+      # Old names, for atlas images before 0.7.0 (see RENAMED SETTINGS at the top).
+      ATLAS_JOBS_DIR: /data/out/atlas
+      ATLAS_DEM_DIR: /data/dem
+      ATLAS_MODELS_DIR: /data/models
+      ATLAS_ALLOW_BAKE: ${ARGUS_ATLAS_ALLOW_BAKE:-${ATLAS_ALLOW_BAKE:-}}
+      ATLAS_ALLOW_OSM: ${ARGUS_ATLAS_ALLOW_OSM:-${ATLAS_ALLOW_OSM:-}}
+      ATLAS_OVERPASS_URL: ${ARGUS_ATLAS_OVERPASS_URL:-${ATLAS_OVERPASS_URL:-}}
+      ATLAS_CORS_ORIGINS: ${ARGUS_ATLAS_CORS_ORIGINS:-${ATLAS_CORS_ORIGINS:-http://localhost:3000}}
     # The suite file's group (argus-cortex ADR-0009; see argus-lens).
     group_add:
       - "8120"
@@ -628,9 +674,12 @@ services:
     environment:
       ARGUS_PEER: survey
       HOME: /tmp
-      SURVEY_ALLOW_PROCESS: ${SURVEY_ALLOW_PROCESS:-}
+      ARGUS_SURVEY_ALLOW_PROCESS: ${ARGUS_SURVEY_ALLOW_PROCESS:-${SURVEY_ALLOW_PROCESS:-}}
       # The browser origin of argus-sightline.
-      SURVEY_CORS_ORIGINS: ${SURVEY_CORS_ORIGINS:-http://localhost:3107}
+      ARGUS_SURVEY_CORS_ORIGINS: ${ARGUS_SURVEY_CORS_ORIGINS:-${SURVEY_CORS_ORIGINS:-http://localhost:3107}}
+      # Old names, for survey images up to 0.4.0 (see RENAMED SETTINGS at the top).
+      SURVEY_ALLOW_PROCESS: ${ARGUS_SURVEY_ALLOW_PROCESS:-${SURVEY_ALLOW_PROCESS:-}}
+      SURVEY_CORS_ORIGINS: ${ARGUS_SURVEY_CORS_ORIGINS:-${SURVEY_CORS_ORIGINS:-http://localhost:3107}}
     # The suite file's group (argus-cortex ADR-0009; see argus-lens).
     group_add:
       - "8120"
@@ -799,13 +848,17 @@ services:
     # here it runs the acquisition job via the command override below.
     image: ghcr.io/smk762/argus-quarry:${QUARRY_TAG:-0.4.0}
     environment:
-      - QUARRY_HOME=/data/quarry
+      - ARGUS_QUARRY_HOME=/data/quarry
       # --export publishes to $DATASET_DIR *as seen inside the container* (the
       # CLI falls back to ./data otherwise, which lands in the container FS and
       # is lost). Must match the /data/images mount below.
       - DATASET_DIR=/data/images
-      - QUARRY_MAX_GB=${QUARRY_MAX_GB:-40}         # total raw-pool ceiling; 0 = unlimited
-      - COMMONS_USER_AGENT=${COMMONS_USER_AGENT:-argus-quarry/0.2 (contact@example.com)}
+      - ARGUS_QUARRY_MAX_GB=${ARGUS_QUARRY_MAX_GB:-${QUARRY_MAX_GB:-40}}         # total raw-pool ceiling; 0 = unlimited
+      - ARGUS_QUARRY_USER_AGENT=${ARGUS_QUARRY_USER_AGENT:-${COMMONS_USER_AGENT:-argus-quarry/0.2 (contact@example.com)}}
+      # Old names, for quarry images up to 0.6.0 (see RENAMED SETTINGS at the top).
+      - QUARRY_HOME=/data/quarry
+      - QUARRY_MAX_GB=${ARGUS_QUARRY_MAX_GB:-${QUARRY_MAX_GB:-40}}
+      - COMMONS_USER_AGENT=${ARGUS_QUARRY_USER_AGENT:-${COMMONS_USER_AGENT:-argus-quarry/0.2 (contact@example.com)}}
     # No suite file: quarry's argus-cortex (<0.17) never reads it, and it holds the GPU broker token.
     volumes:
       - ${QUARRY_HOME:-./quarry}:/data/quarry       # raw pool + db/cache/logs
@@ -832,16 +885,16 @@ services:
       argus.port: "8102"
     environment:
       - ARGUS_PEER=quarry
-      - QUARRY_HOME=/data/quarry
+      - ARGUS_QUARRY_HOME=/data/quarry
       # Public-domain metadata archives for /gallery's Sources view (links,
       # captions, sizes — no photos; see argus-quarry's
       # scripts/fetch_public_domain_metadata.py). Index them once with
       #   docker compose run --rm argus-quarry-server archives index
-      - QUARRY_PD12M_DIR=/data/public_domain/pd12m
-      - QUARRY_MEGALITH_DIR=/data/public_domain/megalith
+      - ARGUS_QUARRY_PD12M_DIR=/data/public_domain/pd12m
+      - ARGUS_QUARRY_MEGALITH_DIR=/data/public_domain/megalith
       # Opt-in: let the Sources view land a slice in the pool itself. Unset,
       # the page hands back slice.json + the CLI command instead (demo-safe).
-      - QUARRY_ALLOW_FETCH=${QUARRY_ALLOW_FETCH:-}
+      - ARGUS_QUARRY_ALLOW_FETCH=${ARGUS_QUARRY_ALLOW_FETCH:-${QUARRY_ALLOW_FETCH:-}}
       # Every quarry write route wants this bearer token (argus-quarry >= 0.6,
       # cortex ADR-0012). The container binds 0.0.0.0, so unset, a fetch is
       # 503. The studio asks for it and keeps it in the tab's sessionStorage.
@@ -849,16 +902,23 @@ services:
       # The fetch button POSTs cross-origin, and quarry never grants POST to
       # its default "*" CORS: list the studio origin(s) to use it (>= 0.3.1).
       # Unset keeps --cors's read-only "*".
-      - QUARRY_CORS_ORIGINS=${QUARRY_CORS_ORIGINS:-}
+      - ARGUS_QUARRY_CORS_ORIGINS=${ARGUS_QUARRY_CORS_ORIGINS:-${QUARRY_CORS_ORIGINS:-}}
       # A server-side slice fetch obeys the same pool ceiling as the job.
-      - QUARRY_MAX_GB=${QUARRY_MAX_GB:-40}
+      - ARGUS_QUARRY_MAX_GB=${ARGUS_QUARRY_MAX_GB:-${QUARRY_MAX_GB:-40}}
+      # Old names, for quarry images up to 0.6.0 (see RENAMED SETTINGS at the top).
+      - QUARRY_HOME=/data/quarry
+      - QUARRY_PD12M_DIR=/data/public_domain/pd12m
+      - QUARRY_MEGALITH_DIR=/data/public_domain/megalith
+      - QUARRY_ALLOW_FETCH=${ARGUS_QUARRY_ALLOW_FETCH:-${QUARRY_ALLOW_FETCH:-}}
+      - QUARRY_CORS_ORIGINS=${ARGUS_QUARRY_CORS_ORIGINS:-${QUARRY_CORS_ORIGINS:-}}
+      - QUARRY_MAX_GB=${ARGUS_QUARRY_MAX_GB:-${QUARRY_MAX_GB:-40}}
     # No suite file: quarry's argus-cortex (<0.17) never reads it, and it holds the GPU broker token.
     volumes:
       # rw: the sqlite provenance DB uses WAL, which needs write access even
       # for readers; slice fetches land here, and the archive search indexes
       # are cached under cache/archives/.
       - ${QUARRY_HOME:-./quarry}:/data/quarry
-      # ro: the archives are only read (and indexed into QUARRY_HOME).
+      # ro: the archives are only read (and indexed into the pool).
       - ${PUBLIC_DOMAIN_DIR:-./public_domain}:/data/public_domain:ro
     command: ["serve", "--host", "0.0.0.0", "--port", "8102", "--cors"]
     restart: unless-stopped

@@ -96,7 +96,7 @@ docker compose -f compose.yaml -f compose.build.yaml --profile full up --build
 | `gallery` | argus-quarry (acquisition job) + argus-quarry-server | Acquiring PD/CC0 images with provenance into `DATASET_DIR`, browsable at `/gallery` |
 | `forge` | frontend + argus-curator + argus-forge | Turning `/curate` exports into ready-to-run LoRA training configs (kohya / OneTrainer / diffusers) at `/forge`. Set `ARGUS_CURATOR_UI_MODE=live` for the export flow that hands off to it; `/forge` also takes an export dir typed by hand |
 | `proof` | frontend + argus-proof | Post-training LoRA evaluation ([epic](https://github.com/smk762/argus-studio/issues/6)): review scored eval runs at `/proof` — pass/fail verdict, per-metric scores, and a keyboard-first HITL review (5-star + structured reject reasons, blind mode) against argus-proof on :8104 |
-| `atlas` | frontend + argus-atlas | Baking a georeferenced fantasy-map overlay from a DEM at `/atlas`: GDAL controls, a ComfyUI restyle (off unless `ATLAS_ALLOW_BAKE=1`), the alignment gate, and a PMTiles archive, against argus-atlas on :8105 |
+| `atlas` | frontend + argus-atlas | Baking a georeferenced fantasy-map overlay from a DEM at `/atlas`: GDAL controls, a ComfyUI restyle (off unless `ARGUS_ATLAS_ALLOW_BAKE=1`), the alignment gate, and a PMTiles archive, against argus-atlas on :8105 |
 | `darkroom` | frontend + argus-darkroom | Guarded generation at `/darkroom`. Needs `ARGUS_SINGGUARD_URL` and ComfyUI; not part of `full`, because no SingGuard is bundled and darkroom refuses to start without one |
 | `mask` | frontend + argus-mask | A talking face: audio in, a rigged head speaking in step on any screen. Mask serves its own viewer on :8109 (loopback, `MASK_PUBLISH`); studio only links to it from the footer when `ARGUS_MASK_UI_URL` is set. Faces go in `MASK_ASSETS_DIR`. Not part of `full` |
 | `puppet` | argus-puppet | Body pose for curator's pose stage (curator 0.20+, `ARGUS_CURATOR_PUPPET_URL=http://argus-puppet:8220`), which `/curate`'s Selection coverage shows. A service on :8220 (loopback, `PUPPET_PUBLISH`), not a page; fetch its weights once with `docker compose --profile puppet run --rm argus-puppet argus-puppet models fetch`. Not part of `full` |
@@ -181,10 +181,10 @@ images land in **Upload**, a `.jsonl` lands in **Curate manifest**):
 
   ```bash
   argus-lens serve --cors --port 8100 --source-root /path/to/images
-  # or: LENS_SOURCE_PATH=/path/to/images argus-lens serve --cors
+  # or: ARGUS_LENS_SOURCE_PATH=/path/to/images argus-lens serve --cors
   ```
 
-  In the suite compose this is preset to `/data` (`LENS_SOURCE_PATH`). That fence covers the dataset at `/data/images`, curator's exports at `/data/out` and the quarry pool at `/data/quarry`, so folder captioning and `GET /folders` can see all three. Set `LENS_SOURCE_PATH=/data/images` to keep captioning off the exports and the pool. You can also type a path manually if browsing is disabled.
+  In the suite compose this is preset to `/data` (`ARGUS_LENS_SOURCE_PATH`). That fence covers the dataset at `/data/images`, curator's exports at `/data/out` and the quarry pool at `/data/quarry`, so folder captioning and `GET /folders` can see all three. Set `ARGUS_LENS_SOURCE_PATH=/data/images` to keep captioning off the exports and the pool. You can also type a path manually if browsing is disabled.
 - **Immich** — batch-caption an album on your [Immich](https://immich.app) photo server (`POST /immich/caption/stream`), optionally writing each caption back to the asset's description in Immich. Requires `IMMICH_URL` / `IMMICH_API_KEY` on the argus-lens server.
 - **Curate manifest** — upload a `manifest.jsonl` produced by `/curate` (`POST /caption/manifest`); each row's `target_profile` is applied per image. Images must be reachable at their `abs_path` (the shared `/data/images` mount).
 
@@ -200,11 +200,11 @@ The same album in Immich afterwards, and an asset's info panel with the caption 
 
 **What a result contains** (argus-lens ≥ 0.6): one caption per category (`identity`, `wardrobe`, `pose_composition`, `setting`, `lighting`, `action`), each leading with its own category, plus `training` (tag-style, for SDXL/CLIP), **`training_prose`** (sentence-style, for Flux/SD3/T5) and `zeroshot`. Every variant passes a coherence post-check, so dangling fragments, "The image shows…" openers and hedging are repaired before display. `metadata.subjects` carries a headcount (`count`, `multiple`, `agree`), so multi-person images can go to face identification in argus-curator. `metadata.buckets` carries the per-category tags behind each caption. `metadata.refine` records which variants an LLM rewrote and why any rewrite was rejected.
 
-**LLM refinement is on by default** (lens ≥ 0.10). Lens rewrites its training captions with a chat model and keeps a rewrite only if it passes the post-check. In the suite compose, the `lens` and `full` profiles start a bundled `ollama` service and pull `qwen3:8b` into it, so this works with no setup. It needs about 6 GB of VRAM while loaded. Set `ARGUS_REFINE=off` to switch it off, or point `ARGUS_REFINE_BASE_URL` / `ARGUS_REFINE_MODEL` at another OpenAI-compatible LLM. If the endpoint is unreachable, lens writes its deterministic captions.
+**LLM refinement is on by default** (lens ≥ 0.10). Lens rewrites its training captions with a chat model and keeps a rewrite only if it passes the post-check. In the suite compose, the `lens` and `full` profiles start a bundled `ollama` service and pull `qwen3:8b` into it, so this works with no setup. It needs about 6 GB of VRAM while loaded. Set `ARGUS_LENS_REFINE=off` to switch it off, or point `ARGUS_LENS_REFINE_BASE_URL` / `ARGUS_LENS_REFINE_MODEL` at another OpenAI-compatible LLM. If the endpoint is unreachable, lens writes its deterministic captions.
 
 The caption page shows `training_prose` directly under `training`, and the headcount above the variants: a multi-person image, or one where the tags and prose disagree on the count, is flagged for face ID in `/curate`. Against an older lens server neither appears.
 
-**WD14 tags + an Ollama VLM for prose.** In the suite compose, set `ARGUS_BACKEND=hybrid:wd14+openai-compat` with `ARGUS_OPENAI_COMPAT_BASE_URL` / `ARGUS_OPENAI_COMPAT_MODEL` (e.g. `http://<ollama-host>:11434/v1`, `qwen3-vl:8b`). The URL is reached from inside the lens container, so use the LAN host's IP, or `host.docker.internal` for an Ollama on the compose host. The other lens settings are in [Configuration](#configuration).
+**WD14 tags + an Ollama VLM for prose.** In the suite compose, set `ARGUS_LENS_BACKEND=hybrid:wd14+openai-compat` with `ARGUS_LENS_OPENAI_COMPAT_BASE_URL` / `ARGUS_LENS_OPENAI_COMPAT_MODEL` (e.g. `http://<ollama-host>:11434/v1`, `qwen3-vl:8b`). The URL is reached from inside the lens container, so use the LAN host's IP, or `host.docker.internal` for an Ollama on the compose host. The other lens settings are in [Configuration](#configuration).
 
 ### Curator SPA (`/curate`)
 
@@ -230,7 +230,7 @@ argus-quarry serve --cors --port 8102
 
 **Sources** (the second tab on `/gallery`, or `/gallery?view=sources`) browses two large public-domain datasets without downloading them. **PD12M** has 12.4M CC0 / Public Domain Mark images from 640 institutions. **Megalith-10m** has 9.58M Flickr photos marked public domain, CC0, Flickr Commons or US Gov. Quarry searches a local index of each dataset's metadata (links, captions, sizes), and thumbnails come straight from where each archive hosts its images. Narrow the matches by caption words, institution or Flickr account, licence, minimum size and orientation, and optionally tick individual images. Then name a category and subject folder and land that slice in the pool through quarry's normal ingest (licence gate, SHA256 dedup, provenance).
 
-- With `QUARRY_ALLOW_FETCH=1` on the quarry server, **Fetch into the pool** does it in place and streams progress. It is a cross-origin POST, so also set `QUARRY_CORS_ORIGINS` to the studio origin(s) (argus-quarry ≥ 0.3.1).
+- With `ARGUS_QUARRY_ALLOW_FETCH=1` on the quarry server, **Fetch into the pool** does it in place and streams progress. It is a cross-origin POST, so also set `ARGUS_QUARRY_CORS_ORIGINS` to the studio origin(s) (argus-quarry ≥ 0.3.1).
 - Otherwise (the default), **Download slice.json** saves the slice. Land it on the quarry host with `argus-quarry archives fetch slice.json`.
 
 Setup, once (this needs argus-quarry with the `archives` extra, which the image includes):
@@ -238,7 +238,7 @@ Setup, once (this needs argus-quarry with the `archives` extra, which the image 
 ```bash
 # in the argus-quarry repo: archive the metadata (~45 GB incl. PD12M's CLIP embeddings; no photos)
 HF_TOKEN=hf_... uv run scripts/fetch_public_domain_metadata.py --root /media/photos/public_domain
-# in .env here: PUBLIC_DOMAIN_DIR=/media/photos/public_domain (optionally QUARRY_ALLOW_FETCH=1), then
+# in .env here: PUBLIC_DOMAIN_DIR=/media/photos/public_domain (optionally ARGUS_QUARRY_ALLOW_FETCH=1), then
 docker compose run --rm argus-quarry-server archives index    # builds the search index under QUARRY_HOME
 ```
 
@@ -300,11 +300,11 @@ argus-proof serve --cors --port 8104
 Bake one georeferenced fantasy-map overlay from real terrain with [argus-atlas](https://github.com/smk762/argus-atlas) ([PyPI](https://pypi.org/project/argus-atlas/); `ARGUS_ATLAS_BROWSER_URL`, default `http://localhost:8105`). It is the stage after proof: a cartography LoRA that passed evaluation goes in as a file, and atlas does the geodata work with GDAL.
 
 - **Host doctor** (`GET /doctor`) reports GDAL, the tiler, the PMTiles packer, the bake backend and the server's directories. It is collapsed, and probes only when opened.
-- **New canvas** picks a DEM (GeoTIFF or `.vrt` mosaic) and an optional OSM extract from what the server lists under `ATLAS_DEM_DIR` (`GET /inputs`), takes an AOI in degrees and an optional gdalwarp `resampling` method, and builds the hillshade, slope, layer masks and composite (`POST /controls`). No GPU, so this works on a read-only host too. A job pins the hash of a `.vrt` file, not of the tiles it lists, so a changed tile under an unchanged `.vrt` goes unnoticed.
-- **Fetch OSM** (`POST /osm`) asks the server to fetch layers for the AOI from Overpass into `ATLAS_DEM_DIR/osm/<name>/`, then selects the new extract. It is off unless the server sets `ATLAS_ALLOW_OSM=1`; the form then stays visible with the reason.
+- **New canvas** picks a DEM (GeoTIFF or `.vrt` mosaic) and an optional OSM extract from what the server lists under `ARGUS_ATLAS_DEM_DIR` (`GET /inputs`), takes an AOI in degrees and an optional gdalwarp `resampling` method, and builds the hillshade, slope, layer masks and composite (`POST /controls`). No GPU, so this works on a read-only host too. A job pins the hash of a `.vrt` file, not of the tiles it lists, so a changed tile under an unchanged `.vrt` goes unnoticed.
+- **Fetch OSM** (`POST /osm`) asks the server to fetch layers for the AOI from Overpass into `ARGUS_ATLAS_DEM_DIR/osm/<name>/`, then selects the new extract. It is off unless the server sets `ARGUS_ATLAS_ALLOW_OSM=1`; the form then stays visible with the reason.
 - The **job view** shows each control on the canvas grid with the painted map over it and an opacity slider. The coastline should not move as you fade: the model only painted pixels inside a frame GDAL had already georeferenced. Jobs labelled with `argus-atlas labels --job` get a toggle that draws the place names over the canvas (`GET /jobs/{id}/labels`); names never enter the raster, and no route builds them. Stage timings sit below the bake form.
 - **Chunks** baked with `argus-atlas chunk` show their `z/x/y` tile and recipe in the job list. Baking a chunk from this page drops its recipe, and a chunk whose crop failed can't be tiled until it is baked again.
-- **Bake** streams `POST /bake/stream` with a style preset (`GET /presets`), a checkpoint and an optional LoRA. It is off unless the server sets `ATLAS_ALLOW_BAKE=1`; the form then stays visible with the reason. A bake that fails the alignment gate keeps its PNG and writes no GeoTIFF.
+- **Bake** streams `POST /bake/stream` with a style preset (`GET /presets`), a checkpoint and an optional LoRA. It is off unless the server sets `ARGUS_ATLAS_ALLOW_BAKE=1`; the form then stays visible with the reason. A bake that fails the alignment gate keeps its PNG and writes no GeoTIFF.
 - **Cut PMTiles** (`POST /tiles`) packs the aligned GeoTIFF up to its native zoom; the archive downloads from the page. Drape it on a basemap with atlas's `examples/viewer.html`. When atlas answers 409, the page shows its reason.
 - **Provenance** lists the DEM hash and every GDAL command, so a bake from a single GeoTIFF can be replayed and checked against its input. For a `.vrt` mosaic the hash covers only the index, so a replay is only as faithful as the tiles left beside it.
 
@@ -312,7 +312,7 @@ In compose, put DEMs (GeoTIFF or `.vrt`) in `DEM_DIR` and point `MODELS_DIR` / `
 
 ```bash
 pip install "argus-atlas[server,cli,tiles]"
-argus-atlas serve --cors          # :8105; add ATLAS_ALLOW_BAKE=1 to bake
+argus-atlas serve --cors          # :8105; add ARGUS_ATLAS_ALLOW_BAKE=1 to bake
 ```
 
 ### Darkroom (`/darkroom`)
@@ -419,8 +419,8 @@ Each package's own README and `docs/*.md` pages, and the suite's setup guides, a
 | `ARGUS_CURATOR_BROWSER_URL` | `http://localhost:8101` | URL the **browser** uses to reach the argus-curator API (`/curate`) |
 | `ARGUS_QUARRY_BROWSER_URL` | `http://localhost:8102` | URL the **browser** uses to reach the argus-quarry provenance API (`/gallery`) |
 | `PUBLIC_DOMAIN_DIR` | `./public_domain` | Host dir holding the archived `pd12m/` and `megalith/` metadata, mounted read-only into the quarry server for `/gallery` → Sources |
-| `QUARRY_ALLOW_FETCH` | _(unset)_ | Let the quarry server land a Sources slice in the pool itself; unset, the page hands back `slice.json` + the CLI command |
-| `QUARRY_CORS_ORIGINS` | _(unset = read-only `*`)_ | Comma-separated studio origins the quarry server allows; required for **Fetch into the pool** (argus-quarry ≥ 0.3.1) |
+| `ARGUS_QUARRY_ALLOW_FETCH` | _(unset)_ | Let the quarry server land a Sources slice in the pool itself; unset, the page hands back `slice.json` + the CLI command |
+| `ARGUS_QUARRY_CORS_ORIGINS` | _(unset = read-only `*`)_ | Comma-separated studio origins the quarry server allows; required for **Fetch into the pool** (argus-quarry ≥ 0.3.1) |
 | `ARGUS_FORGE_BROWSER_URL` | `http://localhost:8103` | URL the **browser** uses to reach the argus-forge training bridge (`/forge`) |
 | `ARGUS_PROOF_BROWSER_URL` | `http://localhost:8104` | URL the **browser** uses to reach argus-proof (the `/proof` eval-review view) |
 | `ARGUS_DARKROOM_BROWSER_URL` | `http://localhost:8106` | URL the **browser** uses to reach argus-darkroom (the `/darkroom` generation view) |
@@ -443,33 +443,33 @@ Each package's own README and `docs/*.md` pages, and the suite's setup guides, a
 | `HF_CACHE_DIR` | `~/.cache/huggingface` | Host Hugging Face cache shared with the backends |
 | `CURATOR_CACHE_HOST_DIR` | `~/.cache/argus_curator` | Host curator cache (detector models, scans) mounted into curator |
 | `INSIGHTFACE_DIR` | `~/.insightface` | Host InsightFace model dir mounted into curator |
-| `ARGUS_BACKEND` | `hybrid` | argus-lens captioning backend. `hybrid:wd14+openai-compat` = WD14 tags locally + prose from an Ollama/vLLM vision model |
-| `WD14_MODEL_REPO` | _(unset = `SmilingWolf/wd-vit-tagger-v3`)_ | WD14 v3 tagger for lens; `SmilingWolf/wd-eva02-large-tagger-v3` is the most accurate. Lens 0.19 refuses a repo outside SmilingWolf's five pinned v3 taggers unless `WD14_MODEL_SHA256` and `WD14_TAGS_SHA256` give its files' SHA-256 |
-| `WD14_CACHE_DIR` | `~/.cache/wd14_tagger` | Host WD14 model cache mounted into lens (RW, so a new `WD14_MODEL_REPO` can download) |
-| `ARGUS_OPENAI_COMPAT_BASE_URL` / `ARGUS_OPENAI_COMPAT_MODEL` / `ARGUS_OPENAI_COMPAT_API_KEY` | _(unset)_ | Vision-model endpoint, model and optional key for lens's `openai-compat` prose stage, e.g. `http://<ollama-host>:11434/v1` + `qwen3-vl:8b` |
-| `ARGUS_OPENAI_COMPAT_PROMPT` | `detailed` | Prompt preset (`detailed`, `straightforward`, `descriptive`, `booru`, `count`) or literal text |
-| `ARGUS_REFINE` | _(unset = on)_ | `off` stops lens rewriting its captions with an LLM |
-| `ARGUS_REFINE_MODEL` / `ARGUS_REFINE_BASE_URL` / `ARGUS_REFINE_API_KEY` | `qwen3:8b` / `http://ollama:11434/v1` (the bundled Ollama) / _(unset)_ | Chat model that rewrites lens's training captions; every rewrite is validated and falls back to the deterministic caption. The `ollama-pull` job pulls `ARGUS_REFINE_MODEL` |
-| `ARGUS_REFINE_VARIANTS` | `training,training_prose` | Variants lens refines; add `identity,wardrobe,setting,action` for cleaner category captions |
-| `ARGUS_IDLE_UNLOAD_S` | _(unset)_ | Lens frees its VRAM after this many idle seconds when it shares a GPU with ComfyUI |
+| `ARGUS_LENS_BACKEND` | `hybrid` | argus-lens captioning backend. `hybrid:wd14+openai-compat` = WD14 tags locally + prose from an Ollama/vLLM vision model |
+| `ARGUS_LENS_WD14_MODEL_REPO` | _(unset = `SmilingWolf/wd-vit-tagger-v3`)_ | WD14 v3 tagger for lens; `SmilingWolf/wd-eva02-large-tagger-v3` is the most accurate. Lens 0.19 refuses a repo outside SmilingWolf's five pinned v3 taggers unless `ARGUS_LENS_WD14_MODEL_SHA256` and `ARGUS_LENS_WD14_TAGS_SHA256` give its files' SHA-256 |
+| `WD14_CACHE_DIR` | `~/.cache/wd14_tagger` | Host WD14 model cache mounted into lens (RW, so a new `ARGUS_LENS_WD14_MODEL_REPO` can download) |
+| `ARGUS_LENS_OPENAI_COMPAT_BASE_URL` / `ARGUS_LENS_OPENAI_COMPAT_MODEL` / `ARGUS_LENS_OPENAI_COMPAT_API_KEY` | _(unset)_ | Vision-model endpoint, model and optional key for lens's `openai-compat` prose stage, e.g. `http://<ollama-host>:11434/v1` + `qwen3-vl:8b` |
+| `ARGUS_LENS_OPENAI_COMPAT_PROMPT` | `detailed` | Prompt preset (`detailed`, `straightforward`, `descriptive`, `booru`, `count`) or literal text |
+| `ARGUS_LENS_REFINE` | _(unset = on)_ | `off` stops lens rewriting its captions with an LLM |
+| `ARGUS_LENS_REFINE_MODEL` / `ARGUS_LENS_REFINE_BASE_URL` / `ARGUS_LENS_REFINE_API_KEY` | `qwen3:8b` / `http://ollama:11434/v1` (the bundled Ollama) / _(unset)_ | Chat model that rewrites lens's training captions; every rewrite is validated and falls back to the deterministic caption. The `ollama-pull` job pulls `ARGUS_LENS_REFINE_MODEL` |
+| `ARGUS_LENS_REFINE_VARIANTS` | `training,training_prose` | Variants lens refines; add `identity,wardrobe,setting,action` for cleaner category captions |
+| `ARGUS_LENS_IDLE_UNLOAD_S` | _(unset)_ | Lens frees its VRAM after this many idle seconds when it shares a GPU with ComfyUI |
 | `ARGUS_GPU_BROKER_URL` / `ARGUS_GPU_BROKER_TOKEN` | _(unset)_ | argus-iris, the suite's GPU broker: lens and curator ask it for each lease, with the lock file as its fallback. Unset, nothing is gated |
 | `ARGUS_GPU_COORDINATOR` | _(unset)_ | An override: `lease` makes lens, curator and proof take turns through the lock file on a GPU host with no broker. It wins over a broker URL, so leave it unset with one |
 | `IMMICH_URL` / `IMMICH_API_KEY` | _(unset)_ | Enable the Immich integration on argus-lens (album captioning + pull-to-dataset) |
 | `DEM_DIR` | `./dem` | Host dir of DEMs and vector layers, mounted at `/data/dem` on argus-atlas |
 | `ARGUS_COMFYUI_URL` | `http://host.docker.internal:8188` | The ComfyUI proof, atlas and darkroom render with, as the container reaches it. `COMFYUI_BASE_URL` is the older name, still read |
-| `ARGUS_NUDENET_URL` | `http://nudenet:8080` | The suite's one NudeNet: argus-retina's 640m on the CPU, the bundled `nudenet` service, for curator, darkroom and proof. Each reads its own variable first (`ARGUS_CURATOR_NUDENET_URL`, `ARGUS_DARKROOM_NUDENET_URL`, `PROOF_NUDENET_URL`); a blank one falls through to this, and `off` switches the check off for that service. 640m scores differently from the upstream 320n image it replaced, so recheck any cutoff tuned on 320n |
+| `ARGUS_NUDENET_URL` | `http://nudenet:8080` | The suite's one NudeNet: argus-retina's 640m on the CPU, the bundled `nudenet` service, for curator, darkroom and proof. Each reads its own variable first (`ARGUS_CURATOR_NUDENET_URL`, `ARGUS_DARKROOM_NUDENET_URL`, `ARGUS_PROOF_NUDENET_URL`); a blank one falls through to this, and `off` switches the check off for that service. 640m scores differently from the upstream 320n image it replaced, so recheck any cutoff tuned on 320n |
 | `ARGUS_CURATOR_ERAX_URL` / `ARGUS_CURATOR_SINGGUARD_URL` | _(empty)_ | Optional curator detectors. Neither server is bundled |
-| `ATLAS_ALLOW_BAKE` / `ATLAS_ALLOW_OSM` | _(unset)_ | Let argus-atlas bake on the GPU / fetch OSM from Overpass; both off by default |
+| `ARGUS_ATLAS_ALLOW_BAKE` / `ARGUS_ATLAS_ALLOW_OSM` | _(unset)_ | Let argus-atlas bake on the GPU / fetch OSM from Overpass; both off by default |
 | `ARGUS_SINGGUARD_URL` (or darkroom's own `ARGUS_DARKROOM_SINGGUARD_URL`; `SINGGUARD_URL` and `DARKROOM_SINGGUARD_URL` are the older names) | _(empty)_ | **Required** by argus-darkroom, which won't start without it. The other darkroom settings are in `.env.example` |
 | `DARKROOM_MODELS_DIR` | `MODELS_DIR` | The folder ComfyUI lists models from, mounted read-only on argus-darkroom |
 | `MASK_PUBLISH` | `127.0.0.1:8109` | Host address and port for argus-mask. Loopback by default: mask has no authentication. The other `MASK_*` settings are in `.env.example` |
 | `DARKROOM_PUBLISH` | `127.0.0.1:8106` | Host address and port for argus-darkroom. Loopback by default: darkroom is not for public hosting |
 | `ATLAS_RECIPES_DIR` | `./recipes` | Host dir of style recipes, mounted read-only at `/data/recipes` on argus-atlas for its CLI; no API route reads them |
-| `LENS_SOURCE_PATH` | `/data` | Root the caption page's folder picker browses on lens (`GET /folders`), and the fence for folder and manifest captioning. `/data` covers curator's exports, whose manifests lens captions; `/data/images` keeps captioning off the exports and the quarry pool |
-| `ARGUS_ALLOWED_BACKENDS` | `ARGUS_BACKEND` | Backends a caption request may switch lens to (comma-separated). Set it empty to allow any registered backend, including the hosted ones that send the image to a provider |
+| `ARGUS_LENS_SOURCE_PATH` | `/data` | Root the caption page's folder picker browses on lens (`GET /folders`), and the fence for folder and manifest captioning. `/data` covers curator's exports, whose manifests lens captions; `/data/images` keeps captioning off the exports and the quarry pool |
+| `ARGUS_LENS_ALLOWED_BACKENDS` | `ARGUS_LENS_BACKEND` | Backends a caption request may switch lens to (comma-separated). Unset or empty allows only `ARGUS_LENS_BACKEND`, so list any others, including the hosted ones that send the image to a provider |
 | `ARGUS_ADMIN_TOKEN` | _(unset)_ | Bearer token for lens's `POST /admin/unload`, which argus-iris calls to free VRAM. Unset, the pinned lens 0.19 refuses the route (503) on every bind address, so iris can't evict it; a `LENS_TAG` older than 0.18 leaves it open to anyone who reaches lens |
 | `CURATOR_TAG` / `LENS_TAG` / `QUARRY_TAG` / `FORGE_TAG` / `PROOF_TAG` / `ATLAS_TAG` / `DARKROOM_TAG` / `SURVEY_TAG` / `SIGHTLINE_TAG` / `MASK_TAG` / `OLLAMA_TAG` | the checked release for each (see [the table above](#whole-suite-in-one-stack-recommended)) | Image tag per backend on the default pull path. `latest` follows each repo's newest release |
-| `LENS_CORS_ORIGINS` | _(unset)_ | Comma-separated browser origins lens accepts. Unset means `http://localhost:3000` only, and lens refuses writes from any unlisted origin with a 403, so set this for a LAN or public studio. Keep localhost in the list |
+| `ARGUS_LENS_CORS_ORIGINS` | _(unset)_ | Comma-separated browser origins lens accepts. Unset means `http://localhost:3000` only, and lens refuses writes from any unlisted origin with a 403, so set this for a LAN or public studio. Keep localhost in the list |
 | `LENS_EXTRAS` | `server,local` | pip extras for a **source build** only (`-f compose.build.yaml`); ignored on the default pull path (`server,openai,replicate` for a cloud-only image) |
 | `PROOF_EXTRAS` | `server,cli` | pip extras for a **source build** only (`-f compose.build.yaml`); `server,cli,score` adds the identity/quality/safety scorer stack |
 | `FRONTEND_PORT` / `LENS_PORT` / `CURATOR_PORT` | `3000` / `8100` / `8101` | Host ports |
@@ -480,6 +480,24 @@ Each package's own README and `docs/*.md` pages, and the suite's setup guides, a
 The `ARGUS_*` frontend variables are resolved **per request** from the container's
 environment, not baked into the client bundle, so `docker compose up -d frontend`
 applies a change without a rebuild — one published image deploys to any origin.
+
+### Renamed settings
+
+A service's own setting is now named `ARGUS_<SERVICE>_<NAME>` ([argus-cortex ADR-0010](https://github.com/smk762/argus-cortex/blob/dev/docs/adr/0010-name-service-variables-argus-service-and-declare-them.md)). An existing `.env` keeps working: compose reads the new name first, then the old one, and gives each container the value under both names, because the pinned images are from before their rename and read only the old one.
+
+| Service | Old name in `.env` | New name |
+|---|---|---|
+| lens | `ARGUS_BACKEND`, `ARGUS_ALLOWED_BACKENDS`, `ARGUS_IDLE_UNLOAD_S`, `ARGUS_REFINE`, `ARGUS_REFINE_*`, `ARGUS_OPENAI_COMPAT_*` | `ARGUS_LENS_…` in place of `ARGUS_…` |
+| lens | `WD14_MODEL_REPO`, `WD14_MODEL_SHA256`, `WD14_TAGS_SHA256` | `ARGUS_LENS_WD14_…` |
+| lens | `LENS_CORS_ORIGINS`, `LENS_TRUSTED_HOSTS`, `LENS_SOURCE_PATH`, `LENS_URL_ALLOWED_HOSTS`, `LENS_URL_FETCH` | `ARGUS_LENS_…` |
+| quarry | `QUARRY_MAX_GB`, `QUARRY_ALLOW_FETCH`, `QUARRY_CORS_ORIGINS` | `ARGUS_QUARRY_…` |
+| quarry | `COMMONS_USER_AGENT` | `ARGUS_QUARRY_USER_AGENT` |
+| forge | `FORGE_CORS_ORIGINS` | `ARGUS_FORGE_CORS_ORIGINS` |
+| proof | `PROOF_BACKEND`, `PROOF_NUDENET_URL` | `ARGUS_PROOF_…` |
+| atlas | `ATLAS_ALLOW_BAKE`, `ATLAS_ALLOW_OSM`, `ATLAS_OVERPASS_URL`, `ATLAS_CORS_ORIGINS` | `ARGUS_ATLAS_…` |
+| survey | `SURVEY_ALLOW_PROCESS`, `SURVEY_CORS_ORIGINS` | `ARGUS_SURVEY_…` |
+
+What only compose reads keeps its name: `*_TAG`, `*_PORT`, `*_PUBLISH`, `*_EXTRAS`, `PROOF_DEVMODE` and the host directories (`QUARRY_HOME`, `ATLAS_RECIPES_DIR`, `WD14_CACHE_DIR`). Running a service without compose, use the old name on a release from before its rename: lens 0.20.0, forge 0.5.0 and atlas 0.7.0 have it, and quarry up to 0.6.0, proof up to 0.10.0 and survey up to 0.4.0 don't.
 
 ### Opening the studio from another machine
 
@@ -502,7 +520,7 @@ from it. Two setups work:
   so on for `CURATOR_`, `QUARRY_SERVER_`, `FORGE_`, `PROOF_`, `ATLAS_` and
   `SURVEY_`), set each `ARGUS_*_BROWSER_URL` to `http://203.0.113.10:<port>`,
   and add the studio's origin to each `*_CORS_ORIGINS`. Anyone on that network can then call the backends directly.
-  Never set `DEVMODE` on such a stack. Leave `CURATOR_ALLOW_DELETE`, `CURATOR_ALLOW_MOVE` and `ATLAS_ALLOW_BAKE` off: with them on, anyone on the LAN can delete or move curator's files, or bake maps on the GPU. Set `ARGUS_ADMIN_TOKEN` before publishing `argus-lens` (`LENS_TAG` 0.19.1 refuses `POST /admin/unload` with 503 when unset; pins older than 0.18 leave it open). Note that curator still permits **Delete under-18 exposed** (`POST /scan/{id}/delete`) even without `CURATOR_ALLOW_DELETE` or `DEVMODE` (images ≥ 0.26 require `ARGUS_CURATOR_API_TOKEN` for writes).
+  Never set `DEVMODE` on such a stack. Leave `CURATOR_ALLOW_DELETE`, `CURATOR_ALLOW_MOVE` and `ARGUS_ATLAS_ALLOW_BAKE` off: with them on, anyone on the LAN can delete or move curator's files, or bake maps on the GPU. Set `ARGUS_ADMIN_TOKEN` before publishing `argus-lens` (`LENS_TAG` 0.19.1 refuses `POST /admin/unload` with 503 when unset; pins older than 0.18 leave it open). Note that curator still permits **Delete under-18 exposed** (`POST /scan/{id}/delete`) even without `CURATOR_ALLOW_DELETE` or `DEVMODE` (images ≥ 0.26 require `ARGUS_CURATOR_API_TOKEN` for writes).
 
 Loopback stops the network, not a page in your own browser. Lens, curator, forge
 and darkroom refuse a cross-site write and a DNS-rebound host (argus-cortex's

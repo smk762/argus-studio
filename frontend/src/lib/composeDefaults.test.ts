@@ -21,8 +21,12 @@ const code = (text: string) =>
 describe("handoff defaults", () => {
   it("an empty ARGUS_ALLOWED_BACKENDS does not widen to every backend", () => {
     const compose = code(read("compose.yaml"));
-    expect(compose).toMatch(/ARGUS_ALLOWED_BACKENDS=\$\{ARGUS_ALLOWED_BACKENDS:-\$\{ARGUS_BACKEND:-hybrid\}\}/);
-    expect(compose).not.toMatch(/ARGUS_ALLOWED_BACKENDS=\$\{ARGUS_ALLOWED_BACKENDS-\$\{/);
+    for (const name of ["ARGUS_LENS_ALLOWED_BACKENDS", "ARGUS_ALLOWED_BACKENDS"]) {
+      expect(compose).toContain(
+        `- ${name}=\${ARGUS_LENS_ALLOWED_BACKENDS:-\${ARGUS_ALLOWED_BACKENDS:-\${ARGUS_LENS_BACKEND:-\${ARGUS_BACKEND:-hybrid}}}}\n`,
+      );
+    }
+    expect(compose).not.toMatch(/ALLOWED_BACKENDS-/);
   });
 
   it("proof purge does not follow DEVMODE", () => {
@@ -59,7 +63,7 @@ describe("handoff defaults", () => {
 
   it("a trusted LAN leaves delete, move and bake off", () => {
     expect(read("README.md")).toContain(
-      "Leave `CURATOR_ALLOW_DELETE`, `CURATOR_ALLOW_MOVE` and `ATLAS_ALLOW_BAKE` off",
+      "Leave `CURATOR_ALLOW_DELETE`, `CURATOR_ALLOW_MOVE` and `ARGUS_ATLAS_ALLOW_BAKE` off",
     );
   });
 
