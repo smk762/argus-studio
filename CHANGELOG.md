@@ -48,7 +48,7 @@ All notable changes to argus-studio are recorded here. The format follows [Keep 
 
 ### Fixed
 
-- **The gallery's archive selection stops at 200**, the most one slice can hold, and says so. Switching archive clears the last one's filters and selection.
+- **The gallery's archive selection stops at 200**, which keeps the request URL a safe length, and says so. Switching archive clears the last one's filters and selection.
 - **A blank `HOME` no longer mounts lens's caches on the host's root folder.** They go beside `compose.yaml`.
 - **Curator starts again under compose.** Its image has run as uid 1000 since 0.26, but compose still put its caches under `/root`, which that user cannot enter, so it exited at start with a permission error. They are now under `/home/curator`. The host folders (`CURATOR_CACHE_HOST_DIR`, `HF_CACHE_DIR`, `INSIGHTFACE_DIR`) must be writable by uid 1000: run `chown` on any an older curator wrote as root.
 - **A wire schema with a single flat model generates its type.** Pydantic writes such a model as the schema's root, with no `$defs`, and `npm run wire:pull` crashed on it.
