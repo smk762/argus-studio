@@ -10,6 +10,7 @@ here. [CLAUDE.md](CLAUDE.md) keeps only what no check catches, including the row
 | Read a literal `process.env.NAME` in `src/` (only `NODE_ENV`, and `staticDemo.ts`'s one flag) | ESLint `no-restricted-syntax` (`eslint.config.mjs`) |
 | Give the release image a build-arg or the Dockerfile an `ARG` | `repoRules.test.ts` |
 | Set a renamed service setting in `compose.yaml` under only one of its two names, or under different values, while the pinned image predates the rename; or drop the old `.env` name's fallback | `repoRules.test.ts` |
+| Give curator an old setting name, drop an old `.env` name's fallback, or put its caches under `/root`, which its user cannot enter | `repoRules.test.ts` |
 | Publish a `compose.yaml` port on every interface by default (each is `${NAME_PUBLISH:-127.0.0.1:…}`, the frontend and sightline included) | `repoRules.test.ts` |
 | Tell operators to make the GPU lock directory world-writable (`-m 1777`) in compose, `.env.example` or README | `repoRules.test.ts` |
 | List the wire-drift PR's changed schemas before staging them, so new files go unnamed | `repoRules.test.ts` |

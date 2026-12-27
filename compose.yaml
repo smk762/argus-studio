@@ -39,6 +39,8 @@
 # the default tag is
 #   lens >= 0.20.0, forge >= 0.5.0, atlas >= 0.7.0, or
 #   quarry, proof, survey: the first release after 0.6.0, 0.10.0 and 0.4.0.
+# Curator's default tag has the rename, so its container gets only the new names. A CURATOR_TAG
+# below 0.29.0 ignores them: move it to 0.29.0 or newer.
 #
 # BUILD FROM LOCAL SOURCE (sibling repos checked out) — layer the override that
 # re-adds each backend's `build:` context. Requires ../argus-{curator,lens,...}:
@@ -349,7 +351,7 @@ services:
     # export flow hands off to it. /forge itself works without the curator —
     # point it at any export dir under the shared root.
     profiles: ["curator", "forge", "full"]
-    image: ghcr.io/smk762/argus-curator:${CURATOR_TAG:-0.27.0}
+    image: ghcr.io/smk762/argus-curator:${CURATOR_TAG:-0.29.0}
     ports:
       # Loopback by default, like darkroom; writes also take ARGUS_CURATOR_API_TOKEN. CURATOR_PUBLISH=0.0.0.0:8101 (or a LAN IP) opens it.
       - "${CURATOR_PUBLISH:-127.0.0.1:${CURATOR_PORT:-8101}}:8101"
@@ -360,46 +362,48 @@ services:
       argus.port: "8101"
     environment:
       - ARGUS_PEER=curator
-      - CURATOR_SOURCE_PATH=/data/images
+      - ARGUS_CURATOR_SCAN_ROOT=/data/images
       # Required for live-mode export: the server refuses /export outright when
       # the export root is unset. Matches the /data/out mount below, so the
       # ExportPanel's default dest resolves as the (root-equal) export root.
-      - CURATOR_EXPORT_PATH=/data/out
-      - CURATOR_CACHE_DIR=/root/.cache/argus_curator/scans
-      - HF_HOME=/root/.cache/huggingface
+      - ARGUS_CURATOR_EXPORT_ROOT=/data/out
+      # Curator images from 0.26 run as uid 1000 (HOME=/home/curator), which cannot enter /root. The host cache
+      # folders mounted below must be writable by that uid.
+      - ARGUS_CURATOR_CACHE_DIR=/home/curator/.cache/argus_curator/scans
+      - HF_HOME=/home/curator/.cache/huggingface
       # The image's default --cors permits only http://localhost:3000, which is
       # reproduced here as the fallback. Browsing from another machine? Add that
       # browser origin in .env, comma-separated, e.g.
-      #   CURATOR_CORS_ORIGINS=http://localhost:3000,http://203.0.113.10:3000
+      #   ARGUS_CURATOR_CORS_ORIGINS=http://localhost:3000,http://203.0.113.10:3000
       # (The argus-halo demo is same-origin behind Caddy and never needs this.)
-      - CURATOR_CORS_ORIGINS=${CURATOR_CORS_ORIGINS:-http://localhost:3000}
+      - ARGUS_CURATOR_CORS_ORIGINS=${ARGUS_CURATOR_CORS_ORIGINS:-${CURATOR_CORS_ORIGINS:-http://localhost:3000}}
       # Host names (no port) curator is reached by. Curator 0.27 refuses every
       # request, reads included, whose Host is a DNS name it doesn't list, and
       # the studio's server, darkroom and mask reach it as argus-curator, so that
       # name is always listed; anything you add in .env is kept after it.
-      - CURATOR_TRUSTED_HOSTS=argus-curator,${CURATOR_TRUSTED_HOSTS:-}
+      - ARGUS_CURATOR_TRUSTED_HOSTS=argus-curator,${ARGUS_CURATOR_TRUSTED_HOSTS:-${CURATOR_TRUSTED_HOSTS:-}}
       # Bearer token for every write (argus-cortex ADR-0012); unset, a curator
       # image that checks it refuses every write with 503. See ARGUS_LENS_API_TOKEN.
       - ARGUS_CURATOR_API_TOKEN=${ARGUS_CURATOR_API_TOKEN:-}
       # Destructive mode="move" is rejected unless enabled here. Left off so the
       # demo can't relocate source images; the ExportPanel disables the option
       # to match. Uncomment to permit it.
-      # - CURATOR_ALLOW_MOVE=1
+      # - ARGUS_CURATOR_ALLOW_MOVE=1
       # POST /scan/{id}/delete removes source files. Without this it takes only
       # frames curator reads as under 18 with exposure. Uncomment to let /curate
       # delete any selected image.
-      # - CURATOR_ALLOW_DELETE=1
-      # DEVMODE=1 allows the same delete. Set CURATOR_DEVMODE=0 to keep dev mode
+      # - ARGUS_CURATOR_ALLOW_DELETE=1
+      # DEVMODE=1 allows the same delete. Set ARGUS_CURATOR_DEVMODE=0 to keep dev mode
       # in the UI without it.
-      - CURATOR_DEVMODE=${CURATOR_DEVMODE-${ARGUS_DEVMODE-${DEVMODE:-}}}
+      - ARGUS_CURATOR_DEVMODE=${ARGUS_CURATOR_DEVMODE-${CURATOR_DEVMODE-${ARGUS_DEVMODE-${DEVMODE:-}}}}
       # Detector models, under the cache mount below. A file that isn't there
       # leaves that detector reported as unavailable. Build them with
       # `argus-curator fairface-convert`, `mivolo-convert`, `places365-convert`
       # and `garments-convert`.
-      - ARGUS_CURATOR_FAIRFACE_MODEL=/root/.cache/argus_curator/models/fairface_res34_race7.onnx
-      - ARGUS_CURATOR_MIVOLO_MODEL=/root/.cache/argus_curator/models/mivolo_v2_d1_384.onnx
-      - ARGUS_CURATOR_PLACES365_MODEL=/root/.cache/argus_curator/models/places365_resnet18.onnx
-      - ARGUS_CURATOR_GARMENTS_MODEL=/root/.cache/argus_curator/models/yolos_fashionpedia.onnx
+      - ARGUS_CURATOR_FAIRFACE_MODEL=/home/curator/.cache/argus_curator/models/fairface_res34_race7.onnx
+      - ARGUS_CURATOR_MIVOLO_MODEL=/home/curator/.cache/argus_curator/models/mivolo_v2_d1_384.onnx
+      - ARGUS_CURATOR_PLACES365_MODEL=/home/curator/.cache/argus_curator/models/places365_resnet18.onnx
+      - ARGUS_CURATOR_GARMENTS_MODEL=/home/curator/.cache/argus_curator/models/yolos_fashionpedia.onnx
       # NudeNet nudity check, on by default: curator's own URL if set, else the
       # suite-wide ARGUS_NUDENET_URL (the nudenet service below). `off` turns it
       # off for curator alone (argus-cortex peers; a blank value falls through).
@@ -446,9 +450,9 @@ services:
       - ${OUTPUT_DIR:-./out}:/data/out
       # Each cache has its own override, as lens's do: a host with no HOME (a service account, a systemd unit)
       # would otherwise mount /.cache/... on the host's root (compose only warns that HOME is blank).
-      - ${CURATOR_CACHE_HOST_DIR:-${HOME}/.cache/argus_curator}:/root/.cache/argus_curator
-      - ${HF_CACHE_DIR:-${HOME}/.cache/huggingface}:/root/.cache/huggingface
-      - ${INSIGHTFACE_DIR:-${HOME}/.insightface}:/root/.insightface
+      - ${CURATOR_CACHE_HOST_DIR:-${HOME}/.cache/argus_curator}:/home/curator/.cache/argus_curator
+      - ${HF_CACHE_DIR:-${HOME}/.cache/huggingface}:/home/curator/.cache/huggingface
+      - ${INSIGHTFACE_DIR:-${HOME}/.insightface}:/home/curator/.insightface
     restart: unless-stopped
 
   # The suite's one NudeNet (AGPL-3.0, notAI-tech/NudeNet): argus-retina's 640m
@@ -481,7 +485,7 @@ services:
       argus.port: "8103"
     environment:
       - ARGUS_PEER=forge
-      # Same deal as CURATOR_CORS_ORIGINS above: default mirrors the image's
+      # Same deal as ARGUS_CURATOR_CORS_ORIGINS above: default mirrors the image's
       # --cors (localhost:3000); add other browser origins comma-separated.
       - ARGUS_FORGE_CORS_ORIGINS=${ARGUS_FORGE_CORS_ORIGINS:-${FORGE_CORS_ORIGINS:-http://localhost:3000}}
       # Bearer token for every write (argus-cortex ADR-0012); unset, a forge
