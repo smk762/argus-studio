@@ -802,6 +802,8 @@ services:
       # age checks need curator's token (argus-cortex ADR-0012).
       # Cortex will not send that token over plain http unless the host is listed,
       # and curator is http://argus-curator:8101 on this network (as darkroom).
+      # This list hides the suite file's, so a plain-http GPU broker or echo must
+      # be listed in .env.
       ARGUS_CURATOR_API_TOKEN: ${ARGUS_CURATOR_API_TOKEN:-}
       ARGUS_PLAIN_HTTP_KEY_HOSTS: argus-curator:8101,${ARGUS_PLAIN_HTTP_KEY_HOSTS:-}
       # GPU leases through argus-iris.
