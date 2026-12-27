@@ -22,6 +22,7 @@ All notable changes to argus-studio are recorded here. The format follows [Keep 
   - **A mistyped on/off value stops darkroom, mask and puppet at start.** `DARKROOM_READ_ONLY=enabled` used to read as off. Use `1` or `0`.
   - **Read-only can come from the suite file.** Compose no longer forces it off for these three, so an `ARGUS_DARKROOM_READ_ONLY=1` there takes effect. All three now read their other settings from that file too.
   - **Mask with argus-echo:** set `ECHO_API_TOKEN` and, for cloned voices or Grok, `ARGUS_MASK_TTS_CLONE_TOKEN` before you update echo to 0.5.0. Compose passes both on now.
+  - **Mask with a GPU broker or echo on plain http:** list its `host:port` in `ARGUS_PLAIN_HTTP_KEY_HOSTS` in `.env`. Compose now gives mask that setting, as it does darkroom, so a list kept only in the suite file no longer reaches it and the broker is sent no token.
   - **Mask with Audio2Face:** the server's port is 8112 (was 8110), and it needs a token. Set `ARGUS_MASK_A2F_TOKEN` to its `A2F_TOKEN`.
 - **Compose runs lens 0.20.1** (was 0.19.1), **forge 0.5.0** (0.2.0), **atlas 0.7.0** (0.3.1), **quarry 0.7.0** (0.4.0), **proof 0.11.0** (0.9.0), **survey 0.5.0** (0.1.1) and **argus-retina-nudenet 0.5.0** (0.4.0). When you upgrade:
   - **If your `.env` sets one of these `*_TAG`s, move it up.** An older image ignores the new setting names (next entry).

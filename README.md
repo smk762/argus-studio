@@ -427,7 +427,7 @@ Each package's own README and `docs/*.md` pages, and the suite's setup guides, a
 | `ARGUS_LIGHTBOX_URL`, `ARGUS_CULL_URL`, `ARGUS_SAFELIGHT_URL`, `ARGUS_SIGHTLINE_URL`, `ARGUS_MASK_UI_URL`, `ARGUS_ASSAY_URL`, `ARGUS_PUPPET_UI_URL` | _(empty)_ | Footer links to the standalone demo UIs, to argus-sightline (the `survey` profile, `:3107`), to argus-mask's viewer (the `mask` profile, `:8109`) to argus-assay, argus-mint's UI (`:3108`, also linked from `/darkroom`), and to argus-puppet's demo UI (also linked from `/curate` and `/proof`). A UI left empty gets no link |
 | `ARGUS_LENS_API_TOKEN` / `ARGUS_CURATOR_API_TOKEN` / `ARGUS_FORGE_API_TOKEN` / `ARGUS_PROOF_API_TOKEN` | _(unset)_ | Service tokens (argus-cortex ADR-0012). Compose gives each to its service and to the studio's server, which adds it to the writes the browser sends through `/api/svc/<service>`; the browser never holds it. Each service refuses every write with 503 while its token is unset, and with 401 when the studio doesn't send it. `LENS_API_TOKEN` is lens's older name. Set them in `.env`: the studio's server can't read the suite file |
 | `ARGUS_LENS_URL` / `ARGUS_CURATOR_URL` / `ARGUS_FORGE_URL` / `ARGUS_PROOF_URL` | `http://localhost:810x`; compose `http://argus-<service>:810x` | The **server** URL the studio's server forwards those writes to. Not the browser's URL |
-| `ARGUS_PLAIN_HTTP_KEY_HOSTS` | compose: the four services' names | Hosts the studio's server may send a token to over plain http, beyond loopback (`host` or `host:port`, comma-separated). Lens, curator, proof and atlas read it too: a GPU broker on plain http must be listed, or they send it no token and use the lock file |
+| `ARGUS_PLAIN_HTTP_KEY_HOSTS` | compose: the four services' names | Hosts the studio's server may send a token to over plain http, beyond loopback (`host` or `host:port`, comma-separated). Lens, curator, proof, atlas, darkroom and mask read it too: a GPU broker on plain http must be listed, or they send it no token and get no lease from it. Set it in `.env`: compose always gives darkroom and mask a list of their own, which hides the suite file's |
 | `ARGUS_STUDIO_TRUSTED_HOSTS` | _(empty)_ | Host names (no port) the studio is browsed by, when that isn't `localhost` or an IP address: the studio's server forwards a write only from its own page, and refuses a DNS name it isn't given here, against DNS rebinding |
 | `ARGUS_CSP` | `enforce` | The nonce-based Content-Security-Policy on every page: `enforce`, `report-only` (logs violations to the console) or `off`. X-Frame-Options, nosniff and Referrer-Policy are sent in every mode |
 | `DEVMODE` (or `ARGUS_DEVMODE`, which wins) | _(unset)_ | Offers SingGuard's `adult-*` policies on `/curate` and `/darkroom`, and lets curator and darkroom delete anything (darkroom's Delete record / Delete everything). Every delete still asks first. `ARGUS_DEVMODE` is read first, so `ARGUS_DEVMODE=0` turns off a `DEVMODE=1`. `ARGUS_CURATOR_DEVMODE=0` / `ARGUS_DARKROOM_DEVMODE=0` keep the policies without that service's deletes. `/proof`'s purge does not follow this switch: set `PROOF_DEVMODE=1` to open it ([ADR 0017](docs/adr/0017-proof-purge-does-not-follow-devmode.md)) |
@@ -553,6 +553,11 @@ An **empty string** means the origin root (`/scan/folder` instead of
 service exposes `/health`, curator and lens both expose `/folders`, and curator
 and quarry both expose `/thumb`, so a shared root is ambiguous. Use prefixes when
 more than one service sits behind the proxy.
+
+Name the proxy's origin (`https://studio.example.org`) in `ARGUS_ATLAS_CORS_ORIGINS` and
+`ARGUS_DARKROOM_CORS_ORIGINS`. The browser writes to those two directly, and they refuse a write from a DNS name they
+aren't given with a 403, even on the page's own origin (atlas since 0.7.0). For lens, curator, forge and proof, put
+the host name (no port) in `ARGUS_STUDIO_TRUSTED_HOSTS`: their writes go through the studio's server.
 
 A proxy must pass the page's `Content-Security-Policy` header through untouched.
 Each page carries a per-request nonce, and the inline script that hands the
