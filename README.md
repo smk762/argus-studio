@@ -63,13 +63,13 @@ Override one with its `*_TAG` var in `.env` (see `.env.example`):
 | Service | Var | Default |
 |---|---|---|
 | argus-curator | `CURATOR_TAG` | `0.29.0` (`0.29.0-gpu` under `compose.gpu.yaml`) |
-| argus-lens | `LENS_TAG` | `0.19.1` |
-| argus-quarry | `QUARRY_TAG` | `0.4.0` |
-| argus-forge | `FORGE_TAG` | `0.2.0` (`0.2.0-train` under `compose.train.yaml`) |
-| argus-proof | `PROOF_TAG` | `0.9.0` |
-| argus-atlas | `ATLAS_TAG` | `0.3.1` |
+| argus-lens | `LENS_TAG` | `0.20.0` |
+| argus-quarry | `QUARRY_TAG` | `0.7.0` |
+| argus-forge | `FORGE_TAG` | `0.5.0` (`0.5.0-train` under `compose.train.yaml`) |
+| argus-proof | `PROOF_TAG` | `0.11.0` |
+| argus-atlas | `ATLAS_TAG` | `0.7.0` |
 | argus-darkroom | `DARKROOM_TAG` | `0.4.0` |
-| argus-survey | `SURVEY_TAG` | `0.1.1` |
+| argus-survey | `SURVEY_TAG` | `0.5.0` |
 | argus-sightline | `SIGHTLINE_TAG` | `0.1.1` |
 | argus-mask | `MASK_TAG` | `0.5.0` |
 | Ollama | `OLLAMA_TAG` | `0.40.16` |
@@ -288,7 +288,7 @@ Open [http://localhost:3000](http://localhost:3000) (captioning) or [http://loca
 
 ### Proof (`/proof`)
 
-Review post-training LoRA evaluation runs from [argus-proof](https://github.com/smk762/argus-proof) (`ARGUS_PROOF_BROWSER_URL`, default `http://localhost:8104`). A run browser lists scored runs; the selected run shows its pass/fail **verdict**, group-collapsed pass-rate, per-metric means (identity / adherence / quality / preference / safety), diversity, and scorer provenance. Below it is the **human-in-the-loop review**: a keyboard-first grid (`1`–`5` rate, `0` clear, arrows move) with a 5-star rating and a structured, multi-label reject taxonomy (deformation / decoherence / ID-not-applied / …) captured as structured codes, not free text. **Blind mode** hides each sample's checkpoint/weight/epoch/seed and randomises order to remove expectation bias, revealing provenance after you rate; the borderline (needs-review) band is surfaced first via the automated pre-pass. Saving folds the ratings + reasons + rater id back into the report and recomputes the verdict (`POST /report/{id}/hitl`). Keep `PROOF_DEVMODE=0` (active in `.env.example`) and avoid browsing untrusted sites while running older `argus-proof` releases (< 0.9.0), which accept any origin without cross-site write refusal (ADR 0015); the pinned 0.9.0 adds `cross_site_refuse` and `ARGUS_PROOF_API_TOKEN`. Demo mode reviews a bundled sample report with no backend; run the server with the `proof` profile, or standalone:
+Review post-training LoRA evaluation runs from [argus-proof](https://github.com/smk762/argus-proof) (`ARGUS_PROOF_BROWSER_URL`, default `http://localhost:8104`). A run browser lists scored runs; the selected run shows its pass/fail **verdict**, group-collapsed pass-rate, per-metric means (identity / adherence / quality / preference / safety), diversity, and scorer provenance. Below it is the **human-in-the-loop review**: a keyboard-first grid (`1`–`5` rate, `0` clear, arrows move) with a 5-star rating and a structured, multi-label reject taxonomy (deformation / decoherence / ID-not-applied / …) captured as structured codes, not free text. **Blind mode** hides each sample's checkpoint/weight/epoch/seed and randomises order to remove expectation bias, revealing provenance after you rate; the borderline (needs-review) band is surfaced first via the automated pre-pass. Saving folds the ratings + reasons + rater id back into the report and recomputes the verdict (`POST /report/{id}/hitl`). Proof's writes need `ARGUS_PROOF_API_TOKEN` and are refused from another site. `PROOF_DEVMODE=1` adds the purge; keep it at `0` (as in `.env.example`) otherwise, and never use a `PROOF_TAG` below 0.9.0 with it, since those accept a write from any site (ADR 0015). Demo mode reviews a bundled sample report with no backend; run the server with the `proof` profile, or standalone:
 
 ```bash
 pip install "argus-proof[server]"
@@ -393,9 +393,7 @@ lens, curator, forge or proof goes to the studio's own server instead, at
 (`ARGUS_LENS_URL` and so on) with that service's token added, so the token never
 reaches the browser ([ADR 0016](docs/adr/0016-writes-to-token-guarded-services-go-through-the-studio-server.md)).
 Darkroom and atlas writes go straight from the browser to those backends.
-Darkroom refuses a cross-site write; proof's own server still accepts every CORS
-origin and does not refuse cross-site writes, so the studio hop is what checks
-`Origin` on the proof writes it forwards.
+Each of these services also refuses a cross-site write itself.
 
 Argus Studio is a thin frontend-only wrapper. It sends JSON requests to the `argus-lens` and `argus-curator` HTTP servers and renders results. No backend code lives in this repo — the suite `compose.yaml` runs the backends from published GHCR images by default (or builds them from their sibling repositories when you layer `compose.build.yaml`).
 
@@ -426,12 +424,12 @@ Each package's own README and `docs/*.md` pages, and the suite's setup guides, a
 | `ARGUS_DARKROOM_BROWSER_URL` | `http://localhost:8106` | URL the **browser** uses to reach argus-darkroom (the `/darkroom` generation view) |
 | `ARGUS_ATLAS_BROWSER_URL` | `http://localhost:8105` | URL the **browser** uses to reach argus-atlas (the `/atlas` map-bake view) |
 | `ARGUS_LIGHTBOX_URL`, `ARGUS_CULL_URL`, `ARGUS_SAFELIGHT_URL`, `ARGUS_SIGHTLINE_URL`, `ARGUS_MASK_UI_URL`, `ARGUS_ASSAY_URL`, `ARGUS_PUPPET_UI_URL` | _(empty)_ | Footer links to the standalone demo UIs, to argus-sightline (the `survey` profile, `:3107`), to argus-mask's viewer (the `mask` profile, `:8109`) to argus-assay, argus-mint's UI (`:3108`, also linked from `/darkroom`), and to argus-puppet's demo UI (also linked from `/curate` and `/proof`). A UI left empty gets no link |
-| `ARGUS_LENS_API_TOKEN` / `ARGUS_CURATOR_API_TOKEN` / `ARGUS_FORGE_API_TOKEN` / `ARGUS_PROOF_API_TOKEN` | _(unset)_ | Service tokens (argus-cortex ADR-0012). Compose gives each to its service and to the studio's server, which adds it to the writes the browser sends through `/api/svc/<service>`; the browser never holds it. An image that checks its token refuses every write with 503 while it is unset, and with 401 when the studio doesn't send it. `LENS_API_TOKEN` is lens's older name. Set them in `.env`: the studio's server can't read the suite file |
+| `ARGUS_LENS_API_TOKEN` / `ARGUS_CURATOR_API_TOKEN` / `ARGUS_FORGE_API_TOKEN` / `ARGUS_PROOF_API_TOKEN` | _(unset)_ | Service tokens (argus-cortex ADR-0012). Compose gives each to its service and to the studio's server, which adds it to the writes the browser sends through `/api/svc/<service>`; the browser never holds it. Each service refuses every write with 503 while its token is unset, and with 401 when the studio doesn't send it. `LENS_API_TOKEN` is lens's older name. Set them in `.env`: the studio's server can't read the suite file |
 | `ARGUS_LENS_URL` / `ARGUS_CURATOR_URL` / `ARGUS_FORGE_URL` / `ARGUS_PROOF_URL` | `http://localhost:810x`; compose `http://argus-<service>:810x` | The **server** URL the studio's server forwards those writes to. Not the browser's URL |
-| `ARGUS_PLAIN_HTTP_KEY_HOSTS` | compose: the four services' names | Hosts the studio's server may send a token to over plain http, beyond loopback (`host` or `host:port`, comma-separated) |
+| `ARGUS_PLAIN_HTTP_KEY_HOSTS` | compose: the four services' names | Hosts the studio's server may send a token to over plain http, beyond loopback (`host` or `host:port`, comma-separated). Lens, curator, proof and atlas read it too: a GPU broker on plain http must be listed, or they send it no token and use the lock file |
 | `ARGUS_STUDIO_TRUSTED_HOSTS` | _(empty)_ | Host names (no port) the studio is browsed by, when that isn't `localhost` or an IP address: the studio's server forwards a write only from its own page, and refuses a DNS name it isn't given here, against DNS rebinding |
 | `ARGUS_CSP` | `enforce` | The nonce-based Content-Security-Policy on every page: `enforce`, `report-only` (logs violations to the console) or `off`. X-Frame-Options, nosniff and Referrer-Policy are sent in every mode |
-| `DEVMODE` (or `ARGUS_DEVMODE`, which wins) | _(unset)_ | Offers SingGuard's `adult-*` policies on `/curate` and `/darkroom`, and lets curator and darkroom delete anything (darkroom's Delete record / Delete everything). Every delete still asks first. `ARGUS_DEVMODE` is read first, so `ARGUS_DEVMODE=0` turns off a `DEVMODE=1`. `ARGUS_CURATOR_DEVMODE=0` / `DARKROOM_DEVMODE=0` keep the policies without that service's deletes. `/proof`'s purge does not follow this switch: set `PROOF_DEVMODE=1` to open it. Proof accepts every origin and doesn't refuse cross-site writes yet, so leave `PROOF_DEVMODE=0` if the browser visits other sites ([ADR 0015](docs/adr/0015-loopback-stops-the-network-not-the-browser.md)) |
+| `DEVMODE` (or `ARGUS_DEVMODE`, which wins) | _(unset)_ | Offers SingGuard's `adult-*` policies on `/curate` and `/darkroom`, and lets curator and darkroom delete anything (darkroom's Delete record / Delete everything). Every delete still asks first. `ARGUS_DEVMODE` is read first, so `ARGUS_DEVMODE=0` turns off a `DEVMODE=1`. `ARGUS_CURATOR_DEVMODE=0` / `DARKROOM_DEVMODE=0` keep the policies without that service's deletes. `/proof`'s purge does not follow this switch: set `PROOF_DEVMODE=1` to open it ([ADR 0017](docs/adr/0017-proof-purge-does-not-follow-devmode.md)) |
 | `ARGUS_CURATOR_ALLOW_MOVE` / `ARGUS_CURATOR_ALLOW_DELETE` | _(commented out)_ | Let the curator `move` source images on export / delete any selected image. Uncomment them in `compose.yaml` |
 | `ARGUS_CURATOR_UI_MODE` | `demo` | `demo` (bundled sample, no backend) or `live` (real scans/exports) |
 | `ARGUS_FORGE_UI_MODE` | curator mode | `/forge`'s own mode: `live` renders configs from real exports via argus-forge |
@@ -452,8 +450,8 @@ Each package's own README and `docs/*.md` pages, and the suite's setup guides, a
 | `ARGUS_LENS_REFINE_MODEL` / `ARGUS_LENS_REFINE_BASE_URL` / `ARGUS_LENS_REFINE_API_KEY` | `qwen3:8b` / `http://ollama:11434/v1` (the bundled Ollama) / _(unset)_ | Chat model that rewrites lens's training captions; every rewrite is validated and falls back to the deterministic caption. The `ollama-pull` job pulls `ARGUS_LENS_REFINE_MODEL` |
 | `ARGUS_LENS_REFINE_VARIANTS` | `training,training_prose` | Variants lens refines; add `identity,wardrobe,setting,action` for cleaner category captions |
 | `ARGUS_LENS_IDLE_UNLOAD_S` | _(unset)_ | Lens frees its VRAM after this many idle seconds when it shares a GPU with ComfyUI |
-| `ARGUS_GPU_BROKER_URL` / `ARGUS_GPU_BROKER_TOKEN` | _(unset)_ | argus-iris, the suite's GPU broker: lens and curator ask it for each lease, with the lock file as its fallback. Unset, nothing is gated |
-| `ARGUS_GPU_COORDINATOR` | _(unset)_ | An override: `lease` makes lens, curator and proof take turns through the lock file on a GPU host with no broker. It wins over a broker URL, so leave it unset with one |
+| `ARGUS_GPU_BROKER_URL` / `ARGUS_GPU_BROKER_TOKEN` | _(unset)_ | argus-iris, the suite's GPU broker: lens, curator, proof, atlas, darkroom and mask ask it for each lease, with the lock file as its fallback. Unset, nothing is gated |
+| `ARGUS_GPU_COORDINATOR` | _(unset)_ | An override: `lease` makes lens and curator take turns through the lock file on a GPU host with no broker. It wins over a broker URL, so leave it unset with one |
 | `IMMICH_URL` / `IMMICH_API_KEY` | _(unset)_ | Enable the Immich integration on argus-lens (album captioning + pull-to-dataset) |
 | `DEM_DIR` | `./dem` | Host dir of DEMs and vector layers, mounted at `/data/dem` on argus-atlas |
 | `ARGUS_COMFYUI_URL` | `http://host.docker.internal:8188` | The ComfyUI proof, atlas and darkroom render with, as the container reaches it. `COMFYUI_BASE_URL` is the older name, still read |
@@ -467,7 +465,7 @@ Each package's own README and `docs/*.md` pages, and the suite's setup guides, a
 | `ATLAS_RECIPES_DIR` | `./recipes` | Host dir of style recipes, mounted read-only at `/data/recipes` on argus-atlas for its CLI; no API route reads them |
 | `ARGUS_LENS_SOURCE_PATH` | `/data` | Root the caption page's folder picker browses on lens (`GET /folders`), and the fence for folder and manifest captioning. `/data` covers curator's exports, whose manifests lens captions; `/data/images` keeps captioning off the exports and the quarry pool |
 | `ARGUS_LENS_ALLOWED_BACKENDS` | `ARGUS_LENS_BACKEND` | Backends a caption request may switch lens to (comma-separated). Unset or empty allows only `ARGUS_LENS_BACKEND`, so list any others, including the hosted ones that send the image to a provider |
-| `ARGUS_ADMIN_TOKEN` | _(unset)_ | Bearer token for lens's `POST /admin/unload`, which argus-iris calls to free VRAM. Unset, the pinned lens 0.19 refuses the route (503) on every bind address, so iris can't evict it; a `LENS_TAG` older than 0.18 leaves it open to anyone who reaches lens |
+| `ARGUS_ADMIN_TOKEN` | _(unset)_ | Bearer token for lens's `POST /admin/unload`, which argus-iris calls to free VRAM. Unset, lens refuses the route (503) on every bind address, so iris can't evict it; a `LENS_TAG` older than 0.18 leaves it open to anyone who reaches lens |
 | `CURATOR_TAG` / `LENS_TAG` / `QUARRY_TAG` / `FORGE_TAG` / `PROOF_TAG` / `ATLAS_TAG` / `DARKROOM_TAG` / `SURVEY_TAG` / `SIGHTLINE_TAG` / `MASK_TAG` / `OLLAMA_TAG` | the checked release for each (see [the table above](#whole-suite-in-one-stack-recommended)) | Image tag per backend on the default pull path. `latest` follows each repo's newest release |
 | `ARGUS_LENS_CORS_ORIGINS` | _(unset)_ | Comma-separated browser origins lens accepts. Unset means `http://localhost:3000` only, and lens refuses writes from any unlisted origin with a 403, so set this for a LAN or public studio. Keep localhost in the list |
 | `LENS_EXTRAS` | `server,local` | pip extras for a **source build** only (`-f compose.build.yaml`); ignored on the default pull path (`server,openai,replicate` for a cloud-only image) |
@@ -483,7 +481,7 @@ applies a change without a rebuild — one published image deploys to any origin
 
 ### Renamed settings
 
-A service's own setting is now named `ARGUS_<SERVICE>_<NAME>` ([argus-cortex ADR-0010](https://github.com/smk762/argus-cortex/blob/dev/docs/adr/0010-name-service-variables-argus-service-and-declare-them.md)). An existing `.env` keeps working: compose reads the new name first, then the old one, and gives each container the value under both names, because the pinned images are from before their rename and read only the old one. Curator is the exception: its pinned 0.29.0 has the rename, so its container gets only the new names, and a `CURATOR_TAG` below 0.29.0 in your `.env` must move up.
+A service's own setting is now named `ARGUS_<SERVICE>_<NAME>` ([argus-cortex ADR-0010](https://github.com/smk762/argus-cortex/blob/dev/docs/adr/0010-name-service-variables-argus-service-and-declare-them.md)). An existing `.env` keeps working: compose reads the new name first, then the old one. Each container gets only the new name, and an image from before its rename ignores that without a word, which can leave a guard off. So a `*_TAG` in your `.env` must be at least curator 0.29.0, lens 0.20.0, forge 0.5.0, atlas 0.7.0, quarry 0.7.0, proof 0.11.0 and survey 0.5.0.
 
 | Service | Old name in `.env` | New name |
 |---|---|---|
@@ -498,7 +496,17 @@ A service's own setting is now named `ARGUS_<SERVICE>_<NAME>` ([argus-cortex ADR
 | atlas | `ATLAS_ALLOW_BAKE`, `ATLAS_ALLOW_OSM`, `ATLAS_OVERPASS_URL`, `ATLAS_CORS_ORIGINS` | `ARGUS_ATLAS_…` |
 | survey | `SURVEY_ALLOW_PROCESS`, `SURVEY_CORS_ORIGINS` | `ARGUS_SURVEY_…` |
 
-What only compose reads keeps its name: `*_TAG`, `*_PORT`, `*_PUBLISH`, `*_EXTRAS`, `PROOF_DEVMODE` and the host directories (`QUARRY_HOME`, `ATLAS_RECIPES_DIR`, `WD14_CACHE_DIR`). Running a service without compose, use the old name on a release from before its rename: lens 0.20.0, forge 0.5.0 and atlas 0.7.0 have it, and quarry up to 0.6.0, proof up to 0.10.0 and survey up to 0.4.0 don't.
+What only compose reads keeps its name: `*_TAG`, `*_PORT`, `*_PUBLISH`, `*_EXTRAS`, `PROOF_DEVMODE` and the host directories (`QUARRY_HOME`, `ATLAS_RECIPES_DIR`, `WD14_CACHE_DIR`). Running an older release without compose, use the old name.
+
+### File ownership
+
+The images don't run as root: lens, curator, forge, proof and atlas run as uid 1000, survey as `UID:GID` from `.env` (1000:1000 by default) and quarry as uid 10001. Forge before 0.5.0 and atlas before 0.7.0 ran as root, so after moving up from those, files they wrote and directories Docker created for them belong to root, and a write to them fails with a permission error. Hand them over once, with your own `OUTPUT_DIR` and `DEM_DIR` if you set them:
+
+```bash
+sudo find ./out ./dem -user root -exec chown -h 1000:1000 {} +
+```
+
+On a new checkout, create them before the first `up` (`mkdir -p out dem`), or Docker makes them as root. If your own uid isn't 1000, make both writable by uid 1000.
 
 ### Opening the studio from another machine
 
@@ -521,12 +529,13 @@ from it. Two setups work:
   so on for `CURATOR_`, `QUARRY_SERVER_`, `FORGE_`, `PROOF_`, `ATLAS_` and
   `SURVEY_`), set each `ARGUS_*_BROWSER_URL` to `http://203.0.113.10:<port>`,
   and add the studio's origin to each `*_CORS_ORIGINS`. Anyone on that network can then call the backends directly.
-  Never set `DEVMODE` on such a stack. Leave `ARGUS_CURATOR_ALLOW_DELETE`, `ARGUS_CURATOR_ALLOW_MOVE` and `ARGUS_ATLAS_ALLOW_BAKE` off: with them on, anyone on the LAN can delete or move curator's files, or bake maps on the GPU. Set `ARGUS_ADMIN_TOKEN` before publishing `argus-lens` (`LENS_TAG` 0.19.1 refuses `POST /admin/unload` with 503 when unset; pins older than 0.18 leave it open). Note that curator still permits **Delete under-18 exposed** (`POST /scan/{id}/delete`) even without `CURATOR_ALLOW_DELETE` or `DEVMODE` (images ≥ 0.26 require `ARGUS_CURATOR_API_TOKEN` for writes).
+  Never set `DEVMODE` on such a stack. Leave `ARGUS_CURATOR_ALLOW_DELETE`, `ARGUS_CURATOR_ALLOW_MOVE` and `ARGUS_ATLAS_ALLOW_BAKE` off: with them on, anyone on the LAN can delete or move curator's files, or bake maps on the GPU. Set `ARGUS_ADMIN_TOKEN` before publishing `argus-lens` (lens refuses `POST /admin/unload` with 503 when it is unset; a `LENS_TAG` older than 0.18 leaves it open). Note that curator still permits **Delete under-18 exposed** (`POST /scan/{id}/delete`) even without `ARGUS_CURATOR_ALLOW_DELETE` or `DEVMODE` (images ≥ 0.26 require `ARGUS_CURATOR_API_TOKEN` for writes).
 
-Loopback stops the network, not a page in your own browser. Lens, curator, forge
-and darkroom refuse a cross-site write and a DNS-rebound host (argus-cortex's
-`cross_site_refuse`); proof and atlas don't yet, so keep `DEVMODE` off while you
-browse other sites if proof is running (ADR 0015).
+Loopback stops the network, not a page in your own browser (ADR 0015). Lens,
+curator, forge, proof, atlas and darkroom refuse a cross-site write and a
+DNS-rebound host themselves (argus-cortex's `cross_site_refuse`). Quarry wants its
+token on a fetch. Survey has neither check, so leave `ARGUS_SURVEY_ALLOW_PROCESS`
+off while you browse other sites.
 
 Behind a reverse proxy, give each service a **path prefix** on the proxy's origin:
 

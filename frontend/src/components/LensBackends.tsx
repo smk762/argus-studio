@@ -63,7 +63,7 @@ export function LensBackends({ info, choice, onChoose }: Props) {
           {info.default ? (
             <>
               Requests use <code className="font-mono">{info.default}</code> unless another is picked above. The
-              server decides which it allows (<code className="font-mono">ARGUS_ALLOWED_BACKENDS</code>).
+              server decides which it allows (<code className="font-mono">ARGUS_LENS_ALLOWED_BACKENDS</code>).
             </>
           ) : (
             <>

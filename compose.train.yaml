@@ -15,21 +15,27 @@
 #
 # Kept apart from compose.gpu.yaml, so adding GPUs for lens and curator never
 # arms training as a side effect. Public demos stay read-only: never layer
-# this on one. Forge does not take the lens/curator GPU lease, so one training
-# run holds the card until it ends; /forge refuses to start a second.
+# this on one. Forge takes no GPU lease here: one training run holds the card
+# until it ends, and /forge refuses to start a second. (Forge 0.5 can ask
+# argus-iris, but its tenant file names one node, so this stack doesn't set it up.)
+#
+# Starting a run is a write, so it needs ARGUS_FORGE_API_TOKEN in .env.
 #
 # A run trains the config `POST /config` wrote into <export>/forge/<trainer>/
 # (Generate + write on /forge), and its LoRA lands in
 # <export>/forge/kohya/output/ under OUTPUT_DIR.
 services:
   argus-forge:
-    image: ghcr.io/smk762/argus-forge:${FORGE_TAG:-0.2.0}-train
+    image: ghcr.io/smk762/argus-forge:${FORGE_TAG:-0.5.0}-train
     environment:
       - ARGUS_FORGE_READONLY=0
     init: true
     shm_size: "8g"
     volumes:
-      - forge-hf-cache:/root/.cache/huggingface
+      # The image runs as uid 1000 (HOME=/home/forge) and owns this directory, so
+      # Docker gives a new volume here that owner. A volume on the huggingface
+      # directory inside it, which the image lacks, would belong to root.
+      - forge-cache:/home/forge/.cache
     deploy:
       resources:
         reservations:
@@ -39,4 +45,4 @@ services:
               capabilities: [gpu]
 
 volumes:
-  forge-hf-cache:
+  forge-cache:

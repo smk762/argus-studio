@@ -112,7 +112,7 @@ export function allowsFolderWrites(health: LensHealth | null | undefined): Capab
 }
 
 const NO_SOURCE_ROOT =
-  "This lens has no source root configured, so it refuses folder captioning and Immich pulls (start it with --source-root or LENS_SOURCE_PATH).";
+  "This lens has no source root configured, so it refuses folder captioning and Immich pulls (start it with --source-root or ARGUS_LENS_SOURCE_PATH).";
 
 /** Fetch the lens captioning profiles, including hybrid tag↔prose presets (GET /profiles). */
 export async function getLensProfiles(signal?: AbortSignal): Promise<LensProfiles> {

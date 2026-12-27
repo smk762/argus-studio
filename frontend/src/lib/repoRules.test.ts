@@ -488,10 +488,18 @@ describe("repo rules", () => {
     }
   });
 
-  it.skipIf(!hasRepo)("compose sets each renamed setting under both names, and .env may use either", () => {
+  it.skipIf(!hasRepo)("compose passes each renamed setting under its new name only, and .env may use either", () => {
     // An image from before its rename (argus-cortex ADR-0010) ignores the new name without a word, so a guard such
-    // as a CORS list or the captioning fence would fall back to its default. Drop a pair's old name here and in
-    // compose.yaml once the default tag has the rename (compose.yaml, RENAMED SETTINGS).
+    // as a CORS list or the captioning fence would fall back to its default. So each default tag has its rename
+    // (compose.yaml, RENAMED SETTINGS), and the old name stays on the host side alone.
+    const renamedIn: Record<string, [number, number]> = {
+      lens: [0, 20],
+      quarry: [0, 7],
+      forge: [0, 5],
+      proof: [0, 11],
+      atlas: [0, 7],
+      survey: [0, 5],
+    };
     const own = (service: string, ...names: string[]) =>
       names.map((n) => [`ARGUS_${service}_${n}`, `${service}_${n}`] as const);
     const lens = (...names: string[]) => names.map((n) => [`ARGUS_LENS_${n}`, `ARGUS_${n}`] as const);
@@ -518,12 +526,15 @@ describe("repo rules", () => {
     const blocks = composeServices(code(read(join(repo, "compose.yaml"))));
     const example = code(read(join(repo, ".env.example")));
     for (const [service, renamed] of Object.entries(pairs)) {
+      const [, image, major, minor] = /argus-(\w+):\$\{[A-Z]+_TAG:-(\d+)\.(\d+)\./.exec(blocks[service])!;
+      const [minMajor, minMinor] = renamedIn[image];
+      expect(+major > minMajor || (+major === minMajor && +minor >= minMinor), `${service} default tag`).toBe(true);
       const env = Object.fromEntries(
         [...blocks[service].matchAll(/^ {6}(?:- )?([A-Z][A-Z0-9_]*)(?:=|: )(.*)$/gm)].map((m) => [m[1], m[2].trim()]),
       );
       for (const [name, old] of renamed) {
         expect(env[name], `${service} ${name}`).toBeDefined();
-        expect(env[old], `${service} ${old}`).toBe(env[name]);
+        expect(env[old], `${service} ${old}`).toBeUndefined();
         // A host-side value reads the new name, then the old; a fixed container path reads neither.
         if (env[name].includes("${")) expect(env[name]).toMatch(new RegExp(`^\\$\\{${name}:-\\$\\{${old}:-.*\\}\\}$`));
         if (env[name].includes("${")) expect(example, `.env.example ${old}`).not.toMatch(new RegExp(`^${old}=`, "m"));
@@ -553,6 +564,19 @@ describe("repo rules", () => {
     );
     // The image runs as uid 1000, which cannot enter /root: a cache there stops curator at start.
     expect(block).not.toContain("/root");
+  });
+
+  it.skipIf(!hasRepo)("the suite file stays out of forge, survey and quarry, and the trainer's cache is its user's", () => {
+    // /etc/argus/suite.env holds other services' tokens. Forge's trainer shares its container, and the other two need
+    // nothing from it.
+    const blocks = composeServices(code(read(join(repo, "compose.yaml"))));
+    for (const name of ["argus-forge", "argus-survey", "argus-quarry", "argus-quarry-server"]) {
+      expect(blocks[name], name).not.toMatch(/\/etc\/argus|8120/);
+    }
+    // Forge runs as uid 1000 since 0.5.0: it can't enter /root, and a volume on a directory the image lacks is root's.
+    const train = composeServices(code(read(join(repo, "compose.train.yaml"))))["argus-forge"];
+    expect(train).toContain("- forge-cache:/home/forge/.cache\n");
+    expect(train).not.toContain("/root");
   });
 
   it.skipIf(!hasRepo)("every port compose publishes binds to loopback unless an operator opens it", () => {

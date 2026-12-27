@@ -21,11 +21,9 @@ const code = (text: string) =>
 describe("handoff defaults", () => {
   it("an empty ARGUS_ALLOWED_BACKENDS does not widen to every backend", () => {
     const compose = code(read("compose.yaml"));
-    for (const name of ["ARGUS_LENS_ALLOWED_BACKENDS", "ARGUS_ALLOWED_BACKENDS"]) {
-      expect(compose).toContain(
-        `- ${name}=\${ARGUS_LENS_ALLOWED_BACKENDS:-\${ARGUS_ALLOWED_BACKENDS:-\${ARGUS_LENS_BACKEND:-\${ARGUS_BACKEND:-hybrid}}}}\n`,
-      );
-    }
+    expect(compose).toContain(
+      "- ARGUS_LENS_ALLOWED_BACKENDS=${ARGUS_LENS_ALLOWED_BACKENDS:-${ARGUS_ALLOWED_BACKENDS:-${ARGUS_LENS_BACKEND:-${ARGUS_BACKEND:-hybrid}}}}\n",
+    );
     expect(compose).not.toMatch(/ALLOWED_BACKENDS-/);
   });
 

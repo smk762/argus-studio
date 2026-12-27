@@ -218,7 +218,7 @@ export function doctorChecks(doctor: AtlasDoctor): DoctorCheck[] {
     {
       label: "Baking",
       state: bakeAllowed ? "ok" : "off",
-      detail: bakeAllowed ? "allowed" : "off (ATLAS_ALLOW_BAKE unset)",
+      detail: bakeAllowed ? "allowed" : "off (ARGUS_ATLAS_ALLOW_BAKE unset)",
     },
     {
       label: "Backend",

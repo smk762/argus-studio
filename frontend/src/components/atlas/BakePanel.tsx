@@ -92,7 +92,7 @@ export function BakePanel({
             <>
               Live baking is disabled on this host: it paints on a GPU through ComfyUI. Stored bakes, previews and
               archives stay viewable. To enable it, start the server with{" "}
-              <span className="font-mono">ATLAS_ALLOW_BAKE=1</span>.
+              <span className="font-mono">ARGUS_ATLAS_ALLOW_BAKE=1</span>.
             </>
           }
         />
