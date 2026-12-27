@@ -141,7 +141,7 @@ services:
     profiles: ["lens", "full"]
     # Default: pull the published standalone image (baked EXTRAS=server,local).
     # For a source build (or a different LENS_EXTRAS) add compose.build.yaml.
-    image: ghcr.io/smk762/argus-lens:${LENS_TAG:-0.20.0}
+    image: ghcr.io/smk762/argus-lens:${LENS_TAG:-0.20.1}
     ports:
       # Loopback by default, like darkroom; writes also take ARGUS_LENS_API_TOKEN. LENS_PUBLISH=0.0.0.0:8100 (or a LAN IP) opens it.
       - "${LENS_PUBLISH:-127.0.0.1:${LENS_PORT:-8100}}:8100"
@@ -329,7 +329,7 @@ services:
     # export flow hands off to it. /forge itself works without the curator —
     # point it at any export dir under the shared root.
     profiles: ["curator", "forge", "full"]
-    image: ghcr.io/smk762/argus-curator:${CURATOR_TAG:-0.29.0}
+    image: ghcr.io/smk762/argus-curator:${CURATOR_TAG:-0.29.1}
     ports:
       # Loopback by default, like darkroom; writes also take ARGUS_CURATOR_API_TOKEN. CURATOR_PUBLISH=0.0.0.0:8101 (or a LAN IP) opens it.
       - "${CURATOR_PUBLISH:-127.0.0.1:${CURATOR_PORT:-8101}}:8101"
@@ -674,7 +674,7 @@ services:
 
   argus-sightline:  # nosemgrep: service-peer-label  UI-only: argus-survey's workspace UI, which serves no cortex /health
     profiles: ["survey"]
-    image: ghcr.io/smk762/argus-sightline:${SIGHTLINE_TAG:-0.1.1}
+    image: ghcr.io/smk762/argus-sightline:${SIGHTLINE_TAG:-0.3.0}
     ports:
       # Loopback by default, like survey behind it and the studio frontend.
       # SIGHTLINE_PUBLISH=203.0.113.10:3107 (a LAN address) opens it.
@@ -684,9 +684,6 @@ services:
       # ARGUS_SURVEY_BROWSER_URL in .env: ARGUS_SURVEY_URL is the suite-wide
       # server URL of argus-survey (argus-cortex peers) and is not read here.
       ARGUS_SURVEY_BROWSER_URL: ${ARGUS_SURVEY_BROWSER_URL-http://localhost:8107}
-      # The released sightline image reads only the old name. Remove this line
-      # once SIGHTLINE_TAG pins a release with argus-sightline#53.
-      ARGUS_SURVEY_URL: ${ARGUS_SURVEY_BROWSER_URL-http://localhost:8107}
       ARGUS_STUDIO_URL: ${ARGUS_STUDIO_URL-http://localhost:3000}
     depends_on: [argus-survey]
     restart: unless-stopped
@@ -698,7 +695,7 @@ services:
     # and no SingGuard is bundled here. The URL has no `:?` guard either, because
     # that would fail every other profile too.
     profiles: ["darkroom"]
-    image: ghcr.io/smk762/argus-darkroom:${DARKROOM_TAG:-0.4.0}
+    image: ghcr.io/smk762/argus-darkroom:${DARKROOM_TAG:-0.6.0}
     ports:
       # Loopback by default: darkroom is not for public hosting.
       - "${DARKROOM_PUBLISH:-127.0.0.1:8106}:8106"
@@ -726,22 +723,22 @@ services:
       ARGUS_CURATOR_API_TOKEN: ${ARGUS_CURATOR_API_TOKEN:-}
       ARGUS_PLAIN_HTTP_KEY_HOSTS: argus-curator:8101,${ARGUS_PLAIN_HTTP_KEY_HOSTS:-}
       # minor-exposed rule: frame (any age under 18 + any exposure) or overlap
-      # (the exposure must touch a young person's box). Images before the one
-      # that adds it ignore this.
-      ARGUS_DARKROOM_MINOR_EXPOSED: ${DARKROOM_MINOR_EXPOSED:-frame}
+      # (the exposure must touch a young person's box).
+      ARGUS_DARKROOM_MINOR_EXPOSED: ${ARGUS_DARKROOM_MINOR_EXPOSED:-${DARKROOM_MINOR_EXPOSED:-frame}}
       ARGUS_DARKROOM_OLLAMA_URL: ${ARGUS_DARKROOM_OLLAMA_URL:-${DARKROOM_OLLAMA_URL:-}}
-      ARGUS_DARKROOM_OLLAMA_MODEL: ${DARKROOM_OLLAMA_MODEL:-}
-      ARGUS_DARKROOM_THINKING: ${DARKROOM_THINKING:-cascade}
+      ARGUS_DARKROOM_OLLAMA_MODEL: ${ARGUS_DARKROOM_OLLAMA_MODEL:-${DARKROOM_OLLAMA_MODEL:-}}
+      ARGUS_DARKROOM_THINKING: ${ARGUS_DARKROOM_THINKING:-${DARKROOM_THINKING:-cascade}}
       # The checkpoint a form starts on: a name, or a folder under checkpoints/.
-      ARGUS_DARKROOM_DEFAULT_CHECKPOINT: ${DARKROOM_DEFAULT_CHECKPOINT:-sdxl}
-      ARGUS_DARKROOM_ALLOW_NSFW: ${DARKROOM_ALLOW_NSFW:-0}
-      ARGUS_DARKROOM_READ_ONLY: ${DARKROOM_READ_ONLY:-0}
+      ARGUS_DARKROOM_DEFAULT_CHECKPOINT: ${ARGUS_DARKROOM_DEFAULT_CHECKPOINT:-${DARKROOM_DEFAULT_CHECKPOINT:-sdxl}}
+      ARGUS_DARKROOM_ALLOW_NSFW: ${ARGUS_DARKROOM_ALLOW_NSFW:-${DARKROOM_ALLOW_NSFW:-0}}
+      # Blank falls through to the suite file, then off.
+      ARGUS_DARKROOM_READ_ONLY: ${ARGUS_DARKROOM_READ_ONLY:-${DARKROOM_READ_ONLY:-}}
       # Adds the purge routes behind /darkroom's Delete record and Delete everything.
-      ARGUS_DARKROOM_DEVMODE: ${DARKROOM_DEVMODE-${ARGUS_DEVMODE-${DEVMODE:-}}}
+      ARGUS_DARKROOM_DEVMODE: ${ARGUS_DARKROOM_DEVMODE-${DARKROOM_DEVMODE-${ARGUS_DEVMODE-${DEVMODE:-}}}}
       # Name each origin: a wildcard allows reads and refuses every write.
-      ARGUS_DARKROOM_CORS_ORIGINS: ${DARKROOM_CORS_ORIGINS:-http://localhost:3000}
-      # GPU leases through argus-iris (darkroom 0.4 is on argus-cortex 0.20, so
-      # the broker URL alone selects the broker).
+      ARGUS_DARKROOM_CORS_ORIGINS: ${ARGUS_DARKROOM_CORS_ORIGINS:-${DARKROOM_CORS_ORIGINS:-http://localhost:3000}}
+      # GPU leases through argus-iris (the broker URL alone selects the
+      # broker).
       ARGUS_GPU_BROKER_URL: ${ARGUS_GPU_BROKER_URL-}
       ARGUS_GPU_BROKER_TOKEN: ${ARGUS_GPU_BROKER_TOKEN-}
     # The suite file's group (argus-cortex ADR-0009; see argus-lens).
@@ -763,7 +760,7 @@ services:
     # stage, so studio only links to it (ARGUS_MASK_UI_URL on the frontend). Not
     # in "full": a separate audience, and a face needs assets you provide.
     profiles: ["mask"]
-    image: ghcr.io/smk762/argus-mask:${MASK_TAG:-0.5.0}
+    image: ghcr.io/smk762/argus-mask:${MASK_TAG:-0.8.0}
     ports:
       # Loopback by default, as in mask's own compose: there is no
       # authentication, so reaching the port is access. Put a TLS proxy in
@@ -777,32 +774,40 @@ services:
     environment:
       ARGUS_PEER: mask
       # energy: mouth from loudness, CPU only. a2f: an Audio2Face server at
-      # ARGUS_MASK_A2F_URL (built from argus-mask's a2f/, needs an NVIDIA GPU;
-      # not bundled here; mask's own default port for it is 8110, which SUITE.md
-      # gives argus-realms, a clash to settle upstream). Mask's own process uses
-      # no GPU. MASK_* are the older names, still read.
-      ARGUS_MASK_DRIVER: ${MASK_DRIVER:-energy}
+      # ARGUS_MASK_A2F_URL (built from argus-mask's a2f/, port 8112, needs an
+      # NVIDIA GPU; not bundled here). It refuses every stream without a token,
+      # the same one on both sides. Mask's own process uses no GPU. MASK_* are
+      # the older names, still read.
+      ARGUS_MASK_DRIVER: ${ARGUS_MASK_DRIVER:-${MASK_DRIVER:-energy}}
       ARGUS_MASK_A2F_URL: ${ARGUS_MASK_A2F_URL:-${MASK_A2F_URL:-}}
-      ARGUS_MASK_FPS: ${MASK_FPS:-30}
+      ARGUS_MASK_A2F_TOKEN: ${ARGUS_MASK_A2F_TOKEN:-}
+      ARGUS_MASK_FPS: ${ARGUS_MASK_FPS:-${MASK_FPS:-30}}
       # Origins allowed to open the viewer and source sockets, besides mask's
       # own host, which is always allowed. Studio only links to the viewer, so
       # it needs no entry here; name a TLS proxy's origin when there is one.
-      ARGUS_MASK_CORS_ORIGINS: ${MASK_CORS_ORIGINS:-}
+      ARGUS_MASK_CORS_ORIGINS: ${ARGUS_MASK_CORS_ORIGINS:-${MASK_CORS_ORIGINS:-}}
       # 1 refuses every audio source (push, say, /speak); viewers still connect.
-      ARGUS_MASK_READ_ONLY: ${MASK_READ_ONLY:-0}
+      # Blank falls through to the suite file, then off.
+      ARGUS_MASK_READ_ONLY: ${ARGUS_MASK_READ_ONLY:-${MASK_READ_ONLY:-}}
       # TTS stream for POST /speak (empty: /speak answers 422; /push needs none).
       ARGUS_MASK_TTS_URL: ${ARGUS_MASK_TTS_URL:-${MASK_TTS_URL:-}}
+      # argus-echo's tokens. ECHO_API_TOKEN is echo's caller token, needed for any
+      # speech once echo is published beyond loopback; the clone token is the one
+      # echo lists for argus-mask, for cloned voices and Grok. Over plain http they
+      # go only to a host in ARGUS_PLAIN_HTTP_KEY_HOSTS (host.docker.internal:8140).
+      ECHO_API_TOKEN: ${ECHO_API_TOKEN:-}
+      ARGUS_MASK_TTS_CLONE_TOKEN: ${ARGUS_MASK_TTS_CLONE_TOKEN:-}
       # Mask's darkroom, curator and OCR peers: its own ARGUS_MASK_*_URL, else
       # the suite-wide names, which mask reads itself. Curator's portrait and
-      # age checks need curator's token (mask 0.5, argus-cortex ADR-0012).
+      # age checks need curator's token (argus-cortex ADR-0012).
       # Cortex will not send that token over plain http unless the host is listed,
       # and curator is http://argus-curator:8101 on this network (as darkroom).
       ARGUS_CURATOR_API_TOKEN: ${ARGUS_CURATOR_API_TOKEN:-}
       ARGUS_PLAIN_HTTP_KEY_HOSTS: argus-curator:8101,${ARGUS_PLAIN_HTTP_KEY_HOSTS:-}
-      # GPU leases through argus-iris (mask 0.5 is on argus-cortex 0.20).
+      # GPU leases through argus-iris.
       ARGUS_GPU_BROKER_URL: ${ARGUS_GPU_BROKER_URL-}
       ARGUS_GPU_BROKER_TOKEN: ${ARGUS_GPU_BROKER_TOKEN-}
-      ARGUS_MASK_TTS_VOICE: ${MASK_TTS_VOICE:-}
+      ARGUS_MASK_TTS_VOICE: ${ARGUS_MASK_TTS_VOICE:-${MASK_TTS_VOICE:-}}
     # The suite file's group (argus-cortex ADR-0009; see argus-lens).
     group_add:
       - "8120"
@@ -902,7 +907,7 @@ services:
     # The image ships no weights: fetch them into the volume once with
     #   docker compose --profile puppet run --rm argus-puppet argus-puppet models fetch
     profiles: ["puppet"]
-    image: ghcr.io/smk762/argus-puppet:${PUPPET_TAG:-0.4.0}
+    image: ghcr.io/smk762/argus-puppet:${PUPPET_TAG:-0.6.0}
     ports:
       # Loopback by default: other services reach it by DNS name, not the port.
       - "${PUPPET_PUBLISH:-127.0.0.1:8220}:8220"
@@ -914,8 +919,10 @@ services:
     environment:
       ARGUS_PEER: puppet
       ARGUS_PUPPET_MODEL_DIR: /models
-      ARGUS_PUPPET_READ_ONLY: ${PUPPET_READ_ONLY:-0}
-      ARGUS_PUPPET_CORS_ORIGINS: ${PUPPET_CORS_ORIGINS:-}
+      # PUPPET_* are the older names, still read. Blank falls through to the
+      # suite file, then off.
+      ARGUS_PUPPET_READ_ONLY: ${ARGUS_PUPPET_READ_ONLY:-${PUPPET_READ_ONLY:-}}
+      ARGUS_PUPPET_CORS_ORIGINS: ${ARGUS_PUPPET_CORS_ORIGINS:-${PUPPET_CORS_ORIGINS:-}}
     # The suite file's group (argus-cortex ADR-0009; see argus-lens).
     group_add:
       - "8120"
