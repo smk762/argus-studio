@@ -535,6 +535,26 @@ describe("repo rules", () => {
     }
   });
 
+  it.skipIf(!hasRepo)("curator gets only its new setting names, on paths its user can reach", () => {
+    // Its default tag has the rename, and 0.29 logs a warning for an old name it is given. .env may still use the old one.
+    const block = composeServices(code(read(join(repo, "compose.yaml"))))["argus-curator"];
+    const [major, minor] = /argus-curator:\$\{CURATOR_TAG:-(\d+)\.(\d+)/.exec(block)!.slice(1).map(Number);
+    expect(major > 0 || minor >= 29).toBe(true);
+    expect(block).not.toMatch(/^ {6}- CURATOR_/m);
+    expect(block).toContain("- ARGUS_CURATOR_SCAN_ROOT=/data/images\n");
+    expect(block).toContain("- ARGUS_CURATOR_EXPORT_ROOT=/data/out\n");
+    expect(block).toContain("- ARGUS_CURATOR_CORS_ORIGINS=${ARGUS_CURATOR_CORS_ORIGINS:-${CURATOR_CORS_ORIGINS:-http://localhost:3000}}\n");
+    expect(block).toContain(
+      "- ARGUS_CURATOR_TRUSTED_HOSTS=argus-curator,${ARGUS_CURATOR_TRUSTED_HOSTS:-${CURATOR_TRUSTED_HOSTS:-}}\n",
+    );
+    // `-`, not `:-`: an empty value keeps curator's deletes off whatever DEVMODE says.
+    expect(block).toContain(
+      "- ARGUS_CURATOR_DEVMODE=${ARGUS_CURATOR_DEVMODE-${CURATOR_DEVMODE-${ARGUS_DEVMODE-${DEVMODE:-}}}}\n",
+    );
+    // The image runs as uid 1000, which cannot enter /root: a cache there stops curator at start.
+    expect(block).not.toContain("/root");
+  });
+
   it.skipIf(!hasRepo)("every port compose publishes binds to loopback unless an operator opens it", () => {
     // None of the backends authenticates, and the UIs carry their dev-mode and live controls, so each port is
     // `${NAME_PUBLISH:-127.0.0.1:…}:<container port>`: an operator opens one by naming an address (ADR 0014; audit

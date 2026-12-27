@@ -63,7 +63,7 @@ describe("handoff defaults", () => {
 
   it("a trusted LAN leaves delete, move and bake off", () => {
     expect(read("README.md")).toContain(
-      "Leave `CURATOR_ALLOW_DELETE`, `CURATOR_ALLOW_MOVE` and `ARGUS_ATLAS_ALLOW_BAKE` off",
+      "Leave `ARGUS_CURATOR_ALLOW_DELETE`, `ARGUS_CURATOR_ALLOW_MOVE` and `ARGUS_ATLAS_ALLOW_BAKE` off",
     );
   });
 

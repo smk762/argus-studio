@@ -443,7 +443,7 @@ export function ExportPanel({ summary, selectedResults, health, filters, onUseKe
           <div className="flex gap-2">
             {(["copy", "symlink", "move"] as Mode[]).map((m) => {
               // The server rejects move with 403 unless started with
-              // --allow-move / CURATOR_ALLOW_MOVE=1. Fail SAFE: disable move
+              // --allow-move / ARGUS_CURATOR_ALLOW_MOVE=1. Fail SAFE: disable move
               // unless health positively permits it (allowMove === true), so a
               // still-loading or unreachable /health can't leave a destructive
               // move armed and surface a raw 403 after the user commits.
@@ -454,7 +454,7 @@ export function ExportPanel({ summary, selectedResults, health, filters, onUseKe
               // dead and unexplained for the whole session.
               const moveReason = capabilityReason(
                 allowMove,
-                "Disabled on this server. Start the curator with --allow-move (CURATOR_ALLOW_MOVE=1) to permit destructive move exports.",
+                "Disabled on this server. Start the curator with --allow-move (ARGUS_CURATOR_ALLOW_MOVE=1) to permit destructive move exports.",
                 "Checking whether this server permits destructive move exports…",
               );
               return (
@@ -486,7 +486,7 @@ export function ExportPanel({ summary, selectedResults, health, filters, onUseKe
               reason={
                 <>
                   The curator has no export root configured, so exports will fail. Set{" "}
-                  <span className="font-mono">CURATOR_EXPORT_PATH</span> on the curator service.
+                  <span className="font-mono">ARGUS_CURATOR_EXPORT_ROOT</span> on the curator service.
                 </>
               }
             />

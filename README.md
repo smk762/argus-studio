@@ -62,7 +62,7 @@ Override one with its `*_TAG` var in `.env` (see `.env.example`):
 
 | Service | Var | Default |
 |---|---|---|
-| argus-curator | `CURATOR_TAG` | `0.27.0` (`0.27.0-gpu` under `compose.gpu.yaml`) |
+| argus-curator | `CURATOR_TAG` | `0.29.0` (`0.29.0-gpu` under `compose.gpu.yaml`) |
 | argus-lens | `LENS_TAG` | `0.19.1` |
 | argus-quarry | `QUARRY_TAG` | `0.4.0` |
 | argus-forge | `FORGE_TAG` | `0.2.0` (`0.2.0-train` under `compose.train.yaml`) |
@@ -215,8 +215,8 @@ In live mode the page also offers:
 - **Add images to dataset** — drag-and-drop images into a folder under the shared dataset (`POST /upload` on the curator), or pull an Immich album into it via argus-lens (`POST /immich/pull`); the target folder is pre-filled for scanning.
 - **Cached scans** — the scans the curator keeps (`GET /scans`). Open one without rescanning, or press **Again** to refill the form from it. **Delete** removes a cached scan when the curator advertises `scan_delete`. **Stop** (a running scan) and **Purge** (every cached scan) appear when it advertises `scan_control`. Against a curator without `/scans`, the page falls back to a history kept in the browser.
 - **Detector badges** — what the curator reports from `GET /detectors`, from torch, cuda and CLIP through faces, FairFace, MiVOLO, NudeNet, EraX, SingGuard, watermark crops, scenes and garments. Greyed-out options explain themselves.
-- **Export modes** — copy, symlink or move. **Move** relocates the source images, so the curator rejects it unless it was started with `--allow-move` (`CURATOR_ALLOW_MOVE=1`), and the option is disabled to match.
-- **Deleting source images** — **Delete selected** and **Delete rejected** remove files from disk after a confirm. They need `CURATOR_ALLOW_DELETE=1` (or `DEVMODE=1`) on the curator. Without it, only **Delete under-18 exposed** works, for frames the curator reads as under 18 with exposure: safety cleanup of minor-exposed frames is intentionally available on disk without enabling general arbitrary deletion (enforced server-side in argus-curator, and gated behind `ARGUS_CURATOR_API_TOKEN` on curator 0.26+). Compose leaves both flags commented out.
+- **Export modes** — copy, symlink or move. **Move** relocates the source images, so the curator rejects it unless it was started with `--allow-move` (`ARGUS_CURATOR_ALLOW_MOVE=1`), and the option is disabled to match.
+- **Deleting source images** — **Delete selected** and **Delete rejected** remove files from disk after a confirm. They need `ARGUS_CURATOR_ALLOW_DELETE=1` (or `DEVMODE=1`) on the curator. Without it, only **Delete under-18 exposed** works, for frames the curator reads as under 18 with exposure: safety cleanup of minor-exposed frames is intentionally available on disk without enabling general arbitrary deletion (enforced server-side in argus-curator, and gated behind `ARGUS_CURATOR_API_TOKEN` on curator 0.26+). Compose leaves both flags commented out.
 - **Forge training config** — after export (and captioning), [argus-forge](https://github.com/smk762/argus-forge) turns the export into a ready-to-run LoRA config for kohya sd-scripts, OneTrainer, or diffusers (`POST /config` on `ARGUS_FORGE_BROWSER_URL`, default `http://localhost:8103`), seeded from the same selection-insight heuristics the panel displays. Demo mode offers a client-side kohya TOML download instead. Two caveats when forge runs in Docker: the generated configs reference **container paths** (`/data/out/…`), so substitute your `OUTPUT_DIR` (and prefer `copy`-mode exports over `symlink`) when running `train.sh` on the host; and if you run forge outside compose, start it with `argus-forge serve --cors` so the browser can reach it.
 
 ### Gallery (`/gallery`)
@@ -431,8 +431,8 @@ Each package's own README and `docs/*.md` pages, and the suite's setup guides, a
 | `ARGUS_PLAIN_HTTP_KEY_HOSTS` | compose: the four services' names | Hosts the studio's server may send a token to over plain http, beyond loopback (`host` or `host:port`, comma-separated) |
 | `ARGUS_STUDIO_TRUSTED_HOSTS` | _(empty)_ | Host names (no port) the studio is browsed by, when that isn't `localhost` or an IP address: the studio's server forwards a write only from its own page, and refuses a DNS name it isn't given here, against DNS rebinding |
 | `ARGUS_CSP` | `enforce` | The nonce-based Content-Security-Policy on every page: `enforce`, `report-only` (logs violations to the console) or `off`. X-Frame-Options, nosniff and Referrer-Policy are sent in every mode |
-| `DEVMODE` (or `ARGUS_DEVMODE`, which wins) | _(unset)_ | Offers SingGuard's `adult-*` policies on `/curate` and `/darkroom`, and lets curator and darkroom delete anything (darkroom's Delete record / Delete everything). Every delete still asks first. `ARGUS_DEVMODE` is read first, so `ARGUS_DEVMODE=0` turns off a `DEVMODE=1`. `CURATOR_DEVMODE=0` / `DARKROOM_DEVMODE=0` keep the policies without that service's deletes. `/proof`'s purge does not follow this switch: set `PROOF_DEVMODE=1` to open it. Proof accepts every origin and doesn't refuse cross-site writes yet, so leave `PROOF_DEVMODE=0` if the browser visits other sites ([ADR 0015](docs/adr/0015-loopback-stops-the-network-not-the-browser.md)) |
-| `CURATOR_ALLOW_MOVE` / `CURATOR_ALLOW_DELETE` | _(commented out)_ | Let the curator `move` source images on export / delete any selected image. Uncomment them in `compose.yaml` |
+| `DEVMODE` (or `ARGUS_DEVMODE`, which wins) | _(unset)_ | Offers SingGuard's `adult-*` policies on `/curate` and `/darkroom`, and lets curator and darkroom delete anything (darkroom's Delete record / Delete everything). Every delete still asks first. `ARGUS_DEVMODE` is read first, so `ARGUS_DEVMODE=0` turns off a `DEVMODE=1`. `ARGUS_CURATOR_DEVMODE=0` / `DARKROOM_DEVMODE=0` keep the policies without that service's deletes. `/proof`'s purge does not follow this switch: set `PROOF_DEVMODE=1` to open it. Proof accepts every origin and doesn't refuse cross-site writes yet, so leave `PROOF_DEVMODE=0` if the browser visits other sites ([ADR 0015](docs/adr/0015-loopback-stops-the-network-not-the-browser.md)) |
+| `ARGUS_CURATOR_ALLOW_MOVE` / `ARGUS_CURATOR_ALLOW_DELETE` | _(commented out)_ | Let the curator `move` source images on export / delete any selected image. Uncomment them in `compose.yaml` |
 | `ARGUS_CURATOR_UI_MODE` | `demo` | `demo` (bundled sample, no backend) or `live` (real scans/exports) |
 | `ARGUS_FORGE_UI_MODE` | curator mode | `/forge`'s own mode: `live` renders configs from real exports via argus-forge |
 | `ARGUS_PROOF_UI_MODE` | curator mode | `/proof`'s own mode: `live` lists and replays stored reports from argus-proof |
@@ -483,13 +483,14 @@ applies a change without a rebuild — one published image deploys to any origin
 
 ### Renamed settings
 
-A service's own setting is now named `ARGUS_<SERVICE>_<NAME>` ([argus-cortex ADR-0010](https://github.com/smk762/argus-cortex/blob/dev/docs/adr/0010-name-service-variables-argus-service-and-declare-them.md)). An existing `.env` keeps working: compose reads the new name first, then the old one, and gives each container the value under both names, because the pinned images are from before their rename and read only the old one.
+A service's own setting is now named `ARGUS_<SERVICE>_<NAME>` ([argus-cortex ADR-0010](https://github.com/smk762/argus-cortex/blob/dev/docs/adr/0010-name-service-variables-argus-service-and-declare-them.md)). An existing `.env` keeps working: compose reads the new name first, then the old one, and gives each container the value under both names, because the pinned images are from before their rename and read only the old one. Curator is the exception: its pinned 0.29.0 has the rename, so its container gets only the new names, and a `CURATOR_TAG` below 0.29.0 in your `.env` must move up.
 
 | Service | Old name in `.env` | New name |
 |---|---|---|
 | lens | `ARGUS_BACKEND`, `ARGUS_ALLOWED_BACKENDS`, `ARGUS_IDLE_UNLOAD_S`, `ARGUS_REFINE`, `ARGUS_REFINE_*`, `ARGUS_OPENAI_COMPAT_*` | `ARGUS_LENS_…` in place of `ARGUS_…` |
 | lens | `WD14_MODEL_REPO`, `WD14_MODEL_SHA256`, `WD14_TAGS_SHA256` | `ARGUS_LENS_WD14_…` |
 | lens | `LENS_CORS_ORIGINS`, `LENS_TRUSTED_HOSTS`, `LENS_SOURCE_PATH`, `LENS_URL_ALLOWED_HOSTS`, `LENS_URL_FETCH` | `ARGUS_LENS_…` |
+| curator | `CURATOR_CORS_ORIGINS`, `CURATOR_TRUSTED_HOSTS`, `CURATOR_DEVMODE` | `ARGUS_CURATOR_…` |
 | quarry | `QUARRY_MAX_GB`, `QUARRY_ALLOW_FETCH`, `QUARRY_CORS_ORIGINS` | `ARGUS_QUARRY_…` |
 | quarry | `COMMONS_USER_AGENT` | `ARGUS_QUARRY_USER_AGENT` |
 | forge | `FORGE_CORS_ORIGINS` | `ARGUS_FORGE_CORS_ORIGINS` |
@@ -520,7 +521,7 @@ from it. Two setups work:
   so on for `CURATOR_`, `QUARRY_SERVER_`, `FORGE_`, `PROOF_`, `ATLAS_` and
   `SURVEY_`), set each `ARGUS_*_BROWSER_URL` to `http://203.0.113.10:<port>`,
   and add the studio's origin to each `*_CORS_ORIGINS`. Anyone on that network can then call the backends directly.
-  Never set `DEVMODE` on such a stack. Leave `CURATOR_ALLOW_DELETE`, `CURATOR_ALLOW_MOVE` and `ARGUS_ATLAS_ALLOW_BAKE` off: with them on, anyone on the LAN can delete or move curator's files, or bake maps on the GPU. Set `ARGUS_ADMIN_TOKEN` before publishing `argus-lens` (`LENS_TAG` 0.19.1 refuses `POST /admin/unload` with 503 when unset; pins older than 0.18 leave it open). Note that curator still permits **Delete under-18 exposed** (`POST /scan/{id}/delete`) even without `CURATOR_ALLOW_DELETE` or `DEVMODE` (images ≥ 0.26 require `ARGUS_CURATOR_API_TOKEN` for writes).
+  Never set `DEVMODE` on such a stack. Leave `ARGUS_CURATOR_ALLOW_DELETE`, `ARGUS_CURATOR_ALLOW_MOVE` and `ARGUS_ATLAS_ALLOW_BAKE` off: with them on, anyone on the LAN can delete or move curator's files, or bake maps on the GPU. Set `ARGUS_ADMIN_TOKEN` before publishing `argus-lens` (`LENS_TAG` 0.19.1 refuses `POST /admin/unload` with 503 when unset; pins older than 0.18 leave it open). Note that curator still permits **Delete under-18 exposed** (`POST /scan/{id}/delete`) even without `CURATOR_ALLOW_DELETE` or `DEVMODE` (images ≥ 0.26 require `ARGUS_CURATOR_API_TOKEN` for writes).
 
 Loopback stops the network, not a page in your own browser. Lens, curator, forge
 and darkroom refuse a cross-site write and a DNS-rebound host (argus-cortex's

@@ -10,6 +10,7 @@ All notable changes to argus-studio are recorded here. The format follows [Keep 
 
 ### Changed
 
+- **Compose runs argus-curator 0.29.0** (was 0.27.0), and curator's settings take their new names, `ARGUS_CURATOR_*`. The old names in an existing `.env` are still read, after the new ones. **If your `.env` sets `CURATOR_TAG`, move it to 0.29.0 or newer:** an older image ignores the new names. If you uncommented `CURATOR_ALLOW_MOVE` or `CURATOR_ALLOW_DELETE` in `compose.yaml`, use `ARGUS_CURATOR_ALLOW_MOVE` or `ARGUS_CURATOR_ALLOW_DELETE`. Curator 0.29 also reads every one of its settings from the suite file, so a line there that did nothing before may take effect. The `/curate` sample and curator's wire types stay on 0.27.0 until the sample is re-recorded.
 - **Compose settings for lens, quarry, forge, proof, atlas and survey take their new names, `ARGUS_<SERVICE>_<NAME>`** (smk762/argus-cortex#409). An existing `.env` keeps working: the new name is read first, then the old one. Each container gets the value under both names, because the pinned images predate their renames and would ignore the new one, leaving a guard at its default. README, "Renamed settings", has the table. If you merge the new `.env.example` into your `.env`, drop the old line for each setting you copy, since the new name wins.
 - **argus-ci moves to v1.4.0.** Every SHA-pinned argus-ci workflow and action follows it.
 - **Every wire pin names its file.** `frontend/schema/pins.json` gives each pin the `path` its sha256 covers, where curator, darkroom, forge and proof relied on a default.
@@ -24,6 +25,7 @@ All notable changes to argus-studio are recorded here. The format follows [Keep 
 
 ### Fixed
 
+- **Curator starts again under compose.** Its image has run as uid 1000 since 0.26, but compose still put its caches under `/root`, which that user cannot enter, so it exited at start with a permission error. They are now under `/home/curator`. The host folders (`CURATOR_CACHE_HOST_DIR`, `HF_CACHE_DIR`, `INSIGHTFACE_DIR`) must be writable by uid 1000: run `chown` on any an older curator wrote as root.
 - **A wire schema with a single flat model generates its type.** Pydantic writes such a model as the schema's root, with no `$defs`, and `npm run wire:pull` crashed on it.
 - **The demo scripts:** `bundle_atlas_demo.py` stops an ImageMagick conversion that hangs for five minutes, and `make_curator_sample.py`'s manifest no longer claims a `max_side` it never applied.
 - **A darkroom pre-flight warning with no named rule says so.** Darkroom sends a null rule when SingGuard calls a prompt unsafe without naming one, and the page showed "Rule fired under" with nothing between.
