@@ -40,5 +40,6 @@ The records below were backfilled from `CLAUDE.md` and merged PRs (#318, #320), 
 | [0016](0016-writes-to-token-guarded-services-go-through-the-studio-server.md) | Writes to token-guarded services go through the studio's server, which adds the token | proposed | 2026-12-09 |
 | [0017](0017-proof-purge-does-not-follow-devmode.md) | Proof's purge does not follow DEVMODE | proposed | 2026-12-18 |
 | [0018](0018-the-public-curator-sample-omits-real-people.md) | The public curator sample omits photographs and biometric reads of real people | proposed | 2026-12-18 |
+| [0019](0019-the-drift-job-leaves-recorded-pins-to-the-re-recording.md) | The wire-drift job leaves a recorded package's pin to its re-recording | proposed | 2026-12-27 |
 
 `0000-template.md` is the template, not a decision.
