@@ -1,4 +1,4 @@
-// Generated from smk762/argus-curator@f6e96c0 (0.27.0) schema/curator-wire.schema.json.
+// Generated from smk762/argus-curator@499a0ba (0.29.0) schema/curator-wire.schema.json.
 // Do not edit: change schema/pins.json and run `npm run wire:pull`.
 
 export interface CuratorWire {
@@ -159,7 +159,7 @@ export interface ClipResult {
   stt_transcript: string | null;
   trailing_silence_s: number | null;
   transcript: string | null;
-  transcript_source: ("sidecar" | "ljspeech" | "common_voice") | null;
+  transcript_source: ("sidecar" | "ljspeech" | "common_voice" | "blizzard") | null;
   vad: ("energy" | "silero") | null;
   vad_error: string | null;
 }
@@ -223,8 +223,10 @@ export interface ConsentConfig {
  *
  * Recorded beside a source as ``<image>.crop.json`` (``{"left": .., "top": ..,
  * "right": .., "bottom": ..}``) or passed inline in :class:`CropConfig`. A box
- * must lie inside the frame and be non-empty; one that does not makes the
- * image a ``crop:`` reject rather than letting it through uncropped.
+ * must lie inside the frame and be non-empty (``right > left`` and ``bottom > top``);
+ * JSON Schema cannot compare sibling fields, so validators and scanners enforce
+ * the non-empty rule and make a box that breaks it a ``crop:invalid`` reject
+ * rather than letting it through uncropped.
  */
 export interface CropBox {
   bottom: number;
@@ -1088,11 +1090,11 @@ export interface Provenance {
   /**
    * Whether the source may be shown beyond the user's own screens: a demo, a release, anything public.
    */
-  cleared: boolean;
+  cleared?: boolean;
   /**
    * Whether a cleared face may go in the hosted demo: needs a recorded look-alike check (argus-mask#176).
    */
-  demo_ready: boolean;
+  demo_ready?: boolean;
   generator?: Generator | null;
   kind: "personal" | "stock" | "synthetic" | "consented" | "curated";
   license?: string;
@@ -1282,7 +1284,7 @@ export interface SpeechConfig {
   speaker_device?: string;
   speaker_threshold?: number;
   speakers?: boolean;
-  transcripts?: "auto" | "sidecar" | "ljspeech" | "common_voice";
+  transcripts?: "auto" | "sidecar" | "ljspeech" | "common_voice" | "blizzard";
   vad?: "energy" | "silero";
   weight_mos?: number;
   weight_snr?: number;

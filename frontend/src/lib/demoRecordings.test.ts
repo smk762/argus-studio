@@ -54,7 +54,7 @@ describe("demo recordings", () => {
   it.skipIf(!existsSync(ADR))("ADR 0018 names each exempt sample and what the omission must leave true", () => {
     const adr = readFileSync(ADR, "utf8");
     for (const name of EXEMPT) expect(adr).toMatch(new RegExp(`^  - \`/${name}\` `, "m"));
-    // The hand-edited scan keeps its record and pin, and the deleted files must be gone from the deploys.
+    // The scan keeps its record and pin, and the deleted files must be gone from the deploys.
     expect(adr).toContain("`demoRecordings.test.ts` must pass on the shipped bundle");
     expect(adr).toMatch(/thumbs\/handball_a\/01\.webp` .* must return 404/);
   });

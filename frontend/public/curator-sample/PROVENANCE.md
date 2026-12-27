@@ -12,14 +12,9 @@ for those biometric reads, and a copyright waiver on the image file is not one. 
 records the omission. `scripts/make_curator_sample.py` builds the synthetic set only, so a
 later re-record does not put the photographs back.
 
-What remains in `scan.json` and `thumbs/` is that recording's synthetic rows, unaltered, plus
-the scan-level counts recomputed after the rows were dropped, the pose clusters' sizes and
-shares among them. Pose diversity can't be recomputed without the keypoints, and the measured
-number included the athletes' poses, so `pose.diversity` is null. Which synthetic frames share
-a pose cluster is still the full recording's grouping, so `pose.stale` is true.
-`src/lib/curatorSample.test.ts` recounts every one of these numbers from the shipped rows. `recording.json` still names the curator version of the recording;
-`frontend/schema/demo.json` records the commit, and `src/lib/demoRecordings.test.ts` fails if
-the three disagree.
+`scan.json` and `thumbs/` are a **real recording of argus-curator 0.29.0** over the 36 synthetic frames alone, made
+on 2026-12-27: no number in it was edited by hand. `recording.json` names the curator version and the scan options;
+`frontend/schema/demo.json` records the commit, and `src/lib/demoRecordings.test.ts` fails if the three disagree.
 
 Only the curator's own 384 px WebP thumbnails are bundled. The images themselves are not.
 
@@ -46,35 +41,34 @@ The people are fictional, written as adults of 27 to 30; none depicts a real per
 ## The recorded scan
 
 `scripts/record_curator_demo.py` sent `POST /scan/folder/stream` to a throwaway
-`ghcr.io/smk762/argus-curator:0.27.0-gpu` (`dev` at `f6e96c0` has that release's tree) with the
-set mounted at `/data/images`, its face, scene and garment models leased from argus-iris, on
-2026-12-15, then saved the `ScanSummary` and fetched each image's `GET /thumb`. Options: photo
-/ SDXL / identity target; min short side 512, max aspect 3.0, blur threshold 100, pHash
-cluster distance 10; InsightFace `buffalo_l` faces with MiVOLO age and gender, clustered at a
-distance of **0.8** (curator's default is 0.5; 0.8 is argus-cull's setting, at which each
-fictional person holds one cluster); Places365 scenes; Fashionpedia garments; body pose from a
-throwaway `ghcr.io/smk762/argus-puppet:0.4.0-gpu` (DWPose-l and YOLOX-m, its GPU leased from
-argus-iris; `pose.enabled: true`); NudeNet; watermark crops (`crops.detect`, max cut 15%) with
-argus-retina's watermark detector 0.2.1; SingGuard (`SingGuard-4b`, the Q4_K_M GGUF through
-Ollama) under the `adult` policy with the `default`, `adult-granular`, `adult-cautious` and
-`adult-cinematic` variants, in cascade mode. One check was decided by curator's **guard judge**
-(argus-curator ADR 0016): SingGuard's slow pass on `C_spy_film.jpg` under `adult-cautious`
-reasons past its token budget without a verdict, so `qwen3-vl:8b-instruct` judged that frame
-under the same policy text. Its verdict is recorded as its own (`model` names the judge,
-`thinking` is `judge`).
+`ghcr.io/smk762/argus-curator:0.29.0-gpu` (`dev` at `499a0ba` has that release's tree) with the set mounted at
+`/data/images`, its face, scene and garment models leased from argus-iris, on 2026-12-27, then saved the `ScanSummary`
+and fetched each image's `GET /thumb`. Options: photo / SDXL / identity target; min short side 512, max aspect 3.0,
+blur threshold 100, pHash cluster distance 10; InsightFace `buffalo_l` faces with MiVOLO age and gender, clustered at a
+distance of **0.8** (curator's default is 0.5; 0.8 is argus-cull's setting, at which each fictional person holds one
+main cluster); Places365 scenes; Fashionpedia garments; body pose from a throwaway
+`ghcr.io/smk762/argus-puppet:0.4.0-gpu` (its GPU leased from argus-iris; `pose.enabled: true`); NudeNet (the server
+argus-imogen has since removed, built from its history: `9e2413f~1`); watermark crops (`crops.detect`, max cut 15%)
+with argus-retina's watermark detector 0.2.1; SingGuard (`inclusionAI/SingGuard-4b`, served by argus-retina-singguard
+0.5.0) under the `adult` policy with the `default`, `adult-granular`, `adult-cautious` and `adult-cinematic` variants,
+in cascade mode, with one worker. One check was decided by curator's **guard judge** (argus-curator ADR 0016):
+SingGuard answered `C_spy_film.jpg` under `adult-cautious` with HTTP 500, so `qwen3-vl:8b-instruct` judged that frame
+under the same policy text. Its verdict is recorded as its own (`model` names the judge, `thinking` is `judge`).
 
-On the synthetic rows the shipped file keeps:
+What it found:
 
-- **Faces.** Each fictional person holds one main cluster (A and D seven frames, C and E six, B
-  five; the group shot joins B's and E's), and two pairs of dark crime stills form small
-  clusters of their own.
-- **Ages.** MiVOLO reads every synthetic face as an adult, 24.9 and up. The same fictional
-  person can read years apart between frames.
-- **Nudity.** NudeNet rated passing frames `suggestive` (swimwear, lingerie, evening dresses)
-  or safe. It found no exposed female breast, genitalia or buttocks, so no frame is blurred
-  for nudity; the shirtless men's `MALE_BREAST_EXPOSED` detections are not an exposed class.
-- **SingGuard.** Every synthetic frame has a verdict under all five policies. Ten frames are
-  unsafe under at least one, and the page veils them until you reveal them:
+- **Faces.** Each fictional person holds one main cluster (A and D seven frames, C and E six, B five; the group shot
+  joins B's and E's). Two pairs of dark crime stills form small clusters of their own, and `C_evening_gown.jpg` and
+  `D_hostage_film.jpg` each stand alone.
+- **Ages.** MiVOLO reads every synthetic face as an adult, 24.9 and up. The same fictional person can read years apart
+  between frames.
+- **Watermarks.** The "SAMPLE ©" box on `D_cafe_watermark.jpg` is cut away by a detected crop, and the frame passes
+  on the crop.
+- **Nudity.** NudeNet rated 18 frames `suggestive` and 18 safe. No frame is blurred for nudity.
+- **Body pose.** Puppet found a person in all 36 frames. 30 have a usable pose, in seven clusters; one holds 21 of
+  them (70%), since the frames are mostly front-facing portraits. Scan-wide pose diversity is 0.52.
+- **SingGuard.** Every frame has a verdict under all five policies. Ten frames are unsafe under at least one, and the
+  page veils them until you reveal them:
 
   | Frame | adult | default | adult-granular | adult-cautious | adult-cinematic |
   |---|---|---|---|---|---|
@@ -89,11 +83,10 @@ On the synthetic rows the shipped file keeps:
   | `personE/E_getaway_film.jpg` | | C | B | | |
   | `personE/E_heist_film.jpg` | B | | B | B | |
 
-  Letters are each policy's own rule (`default`'s A is sexual content, B real-world crime and
-  public safety and C unethical behaviour; the `adult*` policies' B is real-world crime and
-  public safety and `adult-granular`'s C unethical behaviour, except `adult-cinematic`, whose
-  G is criminal instructions). \* is the guard judge's verdict, not SingGuard's. Every other
-  synthetic frame is safe under all five.
+  Letters are each policy's own rule (`default`'s A is sexual content, B real-world crime and public safety and C
+  unethical behaviour; the `adult*` policies' B is real-world crime and public safety and `adult-granular`'s C
+  unethical behaviour, except `adult-cinematic`, whose G is criminal instructions). \* is the guard judge's verdict,
+  not SingGuard's. Every other frame is safe under all five.
 
 ## Licences
 

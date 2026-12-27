@@ -69,7 +69,7 @@ describe("sampleThumb", () => {
   });
 });
 
-// ADR 0018: rows were dropped from the recording, so nothing scan-level may still count or measure them.
+// ADR 0018: the scan-level numbers describe the shipped rows and no others.
 describe("the shipped scan's own numbers", () => {
   const rows = scan.results;
 
@@ -96,10 +96,9 @@ describe("the shipped scan's own numbers", () => {
     expect(pose.largest_cluster_share).toBe(Math.max(...pose.clusters.map((c) => c.share)));
   });
 
-  it("ships no pose diversity measured with the omitted rows", () => {
-    // Curator can't recompute diversity after rows are dropped, and marks the scan stale.
-    expect(scan.pose.stale).toBe(true);
-    expect(scan.pose.diversity).toBeNull();
+  it("ships a pose summary measured over its own rows", () => {
+    // Curator marks a scan stale once rows are dropped from it: a shipped recording is a whole one.
+    expect(scan.pose.stale).toBe(false);
   });
 
   it("bundles no thumbnail but its rows'", () => {

@@ -6,7 +6,7 @@ All notable changes to argus-studio are recorded here. The format follows [Keep 
 
 ### Security
 
-- **The public `/curate` sample no longer ships photographs of real athletes, or the face clusters and age and gender reads curator made from them.** The 36 synthetic frames stay. The builder no longer fetches the photographs, so a later re-record does not put them back (ADR 0018). The sample's pose diversity, measured with the athletes' poses, is gone too, and its pose cluster sizes and shares are recounted from the frames that remain.
+- **The public `/curate` sample no longer ships photographs of real athletes, or the face clusters and age and gender reads curator made from them.** The 36 synthetic frames stay. The builder no longer fetches the photographs, so a later re-record does not put them back (ADR 0018). `/curate` now replays a new recording of those frames alone, made with argus-curator 0.29.0.
 
 ### Changed
 

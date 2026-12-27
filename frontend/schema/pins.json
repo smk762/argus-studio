@@ -10,10 +10,10 @@
   "curator": {
     "repo": "smk762/argus-curator",
     "branch": "dev",
-    "commit": "f6e96c088287f066b2ded144cc7d5c8b6651ae90",
-    "version": "0.27.0",
+    "commit": "499a0bab03207de3aac3d439efe7909de7bca470",
+    "version": "0.29.0",
     "path": "schema/curator-wire.schema.json",
-    "sha256": "2a8977dc8e5de68f3f8eb2d54e1fb8defd3318ee3ede602d7aeae94469224b25"
+    "sha256": "b57c4e4e207742e9175846f94439b4b2bdcb0cf16d9e098136ec088f9835e5bc"
   },
   "darkroom": {
     "repo": "smk762/argus-darkroom",
