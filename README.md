@@ -62,16 +62,17 @@ Override one with its `*_TAG` var in `.env` (see `.env.example`):
 
 | Service | Var | Default |
 |---|---|---|
-| argus-curator | `CURATOR_TAG` | `0.29.0` (`0.29.0-gpu` under `compose.gpu.yaml`) |
-| argus-lens | `LENS_TAG` | `0.20.0` |
+| argus-curator | `CURATOR_TAG` | `0.29.1` (`0.29.1-gpu` under `compose.gpu.yaml`) |
+| argus-lens | `LENS_TAG` | `0.20.1` |
 | argus-quarry | `QUARRY_TAG` | `0.7.0` |
 | argus-forge | `FORGE_TAG` | `0.5.0` (`0.5.0-train` under `compose.train.yaml`) |
 | argus-proof | `PROOF_TAG` | `0.11.0` |
 | argus-atlas | `ATLAS_TAG` | `0.7.0` |
-| argus-darkroom | `DARKROOM_TAG` | `0.4.0` |
+| argus-darkroom | `DARKROOM_TAG` | `0.6.0` |
 | argus-survey | `SURVEY_TAG` | `0.5.0` |
-| argus-sightline | `SIGHTLINE_TAG` | `0.1.1` |
-| argus-mask | `MASK_TAG` | `0.5.0` |
+| argus-sightline | `SIGHTLINE_TAG` | `0.3.0` |
+| argus-mask | `MASK_TAG` | `0.8.0` |
+| argus-puppet | `PUPPET_TAG` | `0.6.0` |
 | Ollama | `OLLAMA_TAG` | `0.40.16` |
 
 **Build from local source instead** — clone the sibling repos and layer the build
@@ -429,7 +430,7 @@ Each package's own README and `docs/*.md` pages, and the suite's setup guides, a
 | `ARGUS_PLAIN_HTTP_KEY_HOSTS` | compose: the four services' names | Hosts the studio's server may send a token to over plain http, beyond loopback (`host` or `host:port`, comma-separated). Lens, curator, proof and atlas read it too: a GPU broker on plain http must be listed, or they send it no token and use the lock file |
 | `ARGUS_STUDIO_TRUSTED_HOSTS` | _(empty)_ | Host names (no port) the studio is browsed by, when that isn't `localhost` or an IP address: the studio's server forwards a write only from its own page, and refuses a DNS name it isn't given here, against DNS rebinding |
 | `ARGUS_CSP` | `enforce` | The nonce-based Content-Security-Policy on every page: `enforce`, `report-only` (logs violations to the console) or `off`. X-Frame-Options, nosniff and Referrer-Policy are sent in every mode |
-| `DEVMODE` (or `ARGUS_DEVMODE`, which wins) | _(unset)_ | Offers SingGuard's `adult-*` policies on `/curate` and `/darkroom`, and lets curator and darkroom delete anything (darkroom's Delete record / Delete everything). Every delete still asks first. `ARGUS_DEVMODE` is read first, so `ARGUS_DEVMODE=0` turns off a `DEVMODE=1`. `ARGUS_CURATOR_DEVMODE=0` / `DARKROOM_DEVMODE=0` keep the policies without that service's deletes. `/proof`'s purge does not follow this switch: set `PROOF_DEVMODE=1` to open it ([ADR 0017](docs/adr/0017-proof-purge-does-not-follow-devmode.md)) |
+| `DEVMODE` (or `ARGUS_DEVMODE`, which wins) | _(unset)_ | Offers SingGuard's `adult-*` policies on `/curate` and `/darkroom`, and lets curator and darkroom delete anything (darkroom's Delete record / Delete everything). Every delete still asks first. `ARGUS_DEVMODE` is read first, so `ARGUS_DEVMODE=0` turns off a `DEVMODE=1`. `ARGUS_CURATOR_DEVMODE=0` / `ARGUS_DARKROOM_DEVMODE=0` keep the policies without that service's deletes. `/proof`'s purge does not follow this switch: set `PROOF_DEVMODE=1` to open it ([ADR 0017](docs/adr/0017-proof-purge-does-not-follow-devmode.md)) |
 | `ARGUS_CURATOR_ALLOW_MOVE` / `ARGUS_CURATOR_ALLOW_DELETE` | _(commented out)_ | Let the curator `move` source images on export / delete any selected image. Uncomment them in `compose.yaml` |
 | `ARGUS_CURATOR_UI_MODE` | `demo` | `demo` (bundled sample, no backend) or `live` (real scans/exports) |
 | `ARGUS_FORGE_UI_MODE` | curator mode | `/forge`'s own mode: `live` renders configs from real exports via argus-forge |
@@ -460,13 +461,13 @@ Each package's own README and `docs/*.md` pages, and the suite's setup guides, a
 | `ARGUS_ATLAS_ALLOW_BAKE` / `ARGUS_ATLAS_ALLOW_OSM` | _(unset)_ | Let argus-atlas bake on the GPU / fetch OSM from Overpass; both off by default |
 | `ARGUS_SINGGUARD_URL` (or darkroom's own `ARGUS_DARKROOM_SINGGUARD_URL`; `SINGGUARD_URL` and `DARKROOM_SINGGUARD_URL` are the older names) | _(empty)_ | **Required** by argus-darkroom, which won't start without it. The other darkroom settings are in `.env.example` |
 | `DARKROOM_MODELS_DIR` | `MODELS_DIR` | The folder ComfyUI lists models from, mounted read-only on argus-darkroom |
-| `MASK_PUBLISH` | `127.0.0.1:8109` | Host address and port for argus-mask. Loopback by default: mask has no authentication. The other `MASK_*` settings are in `.env.example` |
+| `MASK_PUBLISH` | `127.0.0.1:8109` | Host address and port for argus-mask. Loopback by default: mask has no authentication. The `ARGUS_MASK_*` settings are in `.env.example` |
 | `DARKROOM_PUBLISH` | `127.0.0.1:8106` | Host address and port for argus-darkroom. Loopback by default: darkroom is not for public hosting |
 | `ATLAS_RECIPES_DIR` | `./recipes` | Host dir of style recipes, mounted read-only at `/data/recipes` on argus-atlas for its CLI; no API route reads them |
 | `ARGUS_LENS_SOURCE_PATH` | `/data` | Root the caption page's folder picker browses on lens (`GET /folders`), and the fence for folder and manifest captioning. `/data` covers curator's exports, whose manifests lens captions; `/data/images` keeps captioning off the exports and the quarry pool |
 | `ARGUS_LENS_ALLOWED_BACKENDS` | `ARGUS_LENS_BACKEND` | Backends a caption request may switch lens to (comma-separated). Unset or empty allows only `ARGUS_LENS_BACKEND`, so list any others, including the hosted ones that send the image to a provider |
 | `ARGUS_ADMIN_TOKEN` | _(unset)_ | Bearer token for lens's `POST /admin/unload`, which argus-iris calls to free VRAM. Unset, lens refuses the route (503) on every bind address, so iris can't evict it; a `LENS_TAG` older than 0.18 leaves it open to anyone who reaches lens |
-| `CURATOR_TAG` / `LENS_TAG` / `QUARRY_TAG` / `FORGE_TAG` / `PROOF_TAG` / `ATLAS_TAG` / `DARKROOM_TAG` / `SURVEY_TAG` / `SIGHTLINE_TAG` / `MASK_TAG` / `OLLAMA_TAG` | the checked release for each (see [the table above](#whole-suite-in-one-stack-recommended)) | Image tag per backend on the default pull path. `latest` follows each repo's newest release |
+| `CURATOR_TAG` / `LENS_TAG` / `QUARRY_TAG` / `FORGE_TAG` / `PROOF_TAG` / `ATLAS_TAG` / `DARKROOM_TAG` / `SURVEY_TAG` / `SIGHTLINE_TAG` / `MASK_TAG` / `PUPPET_TAG` / `OLLAMA_TAG` | the checked release for each (see [the table above](#whole-suite-in-one-stack-recommended)) | Image tag per backend on the default pull path. `latest` follows each repo's newest release |
 | `ARGUS_LENS_CORS_ORIGINS` | _(unset)_ | Comma-separated browser origins lens accepts. Unset means `http://localhost:3000` only, and lens refuses writes from any unlisted origin with a 403, so set this for a LAN or public studio. Keep localhost in the list |
 | `LENS_EXTRAS` | `server,local` | pip extras for a **source build** only (`-f compose.build.yaml`); ignored on the default pull path (`server,openai,replicate` for a cloud-only image) |
 | `PROOF_EXTRAS` | `server,cli` | pip extras for a **source build** only (`-f compose.build.yaml`); `server,cli,score` adds the identity/quality/safety scorer stack |
@@ -495,6 +496,9 @@ A service's own setting is now named `ARGUS_<SERVICE>_<NAME>` ([argus-cortex ADR
 | proof | `PROOF_BACKEND`, `PROOF_NUDENET_URL` | `ARGUS_PROOF_…` |
 | atlas | `ATLAS_ALLOW_BAKE`, `ATLAS_ALLOW_OSM`, `ATLAS_OVERPASS_URL`, `ATLAS_CORS_ORIGINS` | `ARGUS_ATLAS_…` |
 | survey | `SURVEY_ALLOW_PROCESS`, `SURVEY_CORS_ORIGINS` | `ARGUS_SURVEY_…` |
+| darkroom | `DARKROOM_SINGGUARD_URL`, `DARKROOM_NUDENET_URL`, `DARKROOM_AGE_URL`, `DARKROOM_OLLAMA_URL`, `DARKROOM_OLLAMA_MODEL`, `DARKROOM_MINOR_EXPOSED`, `DARKROOM_THINKING`, `DARKROOM_DEFAULT_CHECKPOINT`, `DARKROOM_ALLOW_NSFW`, `DARKROOM_READ_ONLY`, `DARKROOM_DEVMODE`, `DARKROOM_CORS_ORIGINS` | `ARGUS_DARKROOM_…` |
+| mask | `MASK_DRIVER`, `MASK_A2F_URL`, `MASK_FPS`, `MASK_CORS_ORIGINS`, `MASK_READ_ONLY`, `MASK_TTS_URL`, `MASK_TTS_VOICE` | `ARGUS_MASK_…` |
+| puppet | `PUPPET_READ_ONLY`, `PUPPET_CORS_ORIGINS` | `ARGUS_PUPPET_…` |
 
 What only compose reads keeps its name: `*_TAG`, `*_PORT`, `*_PUBLISH`, `*_EXTRAS`, `PROOF_DEVMODE` and the host directories (`QUARRY_HOME`, `ATLAS_RECIPES_DIR`, `WD14_CACHE_DIR`). Running an older release without compose, use the old name.
 
