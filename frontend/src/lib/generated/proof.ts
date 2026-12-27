@@ -1,4 +1,4 @@
-// Generated from smk762/argus-proof@192b78f (0.9.1.dev112+g192b78f) schema/proof-wire.schema.json.
+// Generated from smk762/argus-proof@1374bfb (0.11.1.dev2+g1374bfb) schema/proof-wire.schema.json.
 // Do not edit: change schema/pins.json and run `npm run wire:pull`.
 
 /**
@@ -185,7 +185,7 @@ export interface CropBox {
  * The echo engine image a speech run generated on.
  *
  * ``version`` and ``revision`` are what echo's ``/health`` ``image`` reports (``None`` for a
- * local build); ``tag`` is the image reference proof was configured with (``PROOF_ECHO_IMAGE``),
+ * local build); ``tag`` is the image reference proof was configured with (``ARGUS_PROOF_ECHO_IMAGE``),
  * since a running container can't report its own digest. ``runtime`` is what to compare before claiming two runs
  * should give the same audio.
  */

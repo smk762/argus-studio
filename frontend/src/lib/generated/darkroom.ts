@@ -1,4 +1,4 @@
-// Generated from smk762/argus-darkroom@ff647f6 (0.5.1.dev8+gff647f6) schema/darkroom-wire.schema.json.
+// Generated from smk762/argus-darkroom@38bf031 (0.5.1.dev27+g38bf031) schema/darkroom-wire.schema.json.
 // Do not edit: change schema/pins.json and run `npm run wire:pull`.
 
 export interface DarkroomWire {
