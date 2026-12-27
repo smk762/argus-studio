@@ -12,7 +12,7 @@ export interface QuarryHealth {
   service: string;
   version: string;
   quarry_home: string;
-  /** QUARRY_ALLOW_FETCH=1 (newer quarry); absent on older servers. */
+  /** ARGUS_QUARRY_ALLOW_FETCH=1 (newer quarry); absent on older servers. */
   fetch_allowed?: boolean;
   /** A write needs ARGUS_QUARRY_API_TOKEN now (cortex ADR-0012, argus-quarry#122); absent on older servers. */
   api_token_required?: boolean;
@@ -32,7 +32,7 @@ export async function getQuarryHealth(signal?: AbortSignal): Promise<QuarryHealt
 }
 
 /**
- * Whether this server lands archive slices itself (`QUARRY_ALLOW_FETCH=1`).
+ * Whether this server lands archive slices itself (`ARGUS_QUARRY_ALLOW_FETCH=1`).
  * Legacy `false`: a quarry that omits the field predates the fetch route.
  */
 export function allowsFetch(health: QuarryHealth | null): Capability {
@@ -192,7 +192,7 @@ export interface ArchiveStatus {
 }
 
 export interface ArchiveListing {
-  /** QUARRY_ALLOW_FETCH=1: the server will land slices itself. */
+  /** ARGUS_QUARRY_ALLOW_FETCH=1: the server will land slices itself. */
   fetch_allowed: boolean;
   archives: ArchiveStatus[];
 }
@@ -409,7 +409,7 @@ export interface SliceFetchFrame {
   type: "start" | "item" | "done" | "error";
   total?: number;
   done?: number;
-  status?: "complete" | "skipped" | "duplicate" | "quarantined" | "failed";
+  status?: "complete" | "skipped" | "duplicate" | "quarantined" | "oversize" | "failed";
   url?: string;
   reason?: string | null;
   message?: string;
@@ -433,7 +433,7 @@ export async function fetchSlice(
   await requireCapability(
     quarryHealth,
     allowsFetch,
-    "This argus-quarry server doesn't land slices itself (QUARRY_ALLOW_FETCH is off); download slice.json and run the CLI command instead.",
+    "This argus-quarry server doesn't land slices itself (ARGUS_QUARRY_ALLOW_FETCH is off); download slice.json and run the CLI command instead.",
     signal,
   );
   const token = readQuarryToken();

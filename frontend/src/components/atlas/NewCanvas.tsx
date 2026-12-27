@@ -14,7 +14,7 @@ import { Tooltip } from "@/components/Tooltip";
  * atlas serves it even on a host where baking is off: a visitor can always see
  * how the AOI lands on the Web Mercator grid before anyone spends a GPU bake.
  *
- * Inputs are *names under the server's ATLAS_DEM_DIR*, picked from
+ * Inputs are *names under the server's ARGUS_ATLAS_DEM_DIR*, picked from
  * `GET /inputs`; studio never sends a filesystem path.
  */
 export function NewCanvas({
@@ -99,7 +99,7 @@ export function NewCanvas({
         <div className="space-y-4 border-t border-border px-5 py-4">
           {dems.length === 0 && (
             <p className="text-xs text-muted">
-              No DEMs found under <span className="font-mono">{inputs?.root ?? "ATLAS_DEM_DIR"}</span>. Put a GeoTIFF
+              No DEMs found under <span className="font-mono">{inputs?.root ?? "ARGUS_ATLAS_DEM_DIR"}</span>. Put a GeoTIFF
               (or a GDAL <span className="font-mono">.vrt</span> mosaic) there, e.g. Copernicus GLO-30, and reload.
             </p>
           )}

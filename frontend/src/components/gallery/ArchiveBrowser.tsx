@@ -87,7 +87,7 @@ function toQuery(f: Form): ArchiveQuery {
  * the grid shows thumbnails straight from the archive's own hosting.
  *
  * Landing a slice goes through quarry's ingest pipeline (licence gate, SHA256
- * dedup, provenance DB). When the host has `QUARRY_ALLOW_FETCH=1` the server
+ * dedup, provenance DB). When the host has `ARGUS_QUARRY_ALLOW_FETCH=1` the server
  * does it and streams progress; otherwise (the demo-safe default) the page
  * hands over the `slice.json` and the CLI command that lands it.
  */
@@ -572,7 +572,7 @@ function SliceBar({
       setResult(
         `Landed ${summary.complete ?? 0} in ${p.slice.category}/${p.slice.subject}` +
           ` (skipped ${summary.skipped ?? 0}, duplicate ${summary.duplicate ?? 0}, failed ${summary.failed ?? 0})` +
-          (summary.budget_reached ? " — pool budget reached, rerun after raising QUARRY_MAX_GB" : ""),
+          (summary.budget_reached ? " — pool budget reached, rerun after raising ARGUS_QUARRY_MAX_GB" : ""),
       );
       onClearSelection();
       onLanded?.();
@@ -660,7 +660,7 @@ function SliceBar({
               </>
             ) : (
               <>
-                This quarry server doesn&apos;t fetch slices itself (set <span className="font-mono">QUARRY_ALLOW_FETCH=1</span>{" "}
+                This quarry server doesn&apos;t fetch slices itself (set <span className="font-mono">ARGUS_QUARRY_ALLOW_FETCH=1</span>{" "}
                 to enable). Download the slice and run <span className="font-mono">argus-quarry archives fetch slice.json</span>{" "}
                 on the quarry host instead.
               </>
