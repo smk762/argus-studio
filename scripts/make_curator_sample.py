@@ -27,7 +27,6 @@ import urllib.request
 from dataclasses import dataclass
 from pathlib import Path
 
-MAX_SIDE = 2048
 QUALITY = 92
 
 
@@ -126,7 +125,7 @@ def main() -> None:
         # A fresh RGB buffer: no EXIF or XMP survives.
         Image.frombytes("RGB", img.size, img.tobytes()).save(dest, "JPEG", quality=QUALITY)
 
-    manifest = {"source": "argus-cull demo tape", "max_side": MAX_SIDE, "quality": QUALITY, "frames": []}
+    manifest = {"source": "argus-cull demo tape", "quality": QUALITY, "frames": []}
     tape = args.cull / "web/public/data-tape/images"
     for cf in CULL_FRAMES:
         data = (tape / f"{cf.tape_id}.webp").read_bytes()

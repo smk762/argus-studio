@@ -112,43 +112,49 @@
     "skipped": null,
     "usable": 30,
     "comparable_share": 1.0,
-    "diversity": 0.611,
-    "largest_cluster_share": 0.758621,
+    "diversity": null,
+    "largest_cluster_share": 0.7333,
     "clusters": [
       {
         "id": 0,
         "size": 22,
-        "share": 0.758621,
+        "share": 0.7333,
         "medoid_rel_path": "synthetic/personD/D_surf_shirtless.jpg"
+      },
+      {
+        "id": 1,
+        "size": 1,
+        "share": 0.0333,
+        "medoid_rel_path": null
       },
       {
         "id": 3,
         "size": 2,
-        "share": 0.068966,
+        "share": 0.0667,
         "medoid_rel_path": "synthetic/personA/A_heist_film.jpg"
       },
       {
         "id": 4,
         "size": 2,
-        "share": 0.068966,
+        "share": 0.0667,
         "medoid_rel_path": "synthetic/personC/C_cafe.jpg"
       },
       {
         "id": 6,
         "size": 1,
-        "share": 0.034483,
+        "share": 0.0333,
         "medoid_rel_path": "synthetic/personB/B_drugdeal_film.jpg"
       },
       {
         "id": 7,
         "size": 1,
-        "share": 0.034483,
+        "share": 0.0333,
         "medoid_rel_path": "synthetic/personD/D_hostage_film.jpg"
       },
       {
         "id": 8,
         "size": 1,
-        "share": 0.034483,
+        "share": 0.0333,
         "medoid_rel_path": "synthetic/personE/E_getaway_film.jpg"
       }
     ],

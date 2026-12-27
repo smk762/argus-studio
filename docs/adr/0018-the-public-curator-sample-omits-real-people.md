@@ -32,20 +32,29 @@ Re-recording the synthetic rows alone needs a GPU and a running curator. Leaving
 ADR 0006 stays in force except for the hand-edit sentence, which this record replaces. The rest is restated so it stays in force:
 
 - The public demo is a static export that replays recordings. `npm run build:static` is a separate build. Pages render from bundled recordings, with `<RecordedDemoNote>`, never a spinner or "unreachable".
-- Recordings follow `dev` HEAD. `frontend/schema/demo.json` and `demoRecordings.test.ts` keep a recording, its record and the wire pin in agreement.
-- Recorded output is re-recorded with the scripts, never hand-edited, **except** the published curator sample: it omits the real-athlete photographs and every face cluster, age and gender read and thumbnail derived from them. The synthetic rows stay as the recorder wrote them. Scan-level counts that included the omitted rows are recomputed from the rows that remain. Pose diversity, which cannot be recomputed without those rows, stays the original measurement and `pose.stale` is true.
+- Recordings follow `dev` HEAD. `frontend/schema/demo.json` and `demoRecordings.test.ts` keep a recording, its record and the wire pin in agreement. That covers the `/` caption (lens) and `/curate` (curator). Three bundled samples are exempt, and the test lists them, so a new sample must be recorded in `demo.json` or named here:
+  - `/atlas` replays real argus-atlas jobs that name their own atlas version. They are re-recorded when a release changes what the page shows, not on every `dev` commit.
+  - `/proof` is hand-made: no real evaluation has been recorded yet. It is allowed only while the page labels it "Synthetic sample, hand-made scores", and a recorded run (#280) replaces it.
+  - `/darkroom` shows argus-safelight's fixture records, copied unchanged and re-copied from there, never edited here.
+- Recorded output is re-recorded with the scripts, never hand-edited, **except** the published curator sample: it omits the real-athlete photographs and every face cluster, age and gender read and thumbnail derived from them. The synthetic rows stay as the recorder wrote them. Scan-level numbers that included the omitted rows are recomputed from the rows that remain, the pose clusters' sizes and shares among them. Pose diversity can't be recomputed without the keypoints, and the measured number included the athletes' poses, so it is null rather than shipped. `pose.stale` is true, because which synthetic frames share a pose cluster is still the full recording's grouping; it says nothing about the athletes.
+- The omission changes neither the record nor the pin. `demo.json`, `recording.json` and `pins.json` name the curator build that made the rows, and it made every row that is left. `demoRecordings.test.ts` must pass on the shipped bundle, and `curatorSample.test.ts` recounts every scan-level number from the shipped rows, so an edit that leaves one behind fails.
+- The photographs' thumbnails are deleted from `frontend/public/curator-sample/`, not only unlisted: the export copies `public/` whole, so a file left there is published. `curatorSample.test.ts` fails on any bundled thumbnail that isn't a synthetic row's.
+- A deploy is checked after the fact. `/curator-sample/thumbs/handball_a/01.webp` and `/curator-sample/thumbs/skier/02.webp` must return 404 on staging after the merge, and on production after the next `v*` tag. Until that tag, production serves v0.7.1, which still has them.
+- Git history is not rewritten here. Earlier commits and the tags up to v0.7.1 still hold the thumbnails and the reads; removing them needs a force-push that the branch rulesets refuse, so it is the deciders' separate call.
 - `scripts/make_curator_sample.py` builds the synthetic set only. It does not fetch the photographs.
 - The export's CSP, the deploy workflow and Bombadil-on-the-export are unchanged from ADR 0006.
 
 ## Consequences
 
-- Good: the public demo no longer serves those photographs or their biometric reads.
+- Good: from its next release, the public demo no longer serves those photographs or their biometric reads.
 - Bad: the shipped scan is no longer a byte-for-byte recording. A GPU re-record of the synthetic set can replace it.
-- Bad: pose diversity on the sample is the full recording's number, marked stale.
+- Bad: the sample has no pose diversity number until it is re-recorded.
+- Bad: `/atlas`, `/proof` and `/darkroom` can fall behind their packages without a "Demo recordings behind dev" issue.
+- Bad: the public repository's history still holds the removed files.
 
 ## When to revisit
 
-When a synthetic-only scan is re-recorded, replace `scan.json` with that recording and drop the hand-edit exception if nothing else needs it.
+When a synthetic-only scan is re-recorded, replace `scan.json` with that recording and drop the hand-edit exception if nothing else needs it. When a proof run is recorded (#280), move `/proof` into `demo.json`.
 
 ## Sources
 

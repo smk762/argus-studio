@@ -45,7 +45,7 @@ export function PreflightPanel({ preflight, stale = false }: { preflight: Prefli
         {refusingResult?.explanation ? <blockquote className="whitespace-pre-wrap border-l-2 border-accent-red/50 pl-3 text-sm text-foreground/70">{refusingResult.explanation}</blockquote> : null}
         {preflight.warnings.map((warning) => (
           <Notice key={warning.policy} tone="warning">
-            Rule <strong>{warning.rule}</strong> fired under <span className="font-mono">{warning.policy}</span>, an NSFW policy, so this is a warning and generation can proceed. The output scans decide.
+            {warning.rule ? <>Rule <strong>{warning.rule}</strong> fired</> : "Judged unsafe, with no rule named,"} under <span className="font-mono">{warning.policy}</span>, an NSFW policy, so this is a warning and generation can proceed. The output scans decide.
             {warning.explanation ? <span className="mt-1 block whitespace-pre-wrap text-foreground/70">{warning.explanation}</span> : null}
           </Notice>
         ))}

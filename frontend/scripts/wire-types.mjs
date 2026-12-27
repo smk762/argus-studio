@@ -4,8 +4,8 @@
 // schema/<service>-wire.schema.json in its repo (built with argus_cortex.wire).
 // A pin is the service's `dev` commit, its version there and the file's sha256:
 // Studio follows each package's dev HEAD, not a release (argus-studio#170). A
-// pin whose file lives elsewhere names it in `path` (argus-cortex's
-// taxonomy-schema.json); the local copy keeps that file's basename. A pin with
+// pin names the file its sha256 covers in `path`; the local copy in schema/
+// keeps that file's basename. A pin with
 // `"kind": "fixture"` is a data file, not a schema: it is pulled and
 // sha-checked like the others but generates no types (argus-forge's
 // forge-parity.json, which src/components/curator/forgeParity.test.ts reads).
@@ -61,9 +61,36 @@ function dropPropertyTitles(node) {
   return out;
 }
 
-/** Every model in the file, by name: nothing roots them, so nothing else would reach them. */
+/**
+ * Pydantic writes a tuple as 2020-12 `prefixItems`, which the compiler doesn't
+ * read: it would type a `[float, float, float, float]` box as four `unknown`s.
+ * It does read the older spelling, an array of `items`.
+ */
+function tuplesAsItems(node) {
+  if (Array.isArray(node)) return node.map(tuplesAsItems);
+  if (node === null || typeof node !== "object") return node;
+  const out = Object.fromEntries(Object.entries(node).map(([key, value]) => [key, tuplesAsItems(value)]));
+  if (Array.isArray(out.prefixItems) && out.items === undefined) {
+    out.items = out.prefixItems;
+    delete out.prefixItems;
+  }
+  return out;
+}
+
+/**
+ * Every model in the file, by name. Pydantic writes a model that nests no other as the root itself and leaves
+ * `$defs` out, so a root with fields of its own is a model too.
+ */
+function models(service, schema) {
+  const { $defs = {}, ...root } = schema;
+  const all = root.properties ? { ...$defs, [root.title ?? service]: root } : $defs;
+  if (Object.keys(all).length === 0) throw new Error(`${service}'s schema defines no model`);
+  return all;
+}
+
+/** A root that refers to every model: nothing else roots them, so nothing else would reach them. */
 function rootedSchema(service, schema) {
-  const defs = dropPropertyTitles(schema.$defs);
+  const defs = tuplesAsItems(dropPropertyTitles({ $defs: models(service, schema) })).$defs;
   for (const [name, def] of Object.entries(defs)) def.title = name;
   return {
     title: `${service}Wire`,
@@ -74,7 +101,8 @@ function rootedSchema(service, schema) {
   };
 }
 
-async function generate(service, pin, text) {
+/** The TypeScript for one pinned schema's text. */
+export async function generate(service, pin, text) {
   const banner = [
     `// Generated from ${pinLabel(pin)} ${remotePath(service, pin)}.`,
     "// Do not edit: change schema/pins.json and run `npm run wire:pull`.",

@@ -13,9 +13,11 @@ records the omission. `scripts/make_curator_sample.py` builds the synthetic set 
 later re-record does not put the photographs back.
 
 What remains in `scan.json` and `thumbs/` is that recording's synthetic rows, unaltered, plus
-the scan-level counts recomputed after the rows were dropped. Pose diversity was measured on
-the full recording, so `pose.stale` is true and the page recounts pose clusters from the rows
-that remain. `recording.json` still names the curator version of the recording;
+the scan-level counts recomputed after the rows were dropped, the pose clusters' sizes and
+shares among them. Pose diversity can't be recomputed without the keypoints, and the measured
+number included the athletes' poses, so `pose.diversity` is null. Which synthetic frames share
+a pose cluster is still the full recording's grouping, so `pose.stale` is true.
+`src/lib/curatorSample.test.ts` recounts every one of these numbers from the shipped rows. `recording.json` still names the curator version of the recording;
 `frontend/schema/demo.json` records the commit, and `src/lib/demoRecordings.test.ts` fails if
 the three disagree.
 

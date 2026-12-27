@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
@@ -29,7 +29,36 @@ const recordedVersion: Record<string, () => string | undefined> = {
   curator: () => read("public/curator-sample/recording.json").version,
 };
 
+// Bundled samples that don't follow their package's dev HEAD. ADR 0018 names each and says why.
+const EXEMPT = ["atlas", "darkroom", "proof"];
+
+/** The package of every bundled sample: public/demo/<pkg>/, public/<pkg>-sample/, lib/<pkg>Sample.ts, lib/<pkg>/sample.ts. */
+function bundledSamples(): string[] {
+  const lib = readdirSync(join(FRONTEND, "src", "lib"), { withFileTypes: true });
+  return [
+    ...readdirSync(join(FRONTEND, "public", "demo")),
+    ...readdirSync(join(FRONTEND, "public")).flatMap((name) => /^(.+)-sample$/.exec(name)?.[1] ?? []),
+    ...lib.flatMap((f) => /^(.+)Sample\.ts$/.exec(f.name)?.[1] ?? []),
+    ...lib.filter((f) => f.isDirectory() && existsSync(join(f.parentPath, f.name, "sample.ts"))).map((f) => f.name),
+  ];
+}
+
+const ADR = join(FRONTEND, "..", "docs/adr/0018-the-public-curator-sample-omits-real-people.md");
+
 describe("demo recordings", () => {
+  it("are every bundled sample but the exempt ones", () => {
+    expect([...new Set(bundledSamples())].sort()).toEqual([...Object.keys(demo), ...EXEMPT].sort());
+  });
+
+  // The repo root is absent when only frontend/ is mounted; CI has it.
+  it.skipIf(!existsSync(ADR))("ADR 0018 names each exempt sample and what the omission must leave true", () => {
+    const adr = readFileSync(ADR, "utf8");
+    for (const name of EXEMPT) expect(adr).toMatch(new RegExp(`^  - \`/${name}\` `, "m"));
+    // The hand-edited scan keeps its record and pin, and the deleted files must be gone from the deploys.
+    expect(adr).toContain("`demoRecordings.test.ts` must pass on the shipped bundle");
+    expect(adr).toMatch(/thumbs\/handball_a\/01\.webp` .* must return 404/);
+  });
+
   it("cover every recording Studio ships", () => {
     expect(Object.keys(demo).sort()).toEqual(Object.keys(recordedVersion).sort());
   });

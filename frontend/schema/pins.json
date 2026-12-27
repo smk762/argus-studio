@@ -2,8 +2,8 @@
   "cortex": {
     "repo": "smk762/argus-cortex",
     "branch": "dev",
-    "commit": "7c77adf5b406f955ff31f2cedd7fb44acd7e10ec",
-    "version": "0.22.1.dev57+g7c77adf",
+    "commit": "5ed5be886edc4b3de0a91000b9e164da7dcf599b",
+    "version": "0.24.1.dev4+g5ed5be8",
     "path": "taxonomy-schema.json",
     "sha256": "b3e710dd87e6bc07272e13302136b89f6b21b03422641629d8264a6646dfe630"
   },
@@ -12,29 +12,40 @@
     "branch": "dev",
     "commit": "f6e96c088287f066b2ded144cc7d5c8b6651ae90",
     "version": "0.27.0",
+    "path": "schema/curator-wire.schema.json",
     "sha256": "2a8977dc8e5de68f3f8eb2d54e1fb8defd3318ee3ede602d7aeae94469224b25"
+  },
+  "darkroom": {
+    "repo": "smk762/argus-darkroom",
+    "branch": "dev",
+    "commit": "38bf0317b45667e86a2c97b5c830b291180a21af",
+    "version": "0.5.1.dev27+g38bf031",
+    "path": "schema/darkroom-wire.schema.json",
+    "sha256": "ef70afd811cbf300a8d6f9ff9c759b3b8e9a032c35e26ddb63d0292a74c84f53"
   },
   "forge": {
     "repo": "smk762/argus-forge",
     "branch": "dev",
-    "commit": "6ba12e09afedda92055e5a77cdd1ff3817b82d23",
-    "version": "0.4.0",
-    "sha256": "d83bc8063ce4b581d8fc7cebadbfd70afd369331c2a06396e45eb0566af59d2e"
+    "commit": "4e7902967d8599991fce0881704e16a2c4cb18fa",
+    "version": "0.5.1.dev24+g4e79029",
+    "path": "schema/forge-wire.schema.json",
+    "sha256": "9633767d7406493b78029ab4033625ae8d93cd0972c838c19048263bbe43c5a6"
   },
   "proof": {
     "repo": "smk762/argus-proof",
     "branch": "dev",
-    "commit": "0f20dbff6bdfcd8079cb84753e36f54a8ab2a5cd",
-    "version": "0.10.1.dev19+g0f20dbf",
-    "sha256": "a30dece5a968e9c3337ad972ae737391f92a6339efd398d1db9c9ee816addc20"
+    "commit": "1374bfb5ed5c255471d830efe1d8176f4f202c90",
+    "version": "0.11.1.dev2+g1374bfb",
+    "path": "schema/proof-wire.schema.json",
+    "sha256": "21efb8569d19b66ae439a3f3dd86599275a0e47d224d5bb1600ea7ccffabc41d"
   },
   "forge-parity": {
     "repo": "smk762/argus-forge",
     "branch": "dev",
     "kind": "fixture",
     "path": "schema/forge-parity.json",
-    "commit": "6ba12e09afedda92055e5a77cdd1ff3817b82d23",
-    "version": "0.4.0",
+    "commit": "4e7902967d8599991fce0881704e16a2c4cb18fa",
+    "version": "0.5.1.dev24+g4e79029",
     "sha256": "f56517f899f0ce669eb1ad6d064d19e5dd6b233b4f864b900c4d79e55d0485ac"
   }
 }

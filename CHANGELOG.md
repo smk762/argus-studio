@@ -6,11 +6,27 @@ All notable changes to argus-studio are recorded here. The format follows [Keep 
 
 ### Security
 
-- **The public `/curate` sample no longer ships photographs of real athletes, or the face clusters and age and gender reads curator made from them.** The 36 synthetic frames stay. The builder no longer fetches the photographs, so a later re-record does not put them back (ADR 0018).
+- **The public `/curate` sample no longer ships photographs of real athletes, or the face clusters and age and gender reads curator made from them.** The 36 synthetic frames stay. The builder no longer fetches the photographs, so a later re-record does not put them back (ADR 0018). The sample's pose diversity, measured with the athletes' poses, is gone too, and its pose cluster sizes and shares are recounted from the frames that remain.
 
 ### Changed
 
+- **Compose settings for lens, quarry, forge, proof, atlas and survey take their new names, `ARGUS_<SERVICE>_<NAME>`** (smk762/argus-cortex#409). An existing `.env` keeps working: the new name is read first, then the old one. Each container gets the value under both names, because the pinned images predate their renames and would ignore the new one, leaving a guard at its default. README, "Renamed settings", has the table. If you merge the new `.env.example` into your `.env`, drop the old line for each setting you copy, since the new name wins.
+- **argus-ci moves to v1.4.0.** Every SHA-pinned argus-ci workflow and action follows it.
+- **Every wire pin names its file.** `frontend/schema/pins.json` gives each pin the `path` its sha256 covers, where curator, darkroom, forge and proof relied on a default.
+- **The darkroom record's types are generated from darkroom's own schema**, like curator's, forge's and proof's, instead of copied by hand. `frontend/schema/pins.json` pins darkroom's `dev`, the daily wire job follows it, and a change to the record that the studio doesn't fit fails its typecheck. Health, policies, models, requests, pre-flight and the stream's events stay hand-written, because darkroom's schema doesn't cover them.
 - **The cortex and proof wire pins move to `dev` HEAD** (#374). Proof's report gains `leak`, its training-face leak check (how close each output face comes to a real person in the training set), and its gate gains `max_leak`. Studio's report type accepts `leak` but doesn't show it yet; reports from proof 0.9.0 and older don't carry it.
+
+- **The demo deploys only commits CI passed on, however the deploy starts.** A manual run of `deploy-demo.yml` skipped the check a release tag gets. Release tags also deploy one at a time, so an older one can't finish after a newer one.
+
+### Removed
+
+- **The darkroom shield no longer has a "Cascade fast pass" line.** It read `fast_verdict` and `fast_rule`, which darkroom has no field for, so it never showed.
+
+### Fixed
+
+- **A wire schema with a single flat model generates its type.** Pydantic writes such a model as the schema's root, with no `$defs`, and `npm run wire:pull` crashed on it.
+- **The demo scripts:** `bundle_atlas_demo.py` stops an ImageMagick conversion that hangs for five minutes, and `make_curator_sample.py`'s manifest no longer claims a `max_side` it never applied.
+- **A darkroom pre-flight warning with no named rule says so.** Darkroom sends a null rule when SingGuard calls a prompt unsafe without naming one, and the page showed "Rule fired under" with nothing between.
 
 ### Security
 
