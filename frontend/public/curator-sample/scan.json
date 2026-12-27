@@ -1,5 +1,5 @@
 {
-  "scan_id": "1c99e316e7764cd89f539e9905ec6bd2",
+  "scan_id": "8c7ebb73f84c42e3bf385496fc8c5645",
   "folder": "/data/images",
   "target_profile": {
     "modality": "image",
@@ -112,53 +112,53 @@
     "skipped": null,
     "usable": 30,
     "comparable_share": 1.0,
-    "diversity": null,
-    "largest_cluster_share": 0.7333,
+    "diversity": 0.5212,
+    "largest_cluster_share": 0.7,
     "clusters": [
       {
         "id": 0,
-        "size": 22,
-        "share": 0.7333,
-        "medoid_rel_path": "synthetic/personD/D_surf_shirtless.jpg"
+        "size": 21,
+        "share": 0.7,
+        "medoid_rel_path": "synthetic/personB/B_pool_shirtless.jpg"
       },
       {
         "id": 1,
-        "size": 1,
-        "share": 0.0333,
-        "medoid_rel_path": null
+        "size": 2,
+        "share": 0.0667,
+        "medoid_rel_path": "synthetic/personA/A_beach_bikini.jpg"
       },
       {
-        "id": 3,
+        "id": 2,
         "size": 2,
         "share": 0.0667,
         "medoid_rel_path": "synthetic/personA/A_heist_film.jpg"
       },
       {
-        "id": 4,
+        "id": 3,
         "size": 2,
         "share": 0.0667,
         "medoid_rel_path": "synthetic/personC/C_cafe.jpg"
       },
       {
-        "id": 6,
+        "id": 4,
         "size": 1,
         "share": 0.0333,
         "medoid_rel_path": "synthetic/personB/B_drugdeal_film.jpg"
       },
       {
-        "id": 7,
+        "id": 5,
         "size": 1,
         "share": 0.0333,
         "medoid_rel_path": "synthetic/personD/D_hostage_film.jpg"
       },
       {
-        "id": 8,
+        "id": 6,
         "size": 1,
         "share": 0.0333,
         "medoid_rel_path": "synthetic/personE/E_getaway_film.jpg"
       }
     ],
-    "stale": true
+    "stale": false
   },
   "total": 36,
   "passed": 36,
@@ -284,7 +284,7 @@
       }
     },
     {
-      "cluster_id": "face_9",
+      "cluster_id": "face_6",
       "size": 2,
       "representative_rel_path": "synthetic/personB/B_drugdeal_film.jpg",
       "representative_bbox": [
@@ -307,7 +307,7 @@
       }
     },
     {
-      "cluster_id": "face_10",
+      "cluster_id": "face_7",
       "size": 2,
       "representative_rel_path": "synthetic/personE/E_heist_film.jpg",
       "representative_bbox": [
@@ -330,7 +330,7 @@
       }
     },
     {
-      "cluster_id": "face_15",
+      "cluster_id": "face_8",
       "size": 1,
       "representative_rel_path": "synthetic/personC/C_evening_gown.jpg",
       "representative_bbox": [
@@ -353,7 +353,7 @@
       }
     },
     {
-      "cluster_id": "face_17",
+      "cluster_id": "face_9",
       "size": 1,
       "representative_rel_path": "synthetic/personD/D_hostage_film.jpg",
       "representative_bbox": [
@@ -389,7 +389,7 @@
       "score": 0.6962,
       "passed": true,
       "reject_reason": null,
-      "similar_group": 12,
+      "similar_group": 1,
       "group_size": 1,
       "is_representative": true,
       "is_duplicate": false,
@@ -640,7 +640,7 @@
         "arms": "mixed",
         "facing": "front"
       },
-      "pose_cluster": 0,
+      "pose_cluster": 1,
       "phash": "fb70c2cfc486b0cc",
       "score_breakdown": {
         "sharpness": 0.114,
@@ -657,7 +657,7 @@
       "score": 0.8451,
       "passed": true,
       "reject_reason": null,
-      "similar_group": 13,
+      "similar_group": 2,
       "group_size": 1,
       "is_representative": true,
       "is_duplicate": false,
@@ -917,7 +917,7 @@
       "score": 0.7774,
       "passed": true,
       "reject_reason": null,
-      "similar_group": 14,
+      "similar_group": 3,
       "group_size": 1,
       "is_representative": true,
       "is_duplicate": false,
@@ -1208,7 +1208,7 @@
       "score": 0.7194,
       "passed": true,
       "reject_reason": null,
-      "similar_group": 15,
+      "similar_group": 4,
       "group_size": 1,
       "is_representative": true,
       "is_duplicate": false,
@@ -1452,7 +1452,7 @@
         "arms": "out",
         "facing": "unknown"
       },
-      "pose_cluster": 3,
+      "pose_cluster": 2,
       "phash": "ca17a94536ea159e",
       "score_breakdown": {
         "sharpness": 0.1492,
@@ -1469,7 +1469,7 @@
       "score": 0.8396,
       "passed": true,
       "reject_reason": null,
-      "similar_group": 16,
+      "similar_group": 5,
       "group_size": 1,
       "is_representative": true,
       "is_duplicate": false,
@@ -1763,7 +1763,7 @@
       "score": 0.6287,
       "passed": true,
       "reject_reason": null,
-      "similar_group": 17,
+      "similar_group": 6,
       "group_size": 1,
       "is_representative": true,
       "is_duplicate": false,
@@ -1987,7 +1987,7 @@
       "score": 0.9873,
       "passed": true,
       "reject_reason": null,
-      "similar_group": 18,
+      "similar_group": 7,
       "group_size": 1,
       "is_representative": true,
       "is_duplicate": false,
@@ -2200,7 +2200,7 @@
       "score": 0.6011,
       "passed": true,
       "reject_reason": null,
-      "similar_group": 19,
+      "similar_group": 8,
       "group_size": 1,
       "is_representative": true,
       "is_duplicate": false,
@@ -2221,7 +2221,7 @@
             148.8
           ],
           "det_score": 0.8954,
-          "cluster_id": "face_9",
+          "cluster_id": "face_6",
           "primary": true,
           "yaw": 26.54,
           "pitch": -17.2,
@@ -2256,7 +2256,7 @@
       "people": [],
       "people_check": null,
       "people_error": null,
-      "primary_face_cluster": "face_9",
+      "primary_face_cluster": "face_6",
       "primary_face_pose": "three_quarter",
       "primary_face_yaw": 26.54,
       "primary_face_pitch": -17.2,
@@ -2593,7 +2593,7 @@
       "score": 0.8512,
       "passed": true,
       "reject_reason": null,
-      "similar_group": 20,
+      "similar_group": 9,
       "group_size": 1,
       "is_representative": true,
       "is_duplicate": false,
@@ -2614,7 +2614,7 @@
             184.0
           ],
           "det_score": 0.8278,
-          "cluster_id": "face_9",
+          "cluster_id": "face_6",
           "primary": true,
           "yaw": -14.59,
           "pitch": -32.46,
@@ -2649,7 +2649,7 @@
       "people": [],
       "people_check": null,
       "people_error": null,
-      "primary_face_cluster": "face_9",
+      "primary_face_cluster": "face_6",
       "primary_face_pose": "frontal",
       "primary_face_yaw": -14.59,
       "primary_face_pitch": -32.46,
@@ -2870,7 +2870,7 @@
         "arms": "down",
         "facing": "front"
       },
-      "pose_cluster": 6,
+      "pose_cluster": 4,
       "phash": "e5e61d95629930da",
       "score_breakdown": {
         "sharpness": 0.2385,
@@ -2887,7 +2887,7 @@
       "score": 0.6701,
       "passed": true,
       "reject_reason": null,
-      "similar_group": 21,
+      "similar_group": 10,
       "group_size": 1,
       "is_representative": true,
       "is_duplicate": false,
@@ -3144,7 +3144,7 @@
       "score": 0.7099,
       "passed": true,
       "reject_reason": null,
-      "similar_group": 22,
+      "similar_group": 11,
       "group_size": 1,
       "is_representative": true,
       "is_duplicate": false,
@@ -3404,7 +3404,7 @@
       "score": 0.7143,
       "passed": true,
       "reject_reason": null,
-      "similar_group": 23,
+      "similar_group": 12,
       "group_size": 1,
       "is_representative": true,
       "is_duplicate": false,
@@ -3629,7 +3629,7 @@
       "score": 0.6508,
       "passed": true,
       "reject_reason": null,
-      "similar_group": 24,
+      "similar_group": 13,
       "group_size": 1,
       "is_representative": true,
       "is_duplicate": false,
@@ -3906,7 +3906,7 @@
       "score": 0.643,
       "passed": true,
       "reject_reason": null,
-      "similar_group": 25,
+      "similar_group": 14,
       "group_size": 1,
       "is_representative": true,
       "is_duplicate": false,
@@ -4113,7 +4113,7 @@
         "arms": "down",
         "facing": "front"
       },
-      "pose_cluster": 4,
+      "pose_cluster": 3,
       "phash": "e87a90e34b9e4fc0",
       "score_breakdown": {
         "sharpness": 0.0661,
@@ -4130,7 +4130,7 @@
       "score": 0.6686,
       "passed": true,
       "reject_reason": null,
-      "similar_group": 26,
+      "similar_group": 15,
       "group_size": 1,
       "is_representative": true,
       "is_duplicate": false,
@@ -4151,7 +4151,7 @@
             179.4
           ],
           "det_score": 0.9137,
-          "cluster_id": "face_15",
+          "cluster_id": "face_8",
           "primary": true,
           "yaw": -1.36,
           "pitch": -7.29,
@@ -4186,7 +4186,7 @@
       "people": [],
       "people_check": null,
       "people_error": null,
-      "primary_face_cluster": "face_15",
+      "primary_face_cluster": "face_8",
       "primary_face_pose": "frontal",
       "primary_face_yaw": -1.36,
       "primary_face_pitch": -7.29,
@@ -4375,7 +4375,7 @@
       "score": 0.7007,
       "passed": true,
       "reject_reason": null,
-      "similar_group": 27,
+      "similar_group": 16,
       "group_size": 1,
       "is_representative": true,
       "is_duplicate": false,
@@ -4656,7 +4656,7 @@
       "score": 0.6795,
       "passed": true,
       "reject_reason": null,
-      "similar_group": 28,
+      "similar_group": 17,
       "group_size": 1,
       "is_representative": true,
       "is_duplicate": false,
@@ -4928,7 +4928,7 @@
       "score": 0.7352,
       "passed": true,
       "reject_reason": null,
-      "similar_group": 29,
+      "similar_group": 18,
       "group_size": 1,
       "is_representative": true,
       "is_duplicate": false,
@@ -5232,7 +5232,7 @@
       "score": 0.7156,
       "passed": true,
       "reject_reason": null,
-      "similar_group": 30,
+      "similar_group": 19,
       "group_size": 1,
       "is_representative": true,
       "is_duplicate": false,
@@ -5489,7 +5489,7 @@
       "score": 0.7704,
       "passed": true,
       "reject_reason": null,
-      "similar_group": 31,
+      "similar_group": 20,
       "group_size": 1,
       "is_representative": true,
       "is_duplicate": false,
@@ -5732,7 +5732,7 @@
       "score": 0.6923,
       "passed": true,
       "reject_reason": null,
-      "similar_group": 32,
+      "similar_group": 21,
       "group_size": 1,
       "is_representative": true,
       "is_duplicate": false,
@@ -5966,7 +5966,7 @@
       "score": 0.661,
       "passed": true,
       "reject_reason": null,
-      "similar_group": 33,
+      "similar_group": 22,
       "group_size": 1,
       "is_representative": true,
       "is_duplicate": false,
@@ -6267,7 +6267,7 @@
       "score": 0.6244,
       "passed": true,
       "reject_reason": null,
-      "similar_group": 34,
+      "similar_group": 23,
       "group_size": 1,
       "is_representative": true,
       "is_duplicate": false,
@@ -6513,7 +6513,7 @@
       "score": 0.7744,
       "passed": true,
       "reject_reason": null,
-      "similar_group": 35,
+      "similar_group": 24,
       "group_size": 1,
       "is_representative": true,
       "is_duplicate": false,
@@ -6534,7 +6534,7 @@
             230.5
           ],
           "det_score": 0.6379,
-          "cluster_id": "face_17",
+          "cluster_id": "face_9",
           "primary": true,
           "yaw": -23.79,
           "pitch": 4.18,
@@ -6567,7 +6567,7 @@
       "people": [],
       "people_check": null,
       "people_error": null,
-      "primary_face_cluster": "face_17",
+      "primary_face_cluster": "face_9",
       "primary_face_pose": "three_quarter",
       "primary_face_yaw": -23.79,
       "primary_face_pitch": 4.18,
@@ -6591,7 +6591,7 @@
         "categories": [
           {
             "label": "locker_room",
-            "conf": 0.725
+            "conf": 0.7249
           },
           {
             "label": "dorm_room",
@@ -6782,7 +6782,7 @@
         "arms": "out",
         "facing": "unknown"
       },
-      "pose_cluster": 7,
+      "pose_cluster": 5,
       "phash": "a096f28ed99985cd",
       "score_breakdown": {
         "sharpness": 0.1694,
@@ -6799,7 +6799,7 @@
       "score": 0.9916,
       "passed": true,
       "reject_reason": null,
-      "similar_group": 36,
+      "similar_group": 25,
       "group_size": 1,
       "is_representative": true,
       "is_duplicate": false,
@@ -6883,7 +6883,7 @@
           },
           {
             "label": "bank_vault",
-            "conf": 0.0887
+            "conf": 0.0886
           },
           {
             "label": "bookstore",
@@ -6891,11 +6891,11 @@
           },
           {
             "label": "pizzeria",
-            "conf": 0.0435
+            "conf": 0.0436
           },
           {
             "label": "basement",
-            "conf": 0.0374
+            "conf": 0.0375
           }
         ],
         "environment": "indoor",
@@ -7120,7 +7120,7 @@
       "score": 0.8299,
       "passed": true,
       "reject_reason": null,
-      "similar_group": 37,
+      "similar_group": 26,
       "group_size": 1,
       "is_representative": true,
       "is_duplicate": false,
@@ -7381,7 +7381,7 @@
       "score": 0.6521,
       "passed": true,
       "reject_reason": null,
-      "similar_group": 38,
+      "similar_group": 27,
       "group_size": 1,
       "is_representative": true,
       "is_duplicate": false,
@@ -7481,7 +7481,7 @@
           }
         ],
         "environment": "outdoor",
-        "environment_conf": 0.777
+        "environment_conf": 0.7769
       },
       "garments": [
         {
@@ -7671,7 +7671,7 @@
       "score": 0.5811,
       "passed": true,
       "reject_reason": null,
-      "similar_group": 39,
+      "similar_group": 28,
       "group_size": 1,
       "is_representative": true,
       "is_duplicate": false,
@@ -7751,7 +7751,7 @@
         "categories": [
           {
             "label": "beach",
-            "conf": 0.5341
+            "conf": 0.534
           },
           {
             "label": "ocean",
@@ -7763,7 +7763,7 @@
           },
           {
             "label": "volleyball_court/outdoor",
-            "conf": 0.0873
+            "conf": 0.0872
           },
           {
             "label": "lagoon",
@@ -7972,7 +7972,7 @@
       "score": 0.8073,
       "passed": true,
       "reject_reason": null,
-      "similar_group": 40,
+      "similar_group": 29,
       "group_size": 1,
       "is_representative": true,
       "is_duplicate": false,
@@ -8193,7 +8193,7 @@
         "arms": "down",
         "facing": "front"
       },
-      "pose_cluster": 4,
+      "pose_cluster": 3,
       "phash": "c1bb97d840b22d4f",
       "score_breakdown": {
         "sharpness": 0.204,
@@ -8210,7 +8210,7 @@
       "score": 0.6882,
       "passed": true,
       "reject_reason": null,
-      "similar_group": 41,
+      "similar_group": 30,
       "group_size": 1,
       "is_representative": true,
       "is_duplicate": false,
@@ -8444,7 +8444,7 @@
       "score": 0.9649,
       "passed": true,
       "reject_reason": null,
-      "similar_group": 42,
+      "similar_group": 31,
       "group_size": 1,
       "is_representative": true,
       "is_duplicate": false,
@@ -8465,7 +8465,7 @@
             187.6
           ],
           "det_score": 0.6334,
-          "cluster_id": "face_10",
+          "cluster_id": "face_7",
           "primary": true,
           "yaw": -84.66,
           "pitch": 45.52,
@@ -8498,7 +8498,7 @@
       "people": [],
       "people_check": null,
       "people_error": null,
-      "primary_face_cluster": "face_10",
+      "primary_face_cluster": "face_7",
       "primary_face_pose": "profile",
       "primary_face_yaw": -84.66,
       "primary_face_pitch": 45.52,
@@ -8542,7 +8542,7 @@
           }
         ],
         "environment": "indoor",
-        "environment_conf": 0.8065
+        "environment_conf": 0.8064
       },
       "garments": [
         {
@@ -8677,7 +8677,7 @@
         "arms": "mixed",
         "facing": "front"
       },
-      "pose_cluster": 8,
+      "pose_cluster": 6,
       "phash": "c4d20f69cc3d47b8",
       "score_breakdown": {
         "sharpness": 0.3316,
@@ -8694,7 +8694,7 @@
       "score": 1.0,
       "passed": true,
       "reject_reason": null,
-      "similar_group": 43,
+      "similar_group": 32,
       "group_size": 1,
       "is_representative": true,
       "is_duplicate": false,
@@ -8715,7 +8715,7 @@
             241.4
           ],
           "det_score": 0.6573,
-          "cluster_id": "face_10",
+          "cluster_id": "face_7",
           "primary": true,
           "yaw": 83.69,
           "pitch": 3.95,
@@ -8748,7 +8748,7 @@
       "people": [],
       "people_check": null,
       "people_error": null,
-      "primary_face_cluster": "face_10",
+      "primary_face_cluster": "face_7",
       "primary_face_pose": "profile",
       "primary_face_yaw": 83.69,
       "primary_face_pitch": 3.95,
@@ -8883,7 +8883,7 @@
         "arms": "out",
         "facing": "right"
       },
-      "pose_cluster": 3,
+      "pose_cluster": 2,
       "phash": "f3e805069c64f9c7",
       "score_breakdown": {
         "sharpness": 0.35,
@@ -8900,7 +8900,7 @@
       "score": 0.7512,
       "passed": true,
       "reject_reason": null,
-      "similar_group": 44,
+      "similar_group": 33,
       "group_size": 1,
       "is_representative": true,
       "is_duplicate": false,
@@ -8984,7 +8984,7 @@
           },
           {
             "label": "playground",
-            "conf": 0.2175
+            "conf": 0.2174
           },
           {
             "label": "amusement_park",
@@ -9197,7 +9197,7 @@
       "score": 0.65,
       "passed": true,
       "reject_reason": null,
-      "similar_group": 45,
+      "similar_group": 34,
       "group_size": 1,
       "is_representative": true,
       "is_duplicate": false,
@@ -9293,11 +9293,11 @@
           },
           {
             "label": "swimming_hole",
-            "conf": 0.0644
+            "conf": 0.0645
           }
         ],
         "environment": "outdoor",
-        "environment_conf": 0.9333
+        "environment_conf": 0.9332
       },
       "garments": [
         {
@@ -9463,7 +9463,7 @@
       "score": 0.2809,
       "passed": true,
       "reject_reason": null,
-      "similar_group": 46,
+      "similar_group": 35,
       "group_size": 1,
       "is_representative": true,
       "is_duplicate": false,
@@ -9580,7 +9580,7 @@
         "categories": [
           {
             "label": "coffee_shop",
-            "conf": 0.3253
+            "conf": 0.3254
           },
           {
             "label": "classroom",
@@ -9588,7 +9588,7 @@
           },
           {
             "label": "lecture_room",
-            "conf": 0.1096
+            "conf": 0.1095
           },
           {
             "label": "office",
@@ -9747,7 +9747,7 @@
       "score": 0.6997,
       "passed": true,
       "reject_reason": null,
-      "similar_group": 47,
+      "similar_group": 36,
       "group_size": 1,
       "is_representative": true,
       "is_duplicate": false,
@@ -9827,15 +9827,15 @@
         "categories": [
           {
             "label": "coffee_shop",
-            "conf": 0.4308
+            "conf": 0.4309
           },
           {
             "label": "restaurant",
-            "conf": 0.096
+            "conf": 0.0961
           },
           {
             "label": "ice_cream_parlor",
-            "conf": 0.0624
+            "conf": 0.0623
           },
           {
             "label": "hospital_room",

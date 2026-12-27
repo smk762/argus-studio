@@ -10,9 +10,9 @@
   "curator": {
     "repo": "smk762/argus-curator",
     "branch": "dev",
-    "commit": "f6e96c088287f066b2ded144cc7d5c8b6651ae90",
-    "version": "0.27.0",
-    "recorded_at": "2026-12-15",
+    "commit": "499a0bab03207de3aac3d439efe7909de7bca470",
+    "version": "0.29.0",
+    "recorded_at": "2026-12-27",
     "recording": "public/curator-sample/"
   }
 }
