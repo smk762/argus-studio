@@ -4,13 +4,18 @@ All notable changes to argus-studio are recorded here. The format follows [Keep 
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-27
+
 ### Security
 
 - **The public `/curate` sample no longer ships photographs of real athletes, or the face clusters and age and gender reads curator made from them.** The 36 synthetic frames stay. The builder no longer fetches the photographs, so a later re-record does not put them back (ADR 0018). `/curate` now replays a new recording of those frames alone, made with argus-curator 0.29.0.
+- **`DEVMODE` no longer opens proof's purge.** Only `PROOF_DEVMODE=1` does (ADR 0017). If you relied on `DEVMODE` for it, set that too.
+- **An empty `ARGUS_ALLOWED_BACKENDS=` no longer allows every lens backend**, hosted ones included. Compose reads it as unset, which allows only the backend you chose. List the ones to offer.
+- **Dev tooling clears its 13 Dependabot alerts.** vitest moves to 4.1.12, and the lockfile lifts vite, cross-spawn, minimatch, brace-expansion, semver, typescript-eslint and `@humanfs/node` to their patched releases inside the ranges already declared. Every alert was in a development dependency, so the image and the static demo never carried them; `npm audit` now reports none.
 
 ### Changed
 
-- **Compose runs argus-curator 0.29.1** (was 0.27.0), and curator's settings take their new names, `ARGUS_CURATOR_*`. The old names in an existing `.env` are still read, after the new ones. **If your `.env` sets `CURATOR_TAG`, move it to 0.29.0 or newer:** an older image ignores the new names. If you uncommented `CURATOR_ALLOW_MOVE` or `CURATOR_ALLOW_DELETE` in `compose.yaml`, use `ARGUS_CURATOR_ALLOW_MOVE` or `ARGUS_CURATOR_ALLOW_DELETE`. Curator 0.29 also reads every one of its settings from the suite file, so a line there that did nothing before may take effect. The `/curate` sample and curator's wire types stay on 0.27.0 until the sample is re-recorded.
+- **Compose runs argus-curator 0.29.1** (was 0.27.0), and curator's settings take their new names, `ARGUS_CURATOR_*`. The old names in an existing `.env` are still read, after the new ones. **If your `.env` sets `CURATOR_TAG`, move it to 0.29.0 or newer:** an older image ignores the new names. If you uncommented `CURATOR_ALLOW_MOVE` or `CURATOR_ALLOW_DELETE` in `compose.yaml`, use `ARGUS_CURATOR_ALLOW_MOVE` or `ARGUS_CURATOR_ALLOW_DELETE`. Curator 0.29 also reads every one of its settings from the suite file, so a line there that did nothing before may take effect. The `/curate` sample and curator's wire types are from 0.29.0.
 - **Compose runs darkroom 0.6.0** (was 0.4.0), **mask 0.8.0** (0.5.0), **puppet 0.6.0** (0.4.0) and **sightline 0.3.0** (0.1.1). When you upgrade:
   - **If your `.env` sets one of these `*_TAG`s, move it up.** An older sightline ignores `ARGUS_SURVEY_BROWSER_URL`, which is the only name compose passes it now.
   - **Settings take their new names, `ARGUS_DARKROOM_*`, `ARGUS_MASK_*` and `ARGUS_PUPPET_*`.** The old names in an existing `.env` are still read, after the new ones (README, "Renamed settings").
@@ -34,8 +39,8 @@ All notable changes to argus-studio are recorded here. The format follows [Keep 
 - **Every wire pin names its file.** `frontend/schema/pins.json` gives each pin the `path` its sha256 covers, where curator, darkroom, forge and proof relied on a default.
 - **The darkroom record's types are generated from darkroom's own schema**, like curator's, forge's and proof's, instead of copied by hand. `frontend/schema/pins.json` pins darkroom's `dev`, the daily wire job follows it, and a change to the record that the studio doesn't fit fails its typecheck. Health, policies, models, requests, pre-flight and the stream's events stay hand-written, because darkroom's schema doesn't cover them.
 - **The cortex and proof wire pins move to `dev` HEAD** (#374). Proof's report gains `leak`, its training-face leak check (how close each output face comes to a real person in the training set), and its gate gains `max_leak`. Studio's report type accepts `leak` but doesn't show it yet; reports from proof 0.9.0 and older don't carry it.
-
 - **The demo deploys only commits CI passed on, however the deploy starts.** A manual run of `deploy-demo.yml` skipped the check a release tag gets. Release tags also deploy one at a time, so an older one can't finish after a newer one.
+- **The shared bar links to vramstoker**, which was Iris (dh-shared 1.2.14).
 
 ### Removed
 
@@ -43,14 +48,12 @@ All notable changes to argus-studio are recorded here. The format follows [Keep 
 
 ### Fixed
 
+- **The gallery's archive selection stops at 200**, the most one slice can hold, and says so. Switching archive clears the last one's filters and selection.
+- **A blank `HOME` no longer mounts lens's caches on the host's root folder.** They go beside `compose.yaml`.
 - **Curator starts again under compose.** Its image has run as uid 1000 since 0.26, but compose still put its caches under `/root`, which that user cannot enter, so it exited at start with a permission error. They are now under `/home/curator`. The host folders (`CURATOR_CACHE_HOST_DIR`, `HF_CACHE_DIR`, `INSIGHTFACE_DIR`) must be writable by uid 1000: run `chown` on any an older curator wrote as root.
 - **A wire schema with a single flat model generates its type.** Pydantic writes such a model as the schema's root, with no `$defs`, and `npm run wire:pull` crashed on it.
 - **The demo scripts:** `bundle_atlas_demo.py` stops an ImageMagick conversion that hangs for five minutes, and `make_curator_sample.py`'s manifest no longer claims a `max_side` it never applied.
 - **A darkroom pre-flight warning with no named rule says so.** Darkroom sends a null rule when SingGuard calls a prompt unsafe without naming one, and the page showed "Rule fired under" with nothing between.
-
-### Security
-
-- **Dev tooling clears its 13 Dependabot alerts.** vitest moves to 4.1.12, and the lockfile lifts vite, cross-spawn, minimatch, brace-expansion, semver, typescript-eslint and `@humanfs/node` to their patched releases inside the ranges already declared. Every alert was in a development dependency, so the image and the static demo never carried them; `npm audit` now reports none.
 
 ## [0.7.1] - 2026-12-17
 
@@ -460,7 +463,8 @@ Each step is explained in its entry below.
 
 First published image. It covers the caption page (`/`), curation (`/curate`), the provenance gallery (`/gallery`), training configs (`/forge`) and LoRA evaluation with HITL review (`/proof`), plus the `/docs` handbook. The suite `compose.yaml` runs the backends from published GHCR images, and API config is resolved at runtime rather than baked into the bundle (#71).
 
-[Unreleased]: https://github.com/smk762/argus-studio/compare/v0.7.1...HEAD
+[Unreleased]: https://github.com/smk762/argus-studio/compare/v0.8.0...HEAD
+[0.8.0]: https://github.com/smk762/argus-studio/compare/v0.7.1...v0.8.0
 [0.7.1]: https://github.com/smk762/argus-studio/compare/v0.7.0...v0.7.1
 [0.7.0]: https://github.com/smk762/argus-studio/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/smk762/argus-studio/compare/v0.5.0...v0.6.0
