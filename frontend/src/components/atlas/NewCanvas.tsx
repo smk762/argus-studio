@@ -62,8 +62,17 @@ export function NewCanvas({
   };
 
   const num = (v: string) => (v.trim() !== "" && Number.isFinite(Number(v)) ? Number(v) : undefined);
+  // Said here, since a field left out of the request is built with atlas's default instead.
+  const size = num(sizing === "long_side" ? longSide : resolution);
+  const sizeName = sizing === "long_side" ? "Long side" : "Resolution";
+  const numberProblem =
+    size === undefined || size <= 0
+      ? `${sizeName} needs a number above 0${sizing === "resolution" ? ", such as 30 or 12.5" : ""}.`
+      : seaLevel.trim() !== "" && num(seaLevel) === undefined
+        ? "Sea level needs a plain number, such as 0.5 or -2, or nothing."
+        : null;
   const aoi = bbox.replace(/\s+/g, "");
-  const ready = dem && aoi.split(",").length === 4;
+  const ready = dem && aoi.split(",").length === 4 && numberProblem === null;
   const gdalReason = capabilityReason(canGdal, "GDAL is missing on this host, so it cannot build controls.");
 
   const submit = async () => {
@@ -76,8 +85,8 @@ export function NewCanvas({
         layers: controlLayers(chosen),
         sea_level: num(seaLevel),
         resampling: resampling || undefined,
-        long_side: sizing === "long_side" ? num(longSide) : undefined,
-        resolution: sizing === "resolution" ? num(resolution) : undefined,
+        long_side: sizing === "long_side" ? size : undefined,
+        resolution: sizing === "resolution" ? size : undefined,
         job_id: jobId.trim() || undefined,
       });
       onCreated(job.job_id);
@@ -210,6 +219,7 @@ export function NewCanvas({
               {busy ? "Running GDAL…" : "Build controls"}
             </button>
             </Tooltip>
+            {numberProblem && <span className="text-xs text-accent-red-ink">{numberProblem}</span>}
             {error && <span className="text-xs text-accent-red-ink">{error}</span>}
           </div>
         </div>

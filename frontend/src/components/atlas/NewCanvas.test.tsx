@@ -58,3 +58,35 @@ describe("the AOI an extract fills in", () => {
   });
 });
 
+// Audit pack-argus-studio-90f45b97ee
+describe("the number fields", () => {
+  beforeEach(() => type(/^AOI/, "10,45,11,46"));
+
+  it("blocks the build and says why when a sea level is not a number", () => {
+    for (const bad of ["0,5", "10m"]) {
+      type(/^Sea level/, bad);
+      expect(build().disabled, bad).toBe(true);
+      expect(screen.getByText(/^Sea level needs a plain number/)).toBeTruthy();
+    }
+    type(/^Sea level/, "-0.5");
+    expect(build().disabled).toBe(false);
+    expect(screen.queryByText(/^Sea level needs/)).toBeNull();
+  });
+
+  it("needs a size in the chosen mode", () => {
+    type(/^Long side/, "1024px");
+    expect(build().disabled).toBe(true);
+    type(/^Canvas size by/, "resolution");
+    expect(screen.getByText(/^Resolution needs a number above 0/)).toBeTruthy();
+    type(/^Resolution/, "0");
+    expect(build().disabled).toBe(true);
+    type(/^Resolution/, "12.5");
+    expect(build().disabled).toBe(false);
+  });
+
+  it("sends the numbers it shows, and leaves out a blank sea level", async () => {
+    fireEvent.click(build());
+    await waitFor(() => expect(createControls).toHaveBeenCalledTimes(1));
+    expect(createControls.mock.calls[0][0]).toMatchObject({ long_side: 1024, sea_level: undefined, resolution: undefined });
+  });
+});
