@@ -163,16 +163,11 @@ export function ArchiveBrowser({
   const current = listing?.archives.find((a) => a.name === archive);
   const ready = Boolean(current?.indexed);
 
-  // Facets + a clean form whenever the archive changes.
+  // Facets whenever the archive changes; form, query, selection and facets reset in selectArchive.
   useEffect(() => {
     if (!ready) return;
     const ctrl = new AbortController();
     (async () => {
-      setForm(EMPTY_FORM);
-      setQuery(toQuery(EMPTY_FORM));
-      setSelected(new Set());
-      // The old archive's collections and licences must not sit under the new one's labels while its own loads.
-      setFacets(null);
       try {
         setFacets(await getArchiveFacets(archive, ctrl.signal));
       } catch {
