@@ -36,13 +36,14 @@ jobs:
   recordings:
     runs-on: ubuntu-latest
     timeout-minutes: 5
-    env:
-      GH_TOKEN: ${{ github.token }}
+    # As in the drift job: checkout keeps no credential, and the write token reaches only the step that calls gh.
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: dev
+          persist-credentials: false
 
+      # Public repos only, so no token. A failure here stops the job, so the issue is never closed on it.
       - run: |
           behind=""
           for name in $(jq -r 'keys_unsorted[]' frontend/schema/demo.json); do
@@ -76,6 +77,12 @@ jobs:
           - $repo: recorded at $version (\`${recorded:0:7}\`), dev is now \`${head:0:7}\` ([diff](https://github.com/$repo/compare/$recorded...$head))$note"
             fi
           done
+          printf '%s' "$behind" > "$RUNNER_TEMP/behind.md"
+
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          behind=$(cat "$RUNNER_TEMP/behind.md")
           title="Demo recordings behind dev"
           number=$(gh issue list --state open --search "\"$title\" in:title" --json number --jq '.[0].number // empty')
           if [ -z "$behind" ]; then
@@ -250,9 +257,12 @@ jobs:
             echo "Closed #$blocked_number."
           fi
 
-      - if: steps.compare.outputs.moved != '' && (steps.pull.outcome == 'failure' || steps.check.outcome == 'failure')
+      # pull and check continue on error, but a failed pr step fails the job, and a step whose `if` calls no status
+      # function is then skipped: `!cancelled()` lets this one report it.
+      - if: ${{ !cancelled() && steps.compare.outputs.moved != '' && (steps.pull.outcome == 'failure' || steps.check.outcome == 'failure' || steps.pr.outcome == 'failure') }}
         env:
           GH_TOKEN: ${{ github.token }}
+          PR_OUTCOME: ${{ steps.pr.outcome }}
           MOVED: ${{ steps.compare.outputs.moved }}
           RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
@@ -261,6 +271,11 @@ jobs:
 
           - If typecheck or a wire test fails, Studio's code has to follow a schema change: reproduce with \`npm run wire:pull -- $MOVED\` in frontend/ and fix what it reports.
           - If \`src/components/curator/forgeParity.test.ts\` fails, argus-forge changed its training heuristics or kohya emitter: port the change into \`types.ts\` / \`forgeDemo.ts\` (\`schema/forge-parity.json\` shows forge's new answers)."
+          if [ "$PR_OUTCOME" = "failure" ]; then
+            body="The wire schemas at \`dev\` HEAD (moved: $MOVED) passed every check, but the step that pushes \`$BRANCH\` and opens or updates its PR failed. Run: $RUN
+
+          Read that step's log. If \`$BRANCH\` moved during the run, the next run re-syncs it."
+          fi
           number=$(gh issue list --state open --search "\"$title\" in:title" --json number --jq '.[0].number // empty')
           if [ -n "$number" ]; then
             gh issue comment "$number" --body "$body"
