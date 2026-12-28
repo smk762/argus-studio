@@ -76,6 +76,8 @@ it("keeps removed rows out of the grid when an older refetch answers last", asyn
   render(<CuratePage />);
   fireEvent.click(await screen.findByRole("button", { name: /\/data\/images/ }));
   expect((await screen.findByTestId("grid")).textContent).toBe("a b c");
+  // The page notes which scan is on screen in an effect, which can run after the grid is found.
+  await act(async () => {});
 
   fireEvent.click(screen.getByRole("button", { name: "move a" }));
   fireEvent.click(screen.getByRole("button", { name: "move b" }));
