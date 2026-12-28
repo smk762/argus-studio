@@ -140,6 +140,7 @@ export default function CuratePage() {
   const [deleting, setDeleting] = useState(false);
   const usesServerList = useRef(false);
   const scansRequest = useRef(0);
+  const rowsRequest = useRef(0);
   // For work that outlives the render it started in, such as an export.
   const scanOnScreen = useRef<string | null>(null);
   const scanId = summary?.scan_id ?? null;
@@ -480,9 +481,11 @@ export default function CuratePage() {
     setSelected((prev) => new Set([...prev].filter((path) => !gone.has(path))));
     setDetail((current) => (current && gone.has(current.rel_path) ? null : current));
     // A streamed scan is not paged, so a default limit could cut it short here.
+    const request = ++rowsRequest.current;
     void getScan(movedScanId, summary?.total || undefined)
       .then((fresh) => {
-        if (scanOnScreen.current !== movedScanId) return;
+        // An older answer must not bring back what a newer delete or move removed.
+        if (scanOnScreen.current !== movedScanId || request !== rowsRequest.current) return;
         setSummary(fresh);
         setSelected((prev) => {
           const kept = new Set(fresh.results.map((row) => row.rel_path));
