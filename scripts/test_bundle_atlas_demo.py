@@ -166,3 +166,60 @@ def test_two_jobs_with_one_name_are_refused(
     assert (out / "jobs.json").read_text() == "old"
 
 
+@pytest.fixture
+def no_magick(monkeypatch: pytest.MonkeyPatch) -> list[list[str]]:
+    ran: list[list[str]] = []
+    monkeypatch.setattr(subprocess, "run", lambda cmd, **_: ran.append(cmd))
+    return ran
+
+
+# Audit pack-argus-studio-2d900c5f50: a sidecar's paths were joined unchecked, so it could publish any file.
+@pytest.mark.parametrize("path", ["../secret.png", "/etc/hostname", "link.png"])
+def test_an_image_outside_the_job_is_refused(
+    bundle, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, no_magick: list[list[str]], path: str
+) -> None:
+    out = old_bundle(tmp_path)
+    src = job(tmp_path)
+    (tmp_path / "runs" / "secret.png").write_text("secret")
+    (src / "link.png").symlink_to(tmp_path / "runs" / "secret.png")
+    monkeypatch.setattr(Sidecar, "controls", {"hillshade": types.SimpleNamespace(path=path)})
+    with pytest.raises(ValueError, match="outside"):
+        bundle("--job", str(src), "--out", str(out))
+    assert no_magick == []
+    assert (out / "jobs.json").read_text() == "old"
+
+
+def test_an_archive_outside_the_job_is_refused(bundle, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    out = old_bundle(tmp_path)
+    src = job(tmp_path)
+    (tmp_path / "runs" / "secret").write_text("secret")
+    archive = types.SimpleNamespace(path="../secret")
+    monkeypatch.setattr(Sidecar, "tiles", types.SimpleNamespace(archive=archive))
+    with pytest.raises(ValueError, match="outside"):
+        bundle("--job", str(src), "--archive", "--out", str(out))
+    assert (out / "jobs.json").read_text() == "old"
+
+
+@pytest.mark.parametrize("kind", ["../../escaped", "/tmp/escaped"])
+def test_a_control_whose_name_is_a_path_is_refused(
+    bundle, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, no_magick: list[list[str]], kind: str
+) -> None:
+    monkeypatch.setattr(Sidecar, "controls", {kind: types.SimpleNamespace(path="hillshade.png")})
+    with pytest.raises(ValueError, match="not a file name"):
+        bundle("--job", str(job(tmp_path)), "--out", str(old_bundle(tmp_path)))
+    assert no_magick == []
+
+
+def test_converts_and_copies_what_is_inside_the_job(
+    bundle, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, no_magick: list[list[str]]
+) -> None:
+    out = tmp_path / "public" / "atlas"
+    src = job(tmp_path)
+    (src / "tiles").mkdir()
+    (src / "tiles" / "a.pmtiles").write_text("tiles")
+    monkeypatch.setattr(Sidecar, "controls", {"hillshade": types.SimpleNamespace(path="controls/h.png")})
+    archive = types.SimpleNamespace(path="tiles/a.pmtiles")
+    monkeypatch.setattr(Sidecar, "tiles", types.SimpleNamespace(archive=archive))
+    bundle("--job", str(src), "--archive", "--out", str(out))
+    assert no_magick[0][1] == str(src.resolve() / "controls" / "h.png")
+    assert (out / "j1" / "fantasy.pmtiles").read_text() == "tiles"

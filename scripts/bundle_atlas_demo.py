@@ -97,6 +97,15 @@ def shared_name(jobs: list[str]) -> str | None:
     return None
 
 
+def inside(root: Path, name: str) -> Path:
+    """`root / name`, refused when it leaves `root` (an absolute path, `..`, or a symlink out of it).
+
+    A sidecar is a file from another host, and what it names is copied into a public bundle.
+    """
+    path = (root / name).resolve()
+    if not path.is_relative_to(root.resolve()):
+        raise ValueError(f"the sidecar names {name!r}, which is outside {root.name}/")
+    return path
 
 
 def swap_in(built: Path, out: Path) -> None:
@@ -181,15 +190,17 @@ def main() -> None:
                 kinds["fantasy"] = sidecar.bake.image
             for kind, ref in kinds.items():
                 # ImageMagick, so the script needs nothing beyond argus-atlas's own venv.
+                if Path(kind).name != kind:
+                    raise ValueError(f"the sidecar names a control {kind!r}, which is not a file name")
                 quality = args.quality if kind == "fantasy" else args.control_quality
                 subprocess.run(
-                    ["magick", str(src / ref.path), "-quality", str(quality),
+                    ["magick", str(inside(src, ref.path)), "-quality", str(quality),
                      "-define", "webp:method=6", str(dst / f"{kind}.webp")],
                     check=True,
                     timeout=MAGICK_TIMEOUT_S,
                 )
             if d.job_id in with_archive and sidecar.tiles:
-                shutil.copy2(src / sidecar.tiles.archive.path, dst / "fantasy.pmtiles")
+                shutil.copy2(inside(src, sidecar.tiles.archive.path), dst / "fantasy.pmtiles")
         swap_in(out, final)
 
 
