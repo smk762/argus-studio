@@ -40,6 +40,8 @@ export default function AtlasPage() {
   const [selected, setSelected] = useState<string | null>(null);
   const [job, setJob] = useState<AtlasJob | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // Bumped to retry a failed canvas without changing selection.
+  const [reloadKey, setReloadKey] = useState(0);
   const unreachable = version === "";
 
   // Reachability + the listings. allSettled so one broken listing can't hide a
@@ -86,12 +88,12 @@ export default function AtlasPage() {
   }, [selected]);
 
   const loadJob = useCallback(async (jobId: string, signal?: AbortSignal) => {
+    setError(null);
     try {
       const loaded = await getJob(jobId, signal);
       // A canvas switched to meanwhile wins: never show A under B's selection.
       if (selectedRef.current !== jobId) return;
       setJob(loaded);
-      setError(null);
     } catch (err) {
       if (signal?.aborted || selectedRef.current !== jobId) return;
       setError(err instanceof Error ? err.message : "Failed to load job");
@@ -106,7 +108,7 @@ export default function AtlasPage() {
       await loadJob(selected, ctrl.signal);
     })();
     return () => ctrl.abort();
-  }, [selected, loadJob]);
+  }, [selected, loadJob, reloadKey]);
 
   // After controls, a bake or tiles: refresh the list (status dots) and the job.
   // Only a job NewCanvas just created is selected; a change to an existing job
@@ -203,7 +205,10 @@ export default function AtlasPage() {
                   <button
                     key={j.job_id}
                     type="button"
-                    onClick={() => setSelected(j.job_id)}
+                    onClick={() => {
+                      setSelected(j.job_id);
+                      setReloadKey((k) => k + 1);
+                    }}
                     className={`flex w-full items-center gap-2 rounded-lg border px-3 py-2 text-left transition-colors ${
                       selected === j.job_id ? "border-accent-blue/60 bg-surface" : "border-border bg-surface/40 hover:bg-surface-hover"
                     }`}
