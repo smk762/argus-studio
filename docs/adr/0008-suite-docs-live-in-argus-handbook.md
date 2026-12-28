@@ -50,9 +50,6 @@ Not recorded.
   Studio's own `/docs` sources (#201; #203, "Kept"). `docsOpsec.test.ts` checks they are not copied out (`CLAUDE.md`
   "Must never happen").
 
-**2026-12-28:** the rules moved to argus-cortex's npm package, `@dragonhound/argus-cortex/opsec` (argus-cortex ADR-0021), and `frontend/scripts/opsec.mjs`
-and `lib/docsOpsec.ts` are gone. `docsOpsec.test.ts` still gates Studio's own `/docs` sources.
-
 ## Consequences
 
 - Good: one public home for the suite's setup and package docs, apart from the demo UIs (smk762/argus-handbook
