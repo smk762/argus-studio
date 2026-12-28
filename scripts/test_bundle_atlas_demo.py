@@ -1,12 +1,14 @@
 """bundle_atlas_demo.py must not lose data (audit pack-argus-studio-ef86bf4177).
 
 argus-atlas is not installed where these run, so its JobStore is stubbed: the
-tests cover what the script does around it, not the sidecar contract.
+tests cover what the script does around it, not the sidecar contract. Its
+argus-cortex is used when it is installed, and has a stand-in when it isn't.
 """
 
 from __future__ import annotations
 
 import importlib.util
+import json
 import subprocess
 import sys
 import types
@@ -54,6 +56,14 @@ class FakeStore:
         return Sidecar(job_id)
 
 
+def stand_in_safe_join(root: Path, user_path: str, *, label: str) -> Path:
+    """Refuses what these tests feed argus_cortex.fs.safe_join, which has its own tests."""
+    path = Path(user_path)
+    if path.is_absolute() or ".." in path.parts or (root / path).is_symlink():
+        raise ValueError(f"{label}: is outside its root")
+    return root.resolve() / path
+
+
 @pytest.fixture
 def bundle(monkeypatch: pytest.MonkeyPatch):
     package = types.ModuleType("argus_atlas")
@@ -61,6 +71,11 @@ def bundle(monkeypatch: pytest.MonkeyPatch):
     jobs.JobStore = FakeStore
     monkeypatch.setitem(sys.modules, "argus_atlas", package)
     monkeypatch.setitem(sys.modules, "argus_atlas.jobs", jobs)
+    if importlib.util.find_spec("argus_cortex") is None:
+        fs = types.ModuleType("argus_cortex.fs")
+        fs.safe_join = stand_in_safe_join
+        monkeypatch.setitem(sys.modules, "argus_cortex", types.ModuleType("argus_cortex"))
+        monkeypatch.setitem(sys.modules, "argus_cortex.fs", fs)
     monkeypatch.setattr(FakeStore, "fail", False)
     spec = importlib.util.spec_from_file_location("bundle_atlas_demo", Path(__file__).with_name("bundle_atlas_demo.py"))
     module = importlib.util.module_from_spec(spec)
@@ -122,6 +137,8 @@ def test_writes_a_first_bundle(bundle, tmp_path: Path) -> None:
 def test_a_hung_image_conversion_times_out(bundle, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     # Audit pack-argus-studio-195dbdb0f0: `magick` was waited on forever.
     out = old_bundle(tmp_path)
+    src = job(tmp_path)
+    (src / "hillshade.png").write_text("png")
     monkeypatch.setattr(Sidecar, "controls", {"hillshade": types.SimpleNamespace(path="hillshade.png")})
 
     def hang(cmd: list[str], *, timeout: float | None = None, **_: object) -> None:
@@ -130,5 +147,116 @@ def test_a_hung_image_conversion_times_out(bundle, tmp_path: Path, monkeypatch: 
 
     monkeypatch.setattr(subprocess, "run", hang)
     with pytest.raises(subprocess.TimeoutExpired):
+        bundle("--job", str(src), "--out", str(out))
+    assert (out / "jobs.json").read_text() == "old"
+
+
+def test_scrubs_a_host_path_used_as_a_key(bundle, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    # Audit pack-argus-studio-1094ddb775: keys were copied as they were, so a path there was published.
+    out = tmp_path / "public" / "atlas"
+    dumped = {"job_id": "j1", "commands": [], "sources": {"/home/someone/dem/a.tif": {"/data/dem/b.tif": 1}, "crs": "x"}}
+    monkeypatch.setattr(Sidecar, "model_dump", lambda self, mode="json": dumped)
+    bundle("--job", str(job(tmp_path)), "--out", str(out))
+    sidecar = json.loads((out / "j1" / "job.json").read_text())["sidecar"]
+    assert sidecar["sources"] == {"a.tif": {"b.tif": 1}, "crs": "x"}
+
+
+def test_keys_that_scrub_to_one_name_are_refused(bundle, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    out = old_bundle(tmp_path)
+    dumped = {"job_id": "j1", "commands": [], "sources": {"/home/a/x.tif": 1, "/home/b/x.tif": 2}}
+    monkeypatch.setattr(Sidecar, "model_dump", lambda self, mode="json": dumped)
+    with pytest.raises(ValueError, match="x.tif"):
         bundle("--job", str(job(tmp_path)), "--out", str(out))
     assert (out / "jobs.json").read_text() == "old"
+
+
+def test_two_jobs_with_one_name_are_refused(
+    bundle, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    # Audit pack-argus-studio-29081bf0be: the second symlink raised FileExistsError.
+    out = old_bundle(tmp_path)
+    first, second = job(tmp_path / "a", "map1"), job(tmp_path / "b", "map1")
+    with pytest.raises(SystemExit):
+        bundle("--job", str(first), "--job", str(second), "--out", str(out))
+    assert "two --job dirs are named map1" in capsys.readouterr().err
+    assert (out / "jobs.json").read_text() == "old"
+
+
+@pytest.fixture
+def no_magick(monkeypatch: pytest.MonkeyPatch) -> list[list[str]]:
+    ran: list[list[str]] = []
+    monkeypatch.setattr(subprocess, "run", lambda cmd, **_: ran.append(cmd))
+    return ran
+
+
+# Audit pack-argus-studio-2d900c5f50: a sidecar's paths were joined unchecked, so it could publish any file.
+@pytest.mark.parametrize("path", ["../secret.png", "/etc/hostname", "link.png"])
+def test_an_image_outside_the_job_is_refused(
+    bundle, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, no_magick: list[list[str]], path: str
+) -> None:
+    out = old_bundle(tmp_path)
+    src = job(tmp_path)
+    (tmp_path / "runs" / "secret.png").write_text("secret")
+    (src / "link.png").symlink_to(tmp_path / "runs" / "secret.png")
+    monkeypatch.setattr(Sidecar, "controls", {"hillshade": types.SimpleNamespace(path=path)})
+    with pytest.raises(ValueError, match="outside its root|must be relative"):
+        bundle("--job", str(src), "--out", str(out))
+    assert no_magick == []
+    assert (out / "jobs.json").read_text() == "old"
+
+
+@pytest.mark.parametrize("path", ["link.png[0]", "lin?.png"])
+def test_a_name_magick_would_expand_is_not_followed(
+    bundle, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, no_magick: list[list[str]], path: str
+) -> None:
+    # safe_join passes these, as no such file exists; magick given the name would open link.png.
+    out = old_bundle(tmp_path)
+    src = job(tmp_path)
+    (tmp_path / "runs" / "secret.png").write_text("secret")
+    (src / "link.png").symlink_to(tmp_path / "runs" / "secret.png")
+    monkeypatch.setattr(Sidecar, "controls", {"hillshade": types.SimpleNamespace(path=path)})
+    with pytest.raises(FileNotFoundError):
+        bundle("--job", str(src), "--out", str(out))
+    assert no_magick == []
+    assert (out / "jobs.json").read_text() == "old"
+
+
+def test_an_archive_outside_the_job_is_refused(bundle, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    out = old_bundle(tmp_path)
+    src = job(tmp_path)
+    (tmp_path / "runs" / "secret").write_text("secret")
+    archive = types.SimpleNamespace(path="../secret")
+    monkeypatch.setattr(Sidecar, "tiles", types.SimpleNamespace(archive=archive))
+    with pytest.raises(ValueError, match="outside its root|must be relative"):
+        bundle("--job", str(src), "--archive", "--out", str(out))
+    assert (out / "jobs.json").read_text() == "old"
+
+
+@pytest.mark.parametrize("kind", ["../../escaped", "/escaped"])
+def test_a_control_whose_name_is_a_path_is_refused(
+    bundle, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, no_magick: list[list[str]], kind: str
+) -> None:
+    monkeypatch.setattr(Sidecar, "controls", {kind: types.SimpleNamespace(path="hillshade.png")})
+    with pytest.raises(ValueError, match="not a file name"):
+        bundle("--job", str(job(tmp_path)), "--out", str(old_bundle(tmp_path)))
+    assert no_magick == []
+
+
+def test_converts_and_copies_what_is_inside_the_job(
+    bundle, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    ran: list[tuple[str, bytes]] = []
+    monkeypatch.setattr(subprocess, "run", lambda cmd, *, stdin, **_: ran.append((cmd[1], stdin.read())))
+    out = tmp_path / "public" / "atlas"
+    src = job(tmp_path)
+    (src / "controls").mkdir()
+    (src / "controls" / "h.png").write_bytes(b"png")
+    (src / "tiles").mkdir()
+    (src / "tiles" / "a.pmtiles").write_text("tiles")
+    monkeypatch.setattr(Sidecar, "controls", {"hillshade": types.SimpleNamespace(path="controls/h.png")})
+    archive = types.SimpleNamespace(path="tiles/a.pmtiles")
+    monkeypatch.setattr(Sidecar, "tiles", types.SimpleNamespace(archive=archive))
+    bundle("--job", str(src), "--archive", "--out", str(out))
+    # Piped in as a PNG, so magick neither reads the name nor picks a decoder (an SVG can load host files).
+    assert ran == [("png:-", b"png")]
+    assert (out / "j1" / "fantasy.pmtiles").read_text() == "tiles"

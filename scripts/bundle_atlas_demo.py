@@ -16,7 +16,8 @@ serves), and fantasy.pmtiles only for jobs passed with --archive.
 Absolute paths in the sidecar are host details, not part of the demo: paths
 inside the job dir become relative to it, sibling chunks become ../<job>/...,
 inputs under --inputs-root become relative to it (as POST /controls names
-them), and anything else is cut to its file name.
+them), and anything else is cut to its file name. That holds for a mapping's
+keys as well as its values.
 """
 
 from __future__ import annotations
@@ -32,6 +33,7 @@ from pathlib import Path
 from typing import Any
 
 from argus_atlas.jobs import JobStore
+from argus_cortex.fs import safe_join  # argus-atlas depends on argus-cortex
 
 MAGICK_TIMEOUT_S = 300  # for one image; a control or fantasy render converts in seconds
 
@@ -39,7 +41,14 @@ MAGICK_TIMEOUT_S = 300  # for one image; a control or fantasy render converts in
 def scrub_paths(node: Any, job_dir: str, inputs_root: str) -> Any:
     """Rewrite every absolute path string in a dumped sidecar (see the module docstring)."""
     if isinstance(node, dict):
-        return {k: scrub_paths(v, job_dir, inputs_root) for k, v in node.items()}
+        out: dict[Any, Any] = {}
+        for k, v in node.items():
+            key = scrub_paths(k, job_dir, inputs_root)
+            if key in out:
+                # Two paths outside the known roots with one file name: dropping either would lose data.
+                raise ValueError(f"two keys of a sidecar mapping both scrub to {key!r}")
+            out[key] = scrub_paths(v, job_dir, inputs_root)
+        return out
     if isinstance(node, list):
         return [scrub_paths(v, job_dir, inputs_root) for v in node]
     if not (isinstance(node, str) and node.startswith("/")):
@@ -75,6 +84,17 @@ def overlap(out: Path, jobs: list[str]) -> str | None:
         src = Path(job).resolve()
         if resolved == src or resolved in src.parents or src in resolved.parents:
             return job
+    return None
+
+
+def shared_name(jobs: list[str]) -> str | None:
+    """The first job id two --job dirs share (None when each has its own): the bundle holds one dir per id."""
+    seen: set[str] = set()
+    for job in jobs:
+        name = Path(job).name
+        if name in seen:
+            return name
+        seen.add(name)
     return None
 
 
@@ -125,6 +145,9 @@ def main() -> None:
     clash = overlap(final, args.job)
     if clash:
         ap.error(f"--out {final} overlaps --job {clash}: replacing the bundle would delete the recording")
+    twice = shared_name(args.job)
+    if twice:
+        ap.error(f"two --job dirs are named {twice}: the name is the job's id in the bundle, so each needs its own")
     # Built beside the old bundle and swapped in at the end, so a run that fails
     # part-way (a missing tile, no `magick`) leaves the old bundle as it was.
     final.parent.mkdir(parents=True, exist_ok=True)
@@ -155,17 +178,25 @@ def main() -> None:
             kinds = dict(sidecar.controls)
             if sidecar.bake:
                 kinds["fantasy"] = sidecar.bake.image
+            # A sidecar is a file from another host, and what it names lands in a public bundle: safe_join
+            # refuses a path that leaves the job dir (absolute, `..`, or a symlink out of it).
             for kind, ref in kinds.items():
                 # ImageMagick, so the script needs nothing beyond argus-atlas's own venv.
+                if Path(kind).name != kind:
+                    raise ValueError(f"the sidecar names a control {kind!r}, which is not a file name")
                 quality = args.quality if kind == "fantasy" else args.control_quality
-                subprocess.run(
-                    ["magick", str(src / ref.path), "-quality", str(quality),
-                     "-define", "webp:method=6", str(dst / f"{kind}.webp")],
-                    check=True,
-                    timeout=MAGICK_TIMEOUT_S,
-                )
+                # Read here and piped in as a PNG: magick expands `[0]`, `*` and `?` in a file name, which would
+                # reach a symlink safe_join refused, and it renders an SVG named .png with the host files it links.
+                with safe_join(src, ref.path, label="image").open("rb") as image:
+                    subprocess.run(
+                        ["magick", "png:-", "-quality", str(quality),
+                         "-define", "webp:method=6", str(dst / f"{kind}.webp")],
+                        stdin=image,
+                        check=True,
+                        timeout=MAGICK_TIMEOUT_S,
+                    )
             if d.job_id in with_archive and sidecar.tiles:
-                shutil.copy2(src / sidecar.tiles.archive.path, dst / "fantasy.pmtiles")
+                shutil.copy2(safe_join(src, sidecar.tiles.archive.path, label="archive"), dst / "fantasy.pmtiles")
         swap_in(out, final)
 
 
