@@ -154,3 +154,15 @@ def test_keys_that_scrub_to_one_name_are_refused(bundle, tmp_path: Path, monkeyp
     assert (out / "jobs.json").read_text() == "old"
 
 
+def test_two_jobs_with_one_name_are_refused(
+    bundle, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    # Audit pack-argus-studio-29081bf0be: the second symlink raised FileExistsError.
+    out = old_bundle(tmp_path)
+    first, second = job(tmp_path / "a", "map1"), job(tmp_path / "b", "map1")
+    with pytest.raises(SystemExit):
+        bundle("--job", str(first), "--job", str(second), "--out", str(out))
+    assert "two --job dirs are named map1" in capsys.readouterr().err
+    assert (out / "jobs.json").read_text() == "old"
+
+

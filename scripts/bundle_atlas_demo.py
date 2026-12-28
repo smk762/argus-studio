@@ -86,6 +86,19 @@ def overlap(out: Path, jobs: list[str]) -> str | None:
     return None
 
 
+def shared_name(jobs: list[str]) -> str | None:
+    """The first job id two --job dirs share (None when each has its own): the bundle holds one dir per id."""
+    seen: set[str] = set()
+    for job in jobs:
+        name = Path(job).name
+        if name in seen:
+            return name
+        seen.add(name)
+    return None
+
+
+
+
 def swap_in(built: Path, out: Path) -> None:
     """Put the finished bundle at `out`. The old one is removed only once the new one is in place."""
     old = None
@@ -133,6 +146,9 @@ def main() -> None:
     clash = overlap(final, args.job)
     if clash:
         ap.error(f"--out {final} overlaps --job {clash}: replacing the bundle would delete the recording")
+    twice = shared_name(args.job)
+    if twice:
+        ap.error(f"two --job dirs are named {twice}: the name is the job's id in the bundle, so each needs its own")
     # Built beside the old bundle and swapped in at the end, so a run that fails
     # part-way (a missing tile, no `magick`) leaves the old bundle as it was.
     final.parent.mkdir(parents=True, exist_ok=True)
