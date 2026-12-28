@@ -49,7 +49,7 @@ jobs:
       - run: npm test
         env:
           DOCS_OPSEC_DENYLIST: ${{ secrets.DOCS_OPSEC_DENYLIST }}
-          DOCS_OPSEC_DENYLIST_OPTIONAL: ${{ github.event.pull_request.head.repo.fork && '1' || '' }}
+          OPSEC_NO_DENYLIST: ${{ github.event.pull_request.head.repo.fork && '1' || '' }}
 
   # The static demo export (studio.dragonhound.dev) must not scroll sideways on
   # a phone: every route at 390 px, light and dark, plus no console errors or
