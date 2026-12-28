@@ -532,7 +532,9 @@ from it. Two setups work:
   (`FRONTEND_PUBLISH=203.0.113.10:3000`, `LENS_PUBLISH=203.0.113.10:8100`, and
   so on for `CURATOR_`, `QUARRY_SERVER_`, `FORGE_`, `PROOF_`, `ATLAS_` and
   `SURVEY_`), set each `ARGUS_*_BROWSER_URL` to `http://203.0.113.10:<port>`,
-  and add the studio's origin to each `*_CORS_ORIGINS`. Anyone on that network can then call the backends directly.
+  and add the studio's origin to each `*_CORS_ORIGINS`. Anyone on that network can then call the backends directly,
+  and write to lens, curator, forge and proof through the studio's `/api/svc`, which adds their tokens: its
+  `Origin` check stops other sites' pages, not a script, which can send any `Origin`.
   Never set `DEVMODE` on such a stack. Leave `ARGUS_CURATOR_ALLOW_DELETE`, `ARGUS_CURATOR_ALLOW_MOVE` and `ARGUS_ATLAS_ALLOW_BAKE` off: with them on, anyone on the LAN can delete or move curator's files, or bake maps on the GPU. Set `ARGUS_ADMIN_TOKEN` before publishing `argus-lens` (lens refuses `POST /admin/unload` with 503 when it is unset; a `LENS_TAG` older than 0.18 leaves it open). Note that curator still permits **Delete under-18 exposed** (`POST /scan/{id}/delete`) even without `ARGUS_CURATOR_ALLOW_DELETE` or `DEVMODE` (images ≥ 0.26 require `ARGUS_CURATOR_API_TOKEN` for writes).
 
 Loopback stops the network, not a page in your own browser (ADR 0015). Lens,

@@ -44,6 +44,20 @@ describe("handoff defaults", () => {
     expect(compose).toMatch(/\$\{RAM_CACHE_DIR:-\$\{HOME:-\.\}\/\.cache\/ram_plus\}:\/home\/lens\/\.cache\/ram_plus/);
   });
 
+  it("mask gets echo's caller token under echo's current name or the older one", () => {
+    // Audit pack-argus-studio-c43c2204cc: ARGUS_ECHO_API_TOKEN in .env never reached mask, which then sent no token.
+    expect(code(read("compose.yaml"))).toContain("ECHO_API_TOKEN: ${ARGUS_ECHO_API_TOKEN:-${ECHO_API_TOKEN:-}}\n");
+    const env = read(".env.example");
+    expect(env).toMatch(/^# ARGUS_ECHO_API_TOKEN=$/m);
+    expect(env).not.toMatch(/^# ECHO_API_TOKEN=$/m);
+  });
+
+  it("the docs say the studio's Origin check does not stop a script", () => {
+    // Audit pack-argus-studio-45779c6858: a reader could take the check for a write gate.
+    expect(read("README.md")).toContain("stops other sites' pages, not a script");
+    expect(read("frontend/src/lib/serviceProxy.ts")).toContain("This stops browsers only");
+  });
+
   it("a blank HOME does not mount curator caches, or any other, on the host root", () => {
     // Audit pack-argus-studio-2ca3d2bc78: curator's three still used a bare ${HOME}.
     const compose = code(read("compose.yaml"));
