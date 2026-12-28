@@ -4,6 +4,10 @@ All notable changes to argus-studio are recorded here. The format follows [Keep 
 
 ## [Unreleased]
 
+### Changed
+
+- Compose runs argus-atlas 0.7.1 (was 0.7.0), a fix release: a failed OSM fetch no longer leaves new layers under the old `osm.json`, and a second `POST /osm` for a name still being fetched is a 409. If your `.env` sets `ATLAS_TAG`, move it up.
+
 ## [0.8.0] - 2026-12-27
 
 ### Security
