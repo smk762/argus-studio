@@ -58,6 +58,15 @@ describe("handoff defaults", () => {
     expect(read("frontend/src/lib/serviceProxy.ts")).toContain("This stops browsers only");
   });
 
+  it("a blank HOME does not mount curator caches, or any other, on the host root", () => {
+    // Audit pack-argus-studio-2ca3d2bc78: curator's three still used a bare ${HOME}.
+    const compose = code(read("compose.yaml"));
+    for (const dir of [".cache/argus_curator", ".cache/huggingface", ".insightface"]) {
+      expect(compose).toContain(`:-\${HOME:-.}/${dir}}:/home/curator/${dir}\n`);
+    }
+    expect(compose).not.toMatch(/\$\{HOME\}|\$HOME\b/);
+  });
+
   it("the wire-drift job closes a green sync's blocked issue", () => {
     const yml = read(".github/workflows/wire-drift.yml");
     const start = yml.indexOf("id: pr");

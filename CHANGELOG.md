@@ -13,6 +13,7 @@ All notable changes to argus-studio are recorded here. The format follows [Keep 
 ### Fixed
 
 - **Mask gets argus-echo's caller token under echo's current name.** `.env` takes `ARGUS_ECHO_API_TOKEN`, which used to be ignored here; `ECHO_API_TOKEN` is still read after it.
+- **Curator's cache mounts** use `${HOME:-.}`, as lens's do, so a blank `HOME` no longer mounts `/.cache` and `/.insightface` on the host's root. With `HOME` blank they now land beside `compose.yaml`: move the old ones there, or set `CURATOR_CACHE_HOST_DIR`, `HF_CACHE_DIR` and `INSIGHTFACE_DIR`.
 
 ## [0.8.0] - 2026-12-27
 
