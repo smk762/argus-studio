@@ -174,7 +174,7 @@ jobs:
         env:
           # Never expose DOCS_OPSEC_DENYLIST to code pulled from other repos' dev branches;
           # wire:pull touches only schema/ and src/lib/generated/, and ci.yml runs the denylist gate on the PR.
-          DOCS_OPSEC_DENYLIST_OPTIONAL: "1"
+          OPSEC_NO_DENYLIST: "1"
         run: |
           npm run wire:check
           npm run lint

@@ -620,7 +620,7 @@ describe("repo rules", () => {
   it.skipIf(!hasRepo)("wire-drift keeps DOCS_OPSEC_DENYLIST out of pulled-schema checks and reports pull failures", () => {
     const drift = code(read(join(repo, ".github/workflows/wire-drift.yml")));
     expect(drift).not.toContain("DOCS_OPSEC_DENYLIST:");
-    expect(drift).toContain("DOCS_OPSEC_DENYLIST_OPTIONAL:");
+    expect(drift).toContain("OPSEC_NO_DENYLIST:");
     expect(drift).toMatch(/- id: pull[\s\S]*?continue-on-error: true/);
     expect(drift).toMatch(/- id: check\s*\n\s*if:[^\n]*steps\.pull\.outcome == 'success'/);
     expect(drift).toMatch(/- id: pr\s*\n\s*if:[^\n]*steps\.pull\.outcome == 'success'/);

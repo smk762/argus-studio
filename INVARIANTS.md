@@ -27,7 +27,7 @@ here. [CLAUDE.md](CLAUDE.md) keeps only what no check catches, including the row
 | Hand-edit `src/lib/generated/` | CI `npm run wire:check` (`ci.yml`) |
 | Hand-edit `frontend/vendor/dh/` | CI `dh-shared` job, `dhShared.test.ts` |
 | Hand-edit recorded demo output, or move curator's wire pin without its recording | `demoRecordings.test.ts` |
-| Copy the opsec rules out of `scripts/opsec.mjs` | `docsOpsec.test.ts` |
+| Publish a `/docs` page the opsec gate refuses, or gate it with rules other than argus-cortex's `@dragonhound/argus-cortex/opsec` | `docsOpsec.test.ts` |
 | Ship an inline script without the nonce, or loosen the policy | `csp.test.ts`, `trustedTypes.test.ts`, CI `static-overflow` (CSP violations on the export) |
 | Write an HTML string to the DOM (`innerHTML` and the like) | ESLint `no-restricted-syntax` (`eslint.config.mjs`) |
 | Pin the CSP in `next.config.ts` `headers()` | `repoRules.test.ts` |
