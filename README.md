@@ -64,8 +64,8 @@ Override one with its `*_TAG` var in `.env` (see `.env.example`):
 |---|---|---|
 | argus-curator | `CURATOR_TAG` | `0.29.1` (`0.29.1-gpu` under `compose.gpu.yaml`) |
 | argus-lens | `LENS_TAG` | `0.20.1` |
-| argus-quarry | `QUARRY_TAG` | `0.7.0` |
-| argus-forge | `FORGE_TAG` | `0.5.0` (`0.5.0-train` under `compose.train.yaml`) |
+| argus-quarry | `QUARRY_TAG` | `0.7.1` |
+| argus-forge | `FORGE_TAG` | `0.5.1` (`0.5.1-train` under `compose.train.yaml`) |
 | argus-proof | `PROOF_TAG` | `0.11.0` |
 | argus-atlas | `ATLAS_TAG` | `0.7.1` |
 | argus-darkroom | `DARKROOM_TAG` | `0.6.0` |
