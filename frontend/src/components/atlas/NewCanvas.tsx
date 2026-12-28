@@ -33,6 +33,8 @@ export function NewCanvas({
   const [open, setOpen] = useState(false);
   const [dem, setDem] = useState("");
   const [bbox, setBbox] = useState("");
+  // The bbox the last picked extract filled in, "" when it filled none.
+  const [filledBbox, setFilledBbox] = useState("");
   const [extract, setExtract] = useState("");
   const [sizing, setSizing] = useState<"long_side" | "resolution">("long_side");
   const [longSide, setLongSide] = useState("1024");
@@ -50,8 +52,13 @@ export function NewCanvas({
   const pickExtract = (name: string) => {
     setExtract(name);
     const e = extracts.find((x) => x.name === name);
-    // An extract was fetched for one bbox; start from it, the operator can still narrow it.
-    if (e && !bbox.trim()) setBbox(bboxText(e.bbox));
+    // An extract was fetched for one bbox; start from it, the operator can still narrow it. The last extract's
+    // fill, left as it was, is not the operator's: B's layers must not go out with A's area.
+    if (e && (!bbox.trim() || bbox === filledBbox)) {
+      const filled = bboxText(e.bbox);
+      setBbox(filled);
+      setFilledBbox(filled);
+    }
   };
 
   const num = (v: string) => (v.trim() !== "" && Number.isFinite(Number(v)) ? Number(v) : undefined);
