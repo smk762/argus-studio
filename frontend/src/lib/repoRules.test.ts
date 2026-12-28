@@ -627,6 +627,15 @@ describe("repo rules", () => {
     expect(drift).toMatch(/if:[^\n]*steps\.pull\.outcome == 'failure' \|\| steps\.check\.outcome == 'failure'/);
   });
 
+  it.skipIf(!hasRepo)("wire-drift opens the blocked issue when the push or PR step fails too", () => {
+    // Audit pack-argus-studio-9bab3c444d: a rejected push only turned the run red. Unlike pull and check, the pr step
+    // fails the job, so the condition needs a status function or GitHub skips the step.
+    const drift = code(read(join(repo, ".github/workflows/wire-drift.yml")));
+    const report = drift.split("\n").find((line) => line.includes("steps.pull.outcome == 'failure'"));
+    expect(report).toContain("steps.pr.outcome == 'failure'");
+    expect(report).toMatch(/if: \$\{\{ !cancelled\(\) && /);
+  });
+
   it("next.config.ts pins no headers, so the CSP stays per request", () => {
     // A static header cannot carry a per-request nonce (src/proxy.ts sets the policy).
     const config = read(join(frontend, "next.config.ts"));
