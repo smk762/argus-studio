@@ -185,12 +185,16 @@ def main() -> None:
                 if Path(kind).name != kind:
                     raise ValueError(f"the sidecar names a control {kind!r}, which is not a file name")
                 quality = args.quality if kind == "fantasy" else args.control_quality
-                subprocess.run(
-                    ["magick", str(safe_join(src, ref.path, label="image")), "-quality", str(quality),
-                     "-define", "webp:method=6", str(dst / f"{kind}.webp")],
-                    check=True,
-                    timeout=MAGICK_TIMEOUT_S,
-                )
+                # Read here and piped in as a PNG: magick expands `[0]`, `*` and `?` in a file name, which would
+                # reach a symlink safe_join refused, and it renders an SVG named .png with the host files it links.
+                with safe_join(src, ref.path, label="image").open("rb") as image:
+                    subprocess.run(
+                        ["magick", "png:-", "-quality", str(quality),
+                         "-define", "webp:method=6", str(dst / f"{kind}.webp")],
+                        stdin=image,
+                        check=True,
+                        timeout=MAGICK_TIMEOUT_S,
+                    )
             if d.job_id in with_archive and sidecar.tiles:
                 shutil.copy2(safe_join(src, sidecar.tiles.archive.path, label="archive"), dst / "fantasy.pmtiles")
         swap_in(out, final)

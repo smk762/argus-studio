@@ -137,6 +137,8 @@ def test_writes_a_first_bundle(bundle, tmp_path: Path) -> None:
 def test_a_hung_image_conversion_times_out(bundle, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     # Audit pack-argus-studio-195dbdb0f0: `magick` was waited on forever.
     out = old_bundle(tmp_path)
+    src = job(tmp_path)
+    (src / "hillshade.png").write_text("png")
     monkeypatch.setattr(Sidecar, "controls", {"hillshade": types.SimpleNamespace(path="hillshade.png")})
 
     def hang(cmd: list[str], *, timeout: float | None = None, **_: object) -> None:
@@ -145,7 +147,7 @@ def test_a_hung_image_conversion_times_out(bundle, tmp_path: Path, monkeypatch: 
 
     monkeypatch.setattr(subprocess, "run", hang)
     with pytest.raises(subprocess.TimeoutExpired):
-        bundle("--job", str(job(tmp_path)), "--out", str(out))
+        bundle("--job", str(src), "--out", str(out))
     assert (out / "jobs.json").read_text() == "old"
 
 
@@ -203,6 +205,22 @@ def test_an_image_outside_the_job_is_refused(
     assert (out / "jobs.json").read_text() == "old"
 
 
+@pytest.mark.parametrize("path", ["link.png[0]", "lin?.png"])
+def test_a_name_magick_would_expand_is_not_followed(
+    bundle, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, no_magick: list[list[str]], path: str
+) -> None:
+    # safe_join passes these, as no such file exists; magick given the name would open link.png.
+    out = old_bundle(tmp_path)
+    src = job(tmp_path)
+    (tmp_path / "runs" / "secret.png").write_text("secret")
+    (src / "link.png").symlink_to(tmp_path / "runs" / "secret.png")
+    monkeypatch.setattr(Sidecar, "controls", {"hillshade": types.SimpleNamespace(path=path)})
+    with pytest.raises(FileNotFoundError):
+        bundle("--job", str(src), "--out", str(out))
+    assert no_magick == []
+    assert (out / "jobs.json").read_text() == "old"
+
+
 def test_an_archive_outside_the_job_is_refused(bundle, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     out = old_bundle(tmp_path)
     src = job(tmp_path)
@@ -225,15 +243,20 @@ def test_a_control_whose_name_is_a_path_is_refused(
 
 
 def test_converts_and_copies_what_is_inside_the_job(
-    bundle, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, no_magick: list[list[str]]
+    bundle, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    ran: list[tuple[str, bytes]] = []
+    monkeypatch.setattr(subprocess, "run", lambda cmd, *, stdin, **_: ran.append((cmd[1], stdin.read())))
     out = tmp_path / "public" / "atlas"
     src = job(tmp_path)
+    (src / "controls").mkdir()
+    (src / "controls" / "h.png").write_bytes(b"png")
     (src / "tiles").mkdir()
     (src / "tiles" / "a.pmtiles").write_text("tiles")
     monkeypatch.setattr(Sidecar, "controls", {"hillshade": types.SimpleNamespace(path="controls/h.png")})
     archive = types.SimpleNamespace(path="tiles/a.pmtiles")
     monkeypatch.setattr(Sidecar, "tiles", types.SimpleNamespace(archive=archive))
     bundle("--job", str(src), "--archive", "--out", str(out))
-    assert no_magick[0][1] == str(src.resolve() / "controls" / "h.png")
+    # Piped in as a PNG, so magick neither reads the name nor picks a decoder (an SVG can load host files).
+    assert ran == [("png:-", b"png")]
     assert (out / "j1" / "fantasy.pmtiles").read_text() == "tiles"
