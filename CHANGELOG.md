@@ -7,6 +7,7 @@ All notable changes to argus-studio are recorded here. The format follows [Keep 
 ### Changed
 
 - Compose runs argus-atlas 0.7.1 (was 0.7.0), a fix release: a failed OSM fetch no longer leaves new layers under the old `osm.json`, and a second `POST /osm` for a name still being fetched is a 409. If your `.env` sets `ATLAS_TAG`, move it up.
+- Compose runs argus-forge 0.5.1 (was 0.5.0) and argus-quarry 0.7.1 (was 0.7.0), both fix releases. Forge refuses an `output_name` that holds a path, and a training run ends when its launcher exits, even if a background process it started still holds the output open. Quarry tries the next address when a mirror copy can't be decoded. If your `.env` sets `FORGE_TAG` or `QUARRY_TAG`, move it up.
 
 ## [0.8.0] - 2026-12-27
 

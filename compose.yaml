@@ -453,7 +453,7 @@ services:
     profiles: ["forge", "full"]
     # Demo-safe by default: the image refuses live POST /run training unless
     # explicitly enabled (needs a GPU + sd-scripts). See argus-halo#7.
-    image: ghcr.io/smk762/argus-forge:${FORGE_TAG:-0.5.0}
+    image: ghcr.io/smk762/argus-forge:${FORGE_TAG:-0.5.1}
     ports:
       # Loopback by default, like darkroom; writes also take ARGUS_FORGE_API_TOKEN. FORGE_PUBLISH=0.0.0.0:8103 (or a LAN IP) opens it.
       - "${FORGE_PUBLISH:-127.0.0.1:${FORGE_PORT:-8103}}:8103"
@@ -834,7 +834,7 @@ services:
     profiles: ["gallery"]
     # Same published image as argus-quarry-server (baked EXTRAS=cli,phash,server);
     # here it runs the acquisition job via the command override below.
-    image: ghcr.io/smk762/argus-quarry:${QUARRY_TAG:-0.7.0}
+    image: ghcr.io/smk762/argus-quarry:${QUARRY_TAG:-0.7.1}
     environment:
       - ARGUS_QUARRY_HOME=/data/quarry
       # --export publishes to $DATASET_DIR *as seen inside the container* (the
@@ -858,7 +858,7 @@ services:
   # sqlite provenance DB, plus pooled-image thumbnails. Read-only by design.
   argus-quarry-server:
     profiles: ["gallery", "full"]
-    image: ghcr.io/smk762/argus-quarry:${QUARRY_TAG:-0.7.0}
+    image: ghcr.io/smk762/argus-quarry:${QUARRY_TAG:-0.7.1}
     ports:
       # Loopback by default, like darkroom: no auth here. QUARRY_SERVER_PUBLISH=0.0.0.0:8102 (or a LAN IP) opens it.
       - "${QUARRY_SERVER_PUBLISH:-127.0.0.1:${QUARRY_SERVER_PORT:-8102}}:8102"
