@@ -13,6 +13,8 @@ All notable changes to argus-studio are recorded here. The format follows [Keep 
 ### Fixed
 
 - **Mask gets argus-echo's caller token under echo's current name.** `.env` takes `ARGUS_ECHO_API_TOKEN`, which used to be ignored here; `ECHO_API_TOKEN` is still read after it.
+- **`/atlas`'s New canvas** follows the OSM extract you pick: switching extracts replaces the area the last one filled in, unless you edited it. A size or sea level that isn't a number (`0,5`, `10m`) now blocks the build and says why, instead of being left out of the request.
+- **`/curate`** no longer starts captioning an export after its panel has closed. The page says the export finished without captions, and which folder to caption in Lens. Rows removed by one delete or move can't come back when an older refetch answers late.
 - **Curator's cache mounts** use `${HOME:-.}`, as lens's do, so a blank `HOME` no longer mounts `/.cache` and `/.insightface` on the host's root. With `HOME` blank they now land beside `compose.yaml`: move the old ones there, or set `CURATOR_CACHE_HOST_DIR`, `HF_CACHE_DIR` and `INSIGHTFACE_DIR`.
 
 ## [0.8.0] - 2026-12-27
