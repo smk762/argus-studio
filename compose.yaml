@@ -791,11 +791,13 @@ services:
       ARGUS_MASK_READ_ONLY: ${ARGUS_MASK_READ_ONLY:-${MASK_READ_ONLY:-}}
       # TTS stream for POST /speak (empty: /speak answers 422; /push needs none).
       ARGUS_MASK_TTS_URL: ${ARGUS_MASK_TTS_URL:-${MASK_TTS_URL:-}}
-      # argus-echo's tokens. ECHO_API_TOKEN is echo's caller token, needed for any
+      # argus-echo's tokens. The first is echo's caller token, set in .env under echo's
+      # name for it, ARGUS_ECHO_API_TOKEN (or the older ECHO_API_TOKEN), and handed on
+      # as ECHO_API_TOKEN, the name mask reads. It is needed for any
       # speech once echo is published beyond loopback; the clone token is the one
       # echo lists for argus-mask, for cloned voices and Grok. Over plain http they
       # go only to a host in ARGUS_PLAIN_HTTP_KEY_HOSTS (host.docker.internal:8140).
-      ECHO_API_TOKEN: ${ECHO_API_TOKEN:-}
+      ECHO_API_TOKEN: ${ARGUS_ECHO_API_TOKEN:-${ECHO_API_TOKEN:-}}
       ARGUS_MASK_TTS_CLONE_TOKEN: ${ARGUS_MASK_TTS_CLONE_TOKEN:-}
       # Mask's darkroom, curator and OCR peers: its own ARGUS_MASK_*_URL, else
       # the suite-wide names, which mask reads itself. Curator's portrait and

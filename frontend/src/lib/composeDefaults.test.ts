@@ -44,6 +44,14 @@ describe("handoff defaults", () => {
     expect(compose).toMatch(/\$\{RAM_CACHE_DIR:-\$\{HOME:-\.\}\/\.cache\/ram_plus\}:\/home\/lens\/\.cache\/ram_plus/);
   });
 
+  it("mask gets echo's caller token under echo's current name or the older one", () => {
+    // Audit pack-argus-studio-c43c2204cc: ARGUS_ECHO_API_TOKEN in .env never reached mask, which then sent no token.
+    expect(code(read("compose.yaml"))).toContain("ECHO_API_TOKEN: ${ARGUS_ECHO_API_TOKEN:-${ECHO_API_TOKEN:-}}\n");
+    const env = read(".env.example");
+    expect(env).toMatch(/^# ARGUS_ECHO_API_TOKEN=$/m);
+    expect(env).not.toMatch(/^# ECHO_API_TOKEN=$/m);
+  });
+
   it("the wire-drift job closes a green sync's blocked issue", () => {
     const yml = read(".github/workflows/wire-drift.yml");
     const start = yml.indexOf("id: pr");
