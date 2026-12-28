@@ -52,6 +52,12 @@ describe("handoff defaults", () => {
     expect(env).not.toMatch(/^# ECHO_API_TOKEN=$/m);
   });
 
+  it("the docs say the studio's Origin check does not stop a script", () => {
+    // Audit pack-argus-studio-45779c6858: a reader could take the check for a write gate.
+    expect(read("README.md")).toContain("stops other sites' pages, not a script");
+    expect(read("frontend/src/lib/serviceProxy.ts")).toContain("This stops browsers only");
+  });
+
   it("the wire-drift job closes a green sync's blocked issue", () => {
     const yml = read(".github/workflows/wire-drift.yml");
     const start = yml.indexOf("id: pr");

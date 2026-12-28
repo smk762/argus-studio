@@ -26,9 +26,11 @@
  *   only a request whose `Origin` is this server's own `Host`, and only when
  *   that host is an IP literal, `localhost` or listed in
  *   `ARGUS_STUDIO_TRUSTED_HOSTS` (a DNS-rebound page sends its own name as
- *   both). Unlike the services it also refuses a missing `Origin`: browsers
- *   send one on every write, and a script that can reach this port can reach
- *   the service with its own token.
+ *   both). Unlike the services it also refuses a missing `Origin`, which
+ *   browsers send on every write. This stops browsers only: a script can send
+ *   any `Origin`, so whoever reaches this port can write with the token, and
+ *   the port's reach (`FRONTEND_PUBLISH`, or an authenticating proxy) is what
+ *   decides who that is (ADR 0016, "Consequences").
  */
 
 import { WRITE_PROXY_PREFIX } from "@/lib/curatorEnv";
