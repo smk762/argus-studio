@@ -90,7 +90,18 @@ it("starts no captioning after the panel went away mid-transfer, and tells the p
   await act(async () => land(exported));
   await waitFor(() => expect(onCaptionsCut).toHaveBeenCalledTimes(1));
   expect(onCaptionsCut.mock.calls[0][0]).toContain("/data/out/set");
+  expect(onCaptionsCut.mock.calls[0][0]).toContain("Caption that folder in Lens.");
   expect(captionManifestStream).not.toHaveBeenCalled();
+});
+
+it("does not send anyone to caption the shared export root, which would rewrite other exports' captions", async () => {
+  let land: (result: NormalizedExportResult) => void = () => {};
+  exportSelectionStream.mockReturnValue(new Promise((resolve) => (land = resolve)));
+  startExport().unmount();
+  await act(async () => land({ ...exported, dest: "/data/out/" }));
+  await waitFor(() => expect(onCaptionsCut).toHaveBeenCalledTimes(1));
+  expect(onCaptionsCut.mock.calls[0][0]).toContain("shared export root");
+  expect(onCaptionsCut.mock.calls[0][0]).not.toContain("Caption that folder in Lens.");
 });
 
 it("stops captioning that is under way, and tells the page", async () => {

@@ -355,9 +355,12 @@ export function ExportPanel({ summary, selectedResults, health, filters, onUseKe
         } catch (err) {
           if (!ctrl.signal.aborted) setError(`Captioning failed (argus-lens): ${errMsg(err)}`);
           else {
-            onCaptionsCut?.(
-              `The export to ${exported.dest} finished, but its panel closed before captioning did. Caption that folder in Lens.`,
-            );
+            // A folder run in Lens rewrites every .txt it finds, so the shared root is no folder to send anyone to.
+            const next =
+              normalizeRoot(exported.dest) === exportRoot
+                ? "That is the shared export root, and captioning it in Lens would also rewrite the captions of other exports there. Move this export's files into a subfolder first, then caption that."
+                : "Caption that folder in Lens.";
+            onCaptionsCut?.(`The export to ${exported.dest} finished, but its panel closed before captioning did. ${next}`);
           }
         }
       }
