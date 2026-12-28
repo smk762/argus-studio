@@ -189,6 +189,8 @@ function regexCanStart(text: string, slashAt: number, mask: Uint8Array): boolean
   if (mask[j] === 2 && !(j > 0 && text[j] === "{" && text[j - 1] === "$")) return false;
   // `.../re/` spreads a regex. One dot is member access, and the slash after it is division.
   if (j >= 2 && text[j] === "." && text[j - 1] === "." && text[j - 2] === ".") return true;
+  // `</b>` and `</>` close a JSX element: the slash is the tag's, not a regex's (audit pack-argus-studio-e6fa28b692).
+  if (j === slashAt - 1 && text[j] === "<" && /^(?:[A-Za-z_$][\w$.:-]*\s*)?>/.test(text.slice(slashAt + 1))) return false;
   if ("(,=:!&|?{};[~+-*%^<>".includes(text[j])) return true;
   // Match the keyword itself. The token ends at `j`, so `return /re/` still matches, and `obj.return / 2` does not.
   return /(?:^|[^\w$.])(return|throw|case|else|do|typeof|void|delete|in|of|await|yield)$/.test(text.slice(0, j + 1));
@@ -690,6 +692,22 @@ describe("enclosingCall", () => {
     const stray = "offeredPolicies(p, c, x);\nnsfwBlur(\n  devMode(),\n);";
     expect(enclosingCall(stray, at(stray))).toBe("nsfwBlur");
     expect(enclosingCall("function f() {\n  return devMode();\n}", at("function f() {\n  return devMode();\n}"))).toBeNull();
+  });
+
+  // Audit pack-argus-studio-e6fa28b692: `</b>` was read as a regex, which hid the code after it on that line.
+  it("reads a JSX closing tag as a tag", () => {
+    for (const line of [
+      "<b>a</b>{offeredPolicies(p, c, devMode())}",
+      "<>a</>{offeredPolicies(p, c, devMode())}",
+      "<Ui.Tab>a</Ui.Tab >{offeredPolicies(p, c, devMode())}<br />",
+    ]) {
+      expect(enclosingCall(line, at(line)), line).toBe("offeredPolicies");
+    }
+    const stray = "offeredPolicies(p, <b>x</b>, nsfwBlur(<br />, devMode()))";
+    expect(enclosingCall(stray, at(stray))).toBe("nsfwBlur");
+    // A regex after a real less-than still hides its parenthesis.
+    const compared = "offeredPolicies(p, a < /\\)/.exec(b), devMode())";
+    expect(enclosingCall(compared, at(compared))).toBe("offeredPolicies");
   });
 
   // Audit pack-argus-studio-162ec52d01: a larger expression in the same argument slot is not the call itself.
