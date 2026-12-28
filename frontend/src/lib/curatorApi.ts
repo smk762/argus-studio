@@ -430,17 +430,6 @@ async function scanRefused(resp: Response): Promise<never> {
   }
 }
 
-export async function scanFolder(folder: string, cfg: CuratorConfig): Promise<ScanSummary> {
-  await requireScanCapabilities(cfg);
-  const resp = await fetch(`${curatorWriteUrl()}/scan/folder`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(buildScanBody(folder, cfg)),
-  });
-  if (!resp.ok) return scanRefused(resp);
-  return resp.json();
-}
-
 export interface UploadResult {
   folder: string;
   saved: number;

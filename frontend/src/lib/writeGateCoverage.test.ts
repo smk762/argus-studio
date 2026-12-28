@@ -21,7 +21,6 @@ const UNGATED: Record<string, string> = {
   "curatorApi.ts uploadImages": "curator /health advertises no upload flag; the server refuses without a source root",
   "lensApi.ts captionUrl": "captions one image and returns it; writes nothing",
   "lensApi.ts captionFilesStream": "captions uploaded files and returns them; writes nothing",
-  "lensApi.ts captionManifest": "lens /health advertises no write flags (#105); sidecars are opt-in per request",
   "lensApi.ts captionManifestStream": "lens /health advertises no write flags (#105); sidecars are opt-in per request",
   "lensApi.ts immichCaptionStream": "lens /health advertises no write flags (#105); write-back is opt-in per request",
 };

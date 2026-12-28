@@ -1,0 +1,12 @@
+{
+  "$schema": "https://unpkg.com/knip@5/schema.json",
+  "ignore": [
+    "bombadil/**",
+    "public/**",
+    "scripts/**",
+    "src/lib/generated/**",
+    "vendor/**"
+  ],
+  "ignoreExportsUsedInFile": true,
+  "include": ["files", "exports"]
+}

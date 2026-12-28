@@ -2,7 +2,7 @@
   "record_version": "1.0",
   "id": "fx-deleted-unchecked",
   "created_at": "2026-10-20T09:48:00Z",
-  "darkroom_version": "0.1.4.dev82+gfe32c9e",
+  "darkroom_version": "0.1.4.dev179+g4bbca8f",
   "outcome": "deleted",
   "outcome_reason": "unchecked",
   "critical": false,
@@ -35,7 +35,8 @@
     "workflow": "sdxl",
     "engine": "comfyui",
     "engine_version": "0.3.60",
-    "init_image": null
+    "init_image": null,
+    "pose": null
   },
   "guard": {
     "enforcing_policy": "adult-granular",
@@ -126,7 +127,8 @@
       "detector_model": "640m.onnx"
     },
     "age": null,
-    "input": null
+    "input": null,
+    "pose_input": null
   },
   "image": {
     "sha256": "5879410c954e85145983286e25da737ba48880aede2526f258a93a0aea8befcb",
@@ -135,5 +137,6 @@
     "height": 512,
     "path": null
   },
-  "depth": null
+  "depth": null,
+  "pose_adherence": null
 }

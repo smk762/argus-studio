@@ -1,5 +1,5 @@
 import { DARKROOM_READ_ONLY_REASON } from "@/lib/darkroomApi";
-import type { GenerateRequest, GenerationRecord, Health, LoRAChoice, Mode, Models, Policies, PolicyInfo, SamplingParams, ThinkingMode } from "@/lib/darkroomApi";
+import type { GenerateRequest, GenerationRecord, Health, LoRAChoice, Models, Policies, PolicyInfo, SamplingParams, ThinkingMode } from "@/lib/darkroomApi";
 
 /** The compose form. Everything a request needs, plus whether the seed is held. */
 export interface ComposeState {
@@ -26,13 +26,6 @@ export const SIZES = [512, 576, 640, 704, 768, 832, 896, 960, 1024] as const;
 
 export function policyByName(policies: Policies | null, name: string): PolicyInfo | null {
   return policies?.policies.find((policy) => policy.name === name) ?? null;
-}
-
-/** The mode a policy sets. By name, as cortex does, when the catalogue has not loaded; from the catalogue when it has. */
-export function policyMode(policies: Policies | null, name: string): Mode {
-  const known = policyByName(policies, name);
-  if (known) return known.mode;
-  return name === "default" || name.startsWith("sfw-") ? "sfw" : "nsfw";
 }
 
 /** Why a policy cannot enforce on this server, or null when it can. */
@@ -185,7 +178,8 @@ export function generateBlock(health: Health | null, error: string | null, state
   const own = policyByName(policies, state.enforcingPolicy);
   const blocked = own ? enforceBlock(own) : null;
   if (blocked) return blocked;
-  if (policyMode(policies, state.enforcingPolicy) === "sfw" && !health.sfw_available) return "SFW generation needs NudeNet, which this server does not have.";
+  // The mode comes from /policies only. Before it loads, the client blocks nothing on it: darkroom decides.
+  if (policyByName(policies, state.enforcingPolicy)?.mode === "sfw" && !health.sfw_available) return "SFW generation needs NudeNet, which this server does not have.";
   if (!state.userPrompt.trim()) return "Write a prompt first.";
   return null;
 }

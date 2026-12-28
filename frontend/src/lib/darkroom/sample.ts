@@ -1,9 +1,11 @@
 /**
  * The bundled sample behind `/darkroom` in demo mode, when no darkroom answers.
- * These are argus-safelight's fixture records (`fixture/` on its `dev`), copied
- * unchanged: flat drawings with canned verdicts, read-only, so nothing here came
- * from a real generation. `fixture/darkroom.json` names the darkroom build they
- * follow. Re-copy them from Safelight rather than editing them here.
+ * These are argus-safelight's fixture records (`fixture/` on its `dev`), pinned
+ * in `schema/pins.json` (`darkroom-fixture`) and checked by `npm run wire:check`:
+ * flat drawings with canned verdicts, read-only, so nothing here came from a
+ * real generation. `fixture/darkroom.json` names the darkroom build they follow.
+ * Re-pull them with `npm run wire:pull -- darkroom-fixture` rather than editing
+ * them here.
  */
 
 import type { GenerationRecord, Health, Models, Policies, RecordPage, RecordQuery } from "@/lib/darkroomApi";

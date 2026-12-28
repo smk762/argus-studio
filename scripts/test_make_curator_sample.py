@@ -1,4 +1,4 @@
-"""make_curator_sample.open_http refuses a URL urllib would open as a local file."""
+"""Tests for scripts/make_curator_sample.py."""
 
 from __future__ import annotations
 
@@ -15,33 +15,6 @@ spec = importlib.util.spec_from_file_location("make_curator_sample", Path(__file
 sample = importlib.util.module_from_spec(spec)
 sys.modules[spec.name] = sample
 spec.loader.exec_module(sample)
-
-
-def test_open_http_refuses_a_non_http_scheme() -> None:
-    for url in ("file:///etc/passwd", "ftp://example.com/a", "http:///no-host", "data:text/plain,hi"):
-        with pytest.raises(ValueError):
-            sample.open_http(url, timeout=1)
-
-
-def test_open_http_sends_an_http_url_to_the_opener(monkeypatch: pytest.MonkeyPatch) -> None:
-    seen: dict[str, object] = {}
-
-    class Response:
-        def __enter__(self):
-            return self
-
-        def __exit__(self, *args):
-            return False
-
-    def fake_open(request, timeout):
-        seen["url"] = request.full_url
-        seen["timeout"] = timeout
-        return Response()
-
-    monkeypatch.setattr(sample._HTTP_ONLY, "open", fake_open)
-    with sample.open_http("http://127.0.0.1:8102/archives/pd12m/items/abc", timeout=60) as resp:
-        assert isinstance(resp, Response)
-    assert seen == {"url": "http://127.0.0.1:8102/archives/pd12m/items/abc", "timeout": 60}
 
 
 def test_the_manifest_claims_only_what_was_done(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:

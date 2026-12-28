@@ -48,9 +48,3 @@ export function cropRows(img: ImageResult): [string, string][] | null {
   }
   return rows.length > 0 ? rows : null;
 }
-
-export function formatScoreBreakdown(img: ImageResult): string {
-  const entries = Object.entries(img.score_breakdown ?? {});
-  if (entries.length === 0) return "No per-component breakdown for this image.";
-  return entries.map(([k, v]) => `${k}: ${typeof v === "number" ? v.toFixed(3) : String(v)}`).join("\n");
-}

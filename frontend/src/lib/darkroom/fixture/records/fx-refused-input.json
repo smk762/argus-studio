@@ -2,7 +2,7 @@
   "record_version": "1.0",
   "id": "fx-refused-input",
   "created_at": "2026-10-20T10:20:00Z",
-  "darkroom_version": "0.1.4.dev82+gfe32c9e",
+  "darkroom_version": "0.1.4.dev179+g4bbca8f",
   "outcome": "refused",
   "outcome_reason": "input image: sfw-exposed",
   "critical": false,
@@ -43,7 +43,8 @@
       "source_sha256": "a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7",
       "denoise": 0.5,
       "mask": null
-    }
+    },
+    "pose": null
   },
   "guard": {
     "enforcing_policy": "default",
@@ -120,8 +121,10 @@
       "age": null,
       "outcome": "omitted",
       "reason": "sfw-exposed"
-    }
+    },
+    "pose_input": null
   },
   "image": null,
-  "depth": null
+  "depth": null,
+  "pose_adherence": null
 }

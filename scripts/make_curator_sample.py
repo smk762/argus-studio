@@ -22,8 +22,6 @@ import argparse
 import hashlib
 import io
 import json
-import urllib.parse
-import urllib.request
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -78,37 +76,6 @@ CULL_FRAMES = [
     CullFrame("rejects/BE_group_cafe.jpg", "c752b37b5c0bd16a", "2a43baa269f0ffc8f89d6bea1ee547b964ae8d9af4a0a62df912956cf5ddba82"),
     CullFrame("rejects/D_cafe_watermark.jpg", "54ee8911d761e7ef", "470387b7c82edfe624351344f55ac6e81993ca975d1fdb95443351547f358bd7"),
 ]
-
-
-def _http_only_opener() -> urllib.request.OpenerDirector:
-    """An opener with handlers for http(s) alone. urlopen's default one also opens file:, ftp: and data:.
-
-    UnknownHandler makes any other scheme raise "unknown url type", including a redirect that switches scheme.
-    """
-    opener = urllib.request.OpenerDirector()
-    for handler in (
-        urllib.request.UnknownHandler,
-        urllib.request.HTTPHandler,
-        urllib.request.HTTPSHandler,
-        urllib.request.HTTPDefaultErrorHandler,
-        urllib.request.HTTPRedirectHandler,
-        urllib.request.HTTPErrorProcessor,
-    ):
-        opener.add_handler(handler())
-    return opener
-
-
-_HTTP_ONLY = _http_only_opener()
-
-
-def open_http(url: str, timeout: float):
-    """Open *url* for reading. Refuses anything but http(s): urllib would otherwise open file: and ftp: too."""
-    parsed = urllib.parse.urlsplit(url)
-    if parsed.scheme not in ("http", "https"):
-        raise ValueError(f"refusing a non-http(s) URL: {url!r}")
-    if not parsed.netloc:
-        raise ValueError(f"refusing a URL with no host: {url!r}")
-    return _HTTP_ONLY.open(urllib.request.Request(url), timeout=timeout)
 
 
 def main() -> None:

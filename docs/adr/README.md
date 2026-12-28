@@ -41,5 +41,6 @@ The records below were backfilled from `CLAUDE.md` and merged PRs (#318, #320), 
 | [0017](0017-proof-purge-does-not-follow-devmode.md) | Proof's purge does not follow DEVMODE | accepted | 2026-12-18 |
 | [0018](0018-the-public-curator-sample-omits-real-people.md) | The public curator sample omits photographs and biometric reads of real people | accepted | 2026-12-18 |
 | [0019](0019-the-drift-job-leaves-recorded-pins-to-the-re-recording.md) | The wire-drift job leaves a recorded package's pin to its re-recording | accepted | 2026-12-27 |
+| [0020](0020-keep-darkroom-stage-and-follow-safelight.md) | Keep `/darkroom` in Studio as stage 7 and follow Safelight deliberately | proposed | 2026-12-28 |
 
 `0000-template.md` is the template, not a decision.

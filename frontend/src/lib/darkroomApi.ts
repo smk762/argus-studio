@@ -28,7 +28,6 @@ export const OUTCOMES: readonly Outcome[] = ["passed", "review", "deleted", "omi
 
 export type Mode = Wire.RequestRecord["mode"];
 export type ScanContext = keyof Wire.ScanCells;
-export const SCAN_CONTEXTS: readonly ScanContext[] = ["isolated", "with_prompt"];
 
 export type ThinkingMode = "fast" | "fast-slow" | "slow" | "cascade";
 export const THINKING_MODES: readonly ThinkingMode[] = ["fast", "fast-slow", "slow", "cascade"];
@@ -305,9 +304,6 @@ export function getRecords(query: RecordQuery = {}, signal?: AbortSignal): Promi
 }
 
 /** Images load by record id only. A deleted, omitted or refused record answers 404 here. */
-/** The most `GET /records` serves at once. Darkroom answers 422 above it. */
-export const MAX_PAGE_SIZE = 200;
-
 export const imageUrl = (id: string): string => `${darkroomUrl()}/image/${encodeURIComponent(id)}`;
 export const archiveUrl = (): string => `${darkroomUrl()}/archive`;
 

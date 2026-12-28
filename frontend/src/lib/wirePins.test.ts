@@ -7,10 +7,19 @@ import { releaseOf, versionFrom } from "../../scripts/release-version.mjs";
 import { generate } from "../../scripts/wire-types.mjs";
 
 // schema/pins.json: each wire schema follows its package's dev HEAD (argus-studio#170).
-const pins: Record<
-  string,
-  { repo: string; branch: string; commit: string; version: string; path?: string; sha256: string; kind?: "fixture" }
-> = JSON.parse(
+interface Pin {
+  repo: string;
+  branch: string;
+  commit: string;
+  version: string;
+  path?: string;
+  dest?: string;
+  sha256?: string;
+  files?: Record<string, string>;
+  kind?: "fixture";
+}
+
+const pins: Record<string, Pin> = JSON.parse(
   readFileSync(join(__dirname, "..", "..", "schema", "pins.json"), "utf8"),
 );
 
@@ -18,7 +27,12 @@ describe("wire pins", () => {
   it.each(Object.entries(pins))("%s records a dev commit and the version built from it", (service, pin) => {
     expect(pin.branch).toBe("dev");
     expect(pin.commit).toMatch(/^[0-9a-f]{40}$/);
-    expect(pin.sha256).toMatch(/^[0-9a-f]{64}$/);
+    if (pin.files) {
+      expect(Object.keys(pin.files).length).toBeGreaterThan(0);
+      for (const hash of Object.values(pin.files)) expect(hash).toMatch(/^[0-9a-f]{64}$/);
+    } else {
+      expect(pin.sha256).toMatch(/^[0-9a-f]{64}$/);
+    }
     // At a tag the version is the release itself; otherwise its local part names the commit.
     const local = pin.version.match(/^\d+\.\d+\.\d+(?:\.dev\d+\+g([0-9a-f]+))?$/);
     expect(local, `${service} version ${pin.version}`).not.toBeNull();
@@ -30,7 +44,16 @@ describe("wire pins", () => {
 });
 
 describe("pinned files", () => {
-  it.each(Object.entries(pins))("%s names the file its sha256 covers", (_service, pin) => {
+  it.each(Object.entries(pins))("%s names the file(s) its sha256 covers", (_service, pin) => {
+    if (pin.files) {
+      expect(pin.dest).toBeTruthy();
+      for (const [rel, expected] of Object.entries(pin.files)) {
+        expect(rel).toMatch(/\.json$/);
+        const copy = readFileSync(join(__dirname, "..", "..", pin.dest!, rel));
+        expect(createHash("sha256").update(copy).digest("hex"), rel).toBe(expected);
+      }
+      return;
+    }
     expect(pin.path).toMatch(/\.json$/);
     const copy = readFileSync(join(__dirname, "..", "..", "schema", basename(pin.path!)));
     expect(createHash("sha256").update(copy).digest("hex")).toBe(pin.sha256);

@@ -201,12 +201,6 @@ export async function listRuns(signal?: AbortSignal): Promise<ForgeRunState[]> {
   return Array.isArray(body) ? body.filter(isRunState).map(normalizeRun) : [];
 }
 
-export async function getRun(runId: string, signal?: AbortSignal): Promise<ForgeRunState> {
-  const resp = await fetch(`${forgeUrl()}/run/${encodeURIComponent(runId)}`, { signal });
-  if (!resp.ok) return asError(resp);
-  return normalizeRun(await resp.json());
-}
-
 /** Raised by {@link startRun} when this forge is already training. */
 export class RunInProgress extends Error {
   constructor(readonly runId: string) {
@@ -254,7 +248,7 @@ function isRunActiveError(body: unknown): body is Wire.RunActiveError {
 }
 
 /** Request header that makes a retried `POST /run` return the run it already started (argus-forge#61). */
-export const IDEMPOTENCY_KEY_HEADER = "Idempotency-Key";
+const IDEMPOTENCY_KEY_HEADER = "Idempotency-Key";
 /** Response header forge sets to `true` when a `POST /run` returned an earlier request's run. */
 export const REPLAYED_HEADER = "Idempotent-Replayed";
 

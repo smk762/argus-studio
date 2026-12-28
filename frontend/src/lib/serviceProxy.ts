@@ -5,7 +5,7 @@
  * argus-lens, argus-curator, argus-forge and argus-proof refuse a write (any method but
  * GET, HEAD or OPTIONS) without `Authorization: Bearer <token>`. The browser
  * must never hold that token, so it sends those writes to this server under
- * {@link WRITE_PROXY_PREFIX}, and `app/api/svc/[service]/[...path]/route.ts`
+ * `WRITE_PROXY_PREFIX` (`/api/svc`), and `app/api/svc/[service]/[...path]/route.ts`
  * forwards them with the token added. Reads still go from the browser to each
  * service directly (ADR 0002).
  *
@@ -30,10 +30,6 @@
  *   send one on every write, and a script that can reach this port can reach
  *   the service with its own token.
  */
-
-import { WRITE_PROXY_PREFIX } from "@/lib/curatorEnv";
-
-export { WRITE_PROXY_PREFIX };
 
 /** A service whose writes go through the proxy. */
 export interface TokenService {
@@ -107,7 +103,99 @@ function isIpLiteral(host: string): boolean {
 
 function isLoopback(host: string): boolean {
   if (host === "localhost" || host === "::1") return true;
-  return /^127\.\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(host);
+  if (/^127\.\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(host)) {
+    return host.split(".").every((n) => Number(n) <= 255);
+  }
+  // Dual-stack IPv4-mapped IPv6 loopback (::ffff:127.0.0.1, which URL normalizes to ::ffff:7f00:1).
+  const mappedHex = /^::ffff:([0-9a-f]{1,4}):([0-9a-f]{1,4})$/.exec(host);
+  if (mappedHex) {
+    const hi = parseInt(mappedHex[1], 16);
+    return (hi >> 8) === 0x7f;
+  }
+  const mappedV4 = /^::ffff:(127\.\d{1,3}\.\d{1,3}\.\d{1,3})$/.exec(host);
+  if (mappedV4) return mappedV4[1].split(".").every((n) => Number(n) <= 255);
+  return false;
+}
+
+const DEFAULT_PORTS: Readonly<Record<string, string>> = { http: "80", https: "443" };
+
+/** Normalize a bracketed IPv6 literal through URL so `[fd00::01]` matches `fd00::1`; null if invalid. */
+function normalizeIpv6(host: string): string | null {
+  try {
+    const parsed = new URL(`http://[${host}]`);
+    const bare = bareHost(parsed.hostname);
+    return bare.includes(":") ? bare : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Parse a lower-cased `scheme://host[:port]` allow-list entry, matching `argus_cortex.net._scheme_entry`.
+ * Strict: only `http`/`https`, no path/query/fragment/userinfo/whitespace, valid port 1-65535.
+ */
+function parseSchemeEntry(entry: string): { scheme: string; host: string; port: string } | null {
+  const sep = entry.indexOf("://");
+  const scheme = entry.slice(0, sep);
+  const netloc = entry.slice(sep + 3);
+  if (!(scheme in DEFAULT_PORTS) || !netloc || /[/?#@\\\s]/.test(netloc)) return null;
+  let host: string;
+  let portStr: string | null = null;
+  if (netloc.startsWith("[")) {
+    const close = netloc.indexOf("]");
+    if (close === -1) return null;
+    const rawHost = netloc.slice(1, close);
+    const rest = netloc.slice(close + 1);
+    if (rest && !rest.startsWith(":")) return null;
+    const norm = normalizeIpv6(rawHost);
+    if (!norm) return null;
+    host = norm;
+    portStr = rest ? rest.slice(1) : null;
+  } else {
+    const colon = netloc.indexOf(":");
+    if (colon === -1) {
+      host = netloc.replace(/\.+$/, "");
+    } else {
+      const rest = netloc.slice(colon + 1);
+      if (rest.includes(":")) return null; // unbracketed IPv6 is ambiguous
+      host = netloc.slice(0, colon).replace(/\.+$/, "");
+      portStr = rest;
+    }
+  }
+  if (!host) return null;
+  if (portStr === null) return { scheme, host, port: DEFAULT_PORTS[scheme] };
+  if (!/^\d+$/.test(portStr)) return null;
+  const n = Number(portStr);
+  if (n <= 0 || n >= 65536) return null;
+  return { scheme, host, port: String(n) };
+}
+
+/** Whether `(scheme, host, port)` matches an allow-list entry, as `argus_cortex.net._allowed`. */
+function isAllowedHost(scheme: string, host: string, port: string, entries: readonly string[]): boolean {
+  for (const raw of entries) {
+    const entry = raw.replace(/\.+$/, "");
+    if (!entry) continue;
+    if (entry.includes("://")) {
+      const parsed = parseSchemeEntry(entry);
+      if (parsed && parsed.scheme === scheme && parsed.host === host && parsed.port === port) return true;
+      continue;
+    }
+    let h: string;
+    let p: string;
+    if (entry.startsWith("[")) {
+      const close = entry.indexOf("]");
+      if (close === -1) continue;
+      const rawHost = entry.slice(1, close);
+      h = normalizeIpv6(rawHost) ?? rawHost;
+      p = entry.slice(close + 1).replace(/^:+/, "");
+    } else if (entry.split(":").length === 2) {
+      [h, p] = entry.split(":");
+    } else {
+      [h, p] = [entry, ""];
+    }
+    if (h.replace(/\.+$/, "") === host && (!p || p === port)) return true;
+  }
+  return false;
 }
 
 /** `host:port` when `url` is plain http to a host neither loopback nor allow-listed, else null (`plaintext_credential_host`). */
@@ -116,18 +204,7 @@ export function plaintextCredentialHost(url: URL, env: Env): string | null {
   const host = bareHost(url.hostname);
   const port = url.port || "80";
   if (isLoopback(host)) return null;
-  for (const entry of list(env[PLAIN_HTTP_KEY_HOSTS_VAR])) {
-    let h: string;
-    let p: string;
-    if (entry.startsWith("[")) {
-      [h, p] = [entry.slice(1, entry.indexOf("]")), entry.slice(entry.indexOf("]") + 1).replace(/^:/, "")];
-    } else if (entry.split(":").length === 2) {
-      [h, p] = entry.split(":");
-    } else {
-      [h, p] = [entry, ""];
-    }
-    if (h.replace(/\.$/, "") === host && (!p || p === port)) return null;
-  }
+  if (isAllowedHost("http", host, port, list(env[PLAIN_HTTP_KEY_HOSTS_VAR]))) return null;
   return host.includes(":") ? `[${host}]:${port}` : `${host}:${port}`;
 }
 
