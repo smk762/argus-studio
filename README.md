@@ -67,7 +67,7 @@ Override one with its `*_TAG` var in `.env` (see `.env.example`):
 | argus-quarry | `QUARRY_TAG` | `0.7.0` |
 | argus-forge | `FORGE_TAG` | `0.5.0` (`0.5.0-train` under `compose.train.yaml`) |
 | argus-proof | `PROOF_TAG` | `0.11.0` |
-| argus-atlas | `ATLAS_TAG` | `0.7.0` |
+| argus-atlas | `ATLAS_TAG` | `0.7.1` |
 | argus-darkroom | `DARKROOM_TAG` | `0.6.0` |
 | argus-survey | `SURVEY_TAG` | `0.5.0` |
 | argus-sightline | `SIGHTLINE_TAG` | `0.3.0` |

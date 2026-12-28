@@ -584,7 +584,7 @@ services:
     # Demo-safe: POST /bake/stream 403s unless ARGUS_ATLAS_ALLOW_BAKE=1, and the
     # server never fetches OSM unless ARGUS_ATLAS_ALLOW_OSM=1. POST /controls and
     # POST /tiles are GDAL-only and always allowed.
-    image: ghcr.io/smk762/argus-atlas:${ATLAS_TAG:-0.7.0}
+    image: ghcr.io/smk762/argus-atlas:${ATLAS_TAG:-0.7.1}
     ports:
       # Loopback by default, like darkroom: no auth here. ATLAS_PUBLISH=0.0.0.0:8105 (or a LAN IP) opens it.
       - "${ATLAS_PUBLISH:-127.0.0.1:${ATLAS_PORT:-8105}}:8105"
