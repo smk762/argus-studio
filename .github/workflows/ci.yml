@@ -98,7 +98,7 @@ jobs:
   # found none, so continue-on-error came off (#241).
   # The long run is bombadil-nightly.yml: 45 minutes, every night.
   bombadil:
-    uses: smk762/argus-ci/.github/workflows/bombadil.yml@02cc7ae59c58c1136a4e460f4baca9957fd49ff2 # v1.4.0
+    uses: smk762/argus-ci/.github/workflows/bombadil.yml@0c81df89e7b32c9f5f852e0219a509ff81d7998f # v1.6.0
     with:
       working-directory: frontend
       # Same Node as the image's base (frontend/Dockerfile) and the other jobs here.
@@ -129,4 +129,4 @@ jobs:
   suite-rules:
     # argus-ci suite rules: lint rules that each eliminate a finding class. New violations fail;
     # existing ones are in .suite-rules-baseline.json, which may only shrink.
-    uses: smk762/argus-ci/.github/workflows/suite-rules.yml@02cc7ae59c58c1136a4e460f4baca9957fd49ff2 # v1.4.0
+    uses: smk762/argus-ci/.github/workflows/suite-rules.yml@0c81df89e7b32c9f5f852e0219a509ff81d7998f # v1.6.0
