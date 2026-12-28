@@ -33,6 +33,7 @@ from pathlib import Path
 from typing import Any
 
 from argus_atlas.jobs import JobStore
+from argus_cortex.fs import safe_join  # argus-atlas depends on argus-cortex
 
 MAGICK_TIMEOUT_S = 300  # for one image; a control or fantasy render converts in seconds
 
@@ -95,17 +96,6 @@ def shared_name(jobs: list[str]) -> str | None:
             return name
         seen.add(name)
     return None
-
-
-def inside(root: Path, name: str) -> Path:
-    """`root / name`, refused when it leaves `root` (an absolute path, `..`, or a symlink out of it).
-
-    A sidecar is a file from another host, and what it names is copied into a public bundle.
-    """
-    path = (root / name).resolve()
-    if not path.is_relative_to(root.resolve()):
-        raise ValueError(f"the sidecar names {name!r}, which is outside {root.name}/")
-    return path
 
 
 def swap_in(built: Path, out: Path) -> None:
@@ -188,19 +178,21 @@ def main() -> None:
             kinds = dict(sidecar.controls)
             if sidecar.bake:
                 kinds["fantasy"] = sidecar.bake.image
+            # A sidecar is a file from another host, and what it names lands in a public bundle: safe_join
+            # refuses a path that leaves the job dir (absolute, `..`, or a symlink out of it).
             for kind, ref in kinds.items():
                 # ImageMagick, so the script needs nothing beyond argus-atlas's own venv.
                 if Path(kind).name != kind:
                     raise ValueError(f"the sidecar names a control {kind!r}, which is not a file name")
                 quality = args.quality if kind == "fantasy" else args.control_quality
                 subprocess.run(
-                    ["magick", str(inside(src, ref.path)), "-quality", str(quality),
+                    ["magick", str(safe_join(src, ref.path, label="image")), "-quality", str(quality),
                      "-define", "webp:method=6", str(dst / f"{kind}.webp")],
                     check=True,
                     timeout=MAGICK_TIMEOUT_S,
                 )
             if d.job_id in with_archive and sidecar.tiles:
-                shutil.copy2(inside(src, sidecar.tiles.archive.path), dst / "fantasy.pmtiles")
+                shutil.copy2(safe_join(src, sidecar.tiles.archive.path, label="archive"), dst / "fantasy.pmtiles")
         swap_in(out, final)
 
 

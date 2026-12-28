@@ -1,7 +1,8 @@
 """bundle_atlas_demo.py must not lose data (audit pack-argus-studio-ef86bf4177).
 
 argus-atlas is not installed where these run, so its JobStore is stubbed: the
-tests cover what the script does around it, not the sidecar contract.
+tests cover what the script does around it, not the sidecar contract. Its
+argus-cortex is used when it is installed, and has a stand-in when it isn't.
 """
 
 from __future__ import annotations
@@ -55,6 +56,14 @@ class FakeStore:
         return Sidecar(job_id)
 
 
+def stand_in_safe_join(root: Path, user_path: str, *, label: str) -> Path:
+    """Refuses what these tests feed argus_cortex.fs.safe_join, which has its own tests."""
+    path = Path(user_path)
+    if path.is_absolute() or ".." in path.parts or (root / path).is_symlink():
+        raise ValueError(f"{label}: is outside its root")
+    return root.resolve() / path
+
+
 @pytest.fixture
 def bundle(monkeypatch: pytest.MonkeyPatch):
     package = types.ModuleType("argus_atlas")
@@ -62,6 +71,11 @@ def bundle(monkeypatch: pytest.MonkeyPatch):
     jobs.JobStore = FakeStore
     monkeypatch.setitem(sys.modules, "argus_atlas", package)
     monkeypatch.setitem(sys.modules, "argus_atlas.jobs", jobs)
+    if importlib.util.find_spec("argus_cortex") is None:
+        fs = types.ModuleType("argus_cortex.fs")
+        fs.safe_join = stand_in_safe_join
+        monkeypatch.setitem(sys.modules, "argus_cortex", types.ModuleType("argus_cortex"))
+        monkeypatch.setitem(sys.modules, "argus_cortex.fs", fs)
     monkeypatch.setattr(FakeStore, "fail", False)
     spec = importlib.util.spec_from_file_location("bundle_atlas_demo", Path(__file__).with_name("bundle_atlas_demo.py"))
     module = importlib.util.module_from_spec(spec)
@@ -183,7 +197,7 @@ def test_an_image_outside_the_job_is_refused(
     (tmp_path / "runs" / "secret.png").write_text("secret")
     (src / "link.png").symlink_to(tmp_path / "runs" / "secret.png")
     monkeypatch.setattr(Sidecar, "controls", {"hillshade": types.SimpleNamespace(path=path)})
-    with pytest.raises(ValueError, match="outside"):
+    with pytest.raises(ValueError, match="outside its root|must be relative"):
         bundle("--job", str(src), "--out", str(out))
     assert no_magick == []
     assert (out / "jobs.json").read_text() == "old"
@@ -195,12 +209,12 @@ def test_an_archive_outside_the_job_is_refused(bundle, tmp_path: Path, monkeypat
     (tmp_path / "runs" / "secret").write_text("secret")
     archive = types.SimpleNamespace(path="../secret")
     monkeypatch.setattr(Sidecar, "tiles", types.SimpleNamespace(archive=archive))
-    with pytest.raises(ValueError, match="outside"):
+    with pytest.raises(ValueError, match="outside its root|must be relative"):
         bundle("--job", str(src), "--archive", "--out", str(out))
     assert (out / "jobs.json").read_text() == "old"
 
 
-@pytest.mark.parametrize("kind", ["../../escaped", "/tmp/escaped"])
+@pytest.mark.parametrize("kind", ["../../escaped", "/escaped"])
 def test_a_control_whose_name_is_a_path_is_refused(
     bundle, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, no_magick: list[list[str]], kind: str
 ) -> None:
