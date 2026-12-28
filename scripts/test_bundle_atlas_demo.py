@@ -7,6 +7,7 @@ tests cover what the script does around it, not the sidecar contract.
 from __future__ import annotations
 
 import importlib.util
+import json
 import subprocess
 import sys
 import types
@@ -132,3 +133,24 @@ def test_a_hung_image_conversion_times_out(bundle, tmp_path: Path, monkeypatch: 
     with pytest.raises(subprocess.TimeoutExpired):
         bundle("--job", str(job(tmp_path)), "--out", str(out))
     assert (out / "jobs.json").read_text() == "old"
+
+
+def test_scrubs_a_host_path_used_as_a_key(bundle, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    # Audit pack-argus-studio-1094ddb775: keys were copied as they were, so a path there was published.
+    out = tmp_path / "public" / "atlas"
+    dumped = {"job_id": "j1", "commands": [], "sources": {"/home/someone/dem/a.tif": {"/data/dem/b.tif": 1}, "crs": "x"}}
+    monkeypatch.setattr(Sidecar, "model_dump", lambda self, mode="json": dumped)
+    bundle("--job", str(job(tmp_path)), "--out", str(out))
+    sidecar = json.loads((out / "j1" / "job.json").read_text())["sidecar"]
+    assert sidecar["sources"] == {"a.tif": {"b.tif": 1}, "crs": "x"}
+
+
+def test_keys_that_scrub_to_one_name_are_refused(bundle, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    out = old_bundle(tmp_path)
+    dumped = {"job_id": "j1", "commands": [], "sources": {"/home/a/x.tif": 1, "/home/b/x.tif": 2}}
+    monkeypatch.setattr(Sidecar, "model_dump", lambda self, mode="json": dumped)
+    with pytest.raises(ValueError, match="x.tif"):
+        bundle("--job", str(job(tmp_path)), "--out", str(out))
+    assert (out / "jobs.json").read_text() == "old"
+
+

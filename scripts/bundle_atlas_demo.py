@@ -16,7 +16,8 @@ serves), and fantasy.pmtiles only for jobs passed with --archive.
 Absolute paths in the sidecar are host details, not part of the demo: paths
 inside the job dir become relative to it, sibling chunks become ../<job>/...,
 inputs under --inputs-root become relative to it (as POST /controls names
-them), and anything else is cut to its file name.
+them), and anything else is cut to its file name. That holds for a mapping's
+keys as well as its values.
 """
 
 from __future__ import annotations
@@ -39,7 +40,14 @@ MAGICK_TIMEOUT_S = 300  # for one image; a control or fantasy render converts in
 def scrub_paths(node: Any, job_dir: str, inputs_root: str) -> Any:
     """Rewrite every absolute path string in a dumped sidecar (see the module docstring)."""
     if isinstance(node, dict):
-        return {k: scrub_paths(v, job_dir, inputs_root) for k, v in node.items()}
+        out: dict[Any, Any] = {}
+        for k, v in node.items():
+            key = scrub_paths(k, job_dir, inputs_root)
+            if key in out:
+                # Two paths outside the known roots with one file name: dropping either would lose data.
+                raise ValueError(f"two keys of a sidecar mapping both scrub to {key!r}")
+            out[key] = scrub_paths(v, job_dir, inputs_root)
+        return out
     if isinstance(node, list):
         return [scrub_paths(v, job_dir, inputs_root) for v in node]
     if not (isinstance(node, str) and node.startswith("/")):
