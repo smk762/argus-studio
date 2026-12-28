@@ -946,7 +946,16 @@
       "else": {
         "properties": {
           "target_backend": {
-            "default": "sdxl"
+            "type": "string"
+          },
+          "target_category": {
+            "enum": [
+              "identity",
+              "wardrobe",
+              "pose_composition",
+              "setting",
+              "concept"
+            ]
           }
         }
       },
@@ -1032,7 +1041,26 @@
       "then": {
         "properties": {
           "target_backend": {
-            "default": null
+            "anyOf": [
+              {
+                "type": "null"
+              },
+              {
+                "enum": [
+                  "qwen3-tts",
+                  "xtts-v2"
+                ],
+                "type": "string"
+              }
+            ]
+          },
+          "target_category": {
+            "enum": [
+              "voice",
+              "accent",
+              "language",
+              "speaking_style"
+            ]
           }
         }
       },
