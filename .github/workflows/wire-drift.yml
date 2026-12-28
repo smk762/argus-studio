@@ -36,13 +36,14 @@ jobs:
   recordings:
     runs-on: ubuntu-latest
     timeout-minutes: 5
-    env:
-      GH_TOKEN: ${{ github.token }}
+    # As in the drift job: checkout keeps no credential, and the write token reaches only the step that calls gh.
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: dev
+          persist-credentials: false
 
+      # Public repos only, so no token. A failure here stops the job, so the issue is never closed on it.
       - run: |
           behind=""
           for name in $(jq -r 'keys_unsorted[]' frontend/schema/demo.json); do
@@ -76,6 +77,12 @@ jobs:
           - $repo: recorded at $version (\`${recorded:0:7}\`), dev is now \`${head:0:7}\` ([diff](https://github.com/$repo/compare/$recorded...$head))$note"
             fi
           done
+          printf '%s' "$behind" > "$RUNNER_TEMP/behind.md"
+
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          behind=$(cat "$RUNNER_TEMP/behind.md")
           title="Demo recordings behind dev"
           number=$(gh issue list --state open --search "\"$title\" in:title" --json number --jq '.[0].number // empty')
           if [ -z "$behind" ]; then

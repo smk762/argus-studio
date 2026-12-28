@@ -636,6 +636,18 @@ describe("repo rules", () => {
     expect(report).toMatch(/if: \$\{\{ !cancelled\(\) && /);
   });
 
+  it.skipIf(!hasRepo)("wire-drift keeps the write token out of its checkouts and off its jobs", () => {
+    // Audit pack-argus-studio-cde15507f3: the recordings job kept GITHUB_TOKEN in .git/config and set it job-wide.
+    const drift = code(read(join(repo, ".github/workflows/wire-drift.yml")));
+    const checkouts = drift.split(/- uses: actions\/checkout@/).slice(1);
+    expect(checkouts).toHaveLength(2);
+    for (const step of checkouts) expect(step.split(/\n {6}- /)[0]).toContain("persist-credentials: false");
+    // A step's env sits at ten spaces; a job's or the workflow's would be shallower.
+    const tokens = [...drift.matchAll(/^( *)GH_TOKEN:/gm)].map((m) => m[1].length);
+    expect(tokens.length).toBeGreaterThan(0);
+    expect(tokens.filter((indent) => indent !== 10)).toEqual([]);
+  });
+
   it("next.config.ts pins no headers, so the CSP stays per request", () => {
     // A static header cannot carry a per-request nonce (src/proxy.ts sets the policy).
     const config = read(join(frontend, "next.config.ts"));
