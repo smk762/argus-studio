@@ -768,6 +768,7 @@ export default function CuratePage() {
                     filters={activeFilters}
                     onUseKeepSet={(paths) => setSelected(new Set(paths))}
                     onMoved={dropGone}
+                    onCaptionsCut={setNotice}
                   />
                 )}
               </>

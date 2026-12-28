@@ -66,6 +66,8 @@ interface Props {
    * already have left, so the scan still has to be read again.
    */
   onMoved?: (scanId: string, moved: string[]) => void;
+  /** The panel went away before its export was captioned. It can no longer say so itself, so the page does. */
+  onCaptionsCut?: (message: string) => void;
 }
 
 type Mode = "copy" | "symlink" | "move";
@@ -176,7 +178,7 @@ function demoManifestRows(summary: ScanSummary, rows: ImageResult[], dest: strin
   );
 }
 
-export function ExportPanel({ summary, selectedResults, health, filters, onUseKeepSet, onMoved }: Props) {
+export function ExportPanel({ summary, selectedResults, health, filters, onUseKeepSet, onMoved, onCaptionsCut }: Props) {
   const [dest, setDest] = useState(localOutputPath() || "/data/out");
   const [pickedMode, setMode] = useState<Mode>("copy");
   // A cropped row can only be written by copying it, and the curator refuses the rest.
@@ -226,6 +228,8 @@ export function ExportPanel({ summary, selectedResults, health, filters, onUseKe
   // same success box, so a click mid-run would client-navigate away and leave
   // the request resolving onto an unmounted tree, dropping the summary and any
   // lens error on the floor. It gets a signal, and the Link is `busy`-gated.
+  // The signal is made when the run starts: the transfer before it can outlive
+  // the panel too, and captioning must not start after that.
   const captionCtrl = useRef<AbortController | null>(null);
   useEffect(() => () => captionCtrl.current?.abort(), []);
 
@@ -279,6 +283,8 @@ export function ExportPanel({ summary, selectedResults, health, filters, onUseKe
     const runSummary = summary;
     // A capped export is the curator's pick, so any row of the scan may land.
     const runResults = capped ? summary.results : selectedResults;
+    const ctrl = new AbortController();
+    captionCtrl.current = ctrl;
     try {
       // 1) Transfer files (+ manifest/report) on the curator, streaming
       // progress. A failure here is fatal — the later steps need the export.
@@ -338,9 +344,8 @@ export function ExportPanel({ summary, selectedResults, health, filters, onUseKe
       // lens no-op into a "0/0" success. The skip is reported by the result
       // panel's manifest note, not as a second error string.
       if (toCaption && !handoffGap) {
-        const ctrl = new AbortController();
-        captionCtrl.current = ctrl;
         try {
+          ctrl.signal.throwIfAborted();
           const sum = await captionManifestStream(toJsonl(rows), setCaption, {
             trigger_word: trigger.trim() || undefined,
             export_root: captionExportRoot(exported),
@@ -349,8 +354,11 @@ export function ExportPanel({ summary, selectedResults, health, filters, onUseKe
           setCaptionSummary(sum);
         } catch (err) {
           if (!ctrl.signal.aborted) setError(`Captioning failed (argus-lens): ${errMsg(err)}`);
-        } finally {
-          if (captionCtrl.current === ctrl) captionCtrl.current = null;
+          else {
+            onCaptionsCut?.(
+              `The export to ${exported.dest} finished, but its panel closed before captioning did. Caption that folder in Lens.`,
+            );
+          }
         }
       }
 
@@ -358,6 +366,7 @@ export function ExportPanel({ summary, selectedResults, health, filters, onUseKe
       // to with this export's server-resolved dest and the trigger the captions
       // were written with.
     } finally {
+      if (captionCtrl.current === ctrl) captionCtrl.current = null;
       setBusy(false);
     }
   };
