@@ -33,6 +33,8 @@ export function NewCanvas({
   const [open, setOpen] = useState(false);
   const [dem, setDem] = useState("");
   const [bbox, setBbox] = useState("");
+  // The bbox the last picked extract filled in, "" when it filled none.
+  const [filledBbox, setFilledBbox] = useState("");
   const [extract, setExtract] = useState("");
   const [sizing, setSizing] = useState<"long_side" | "resolution">("long_side");
   const [longSide, setLongSide] = useState("1024");
@@ -50,13 +52,27 @@ export function NewCanvas({
   const pickExtract = (name: string) => {
     setExtract(name);
     const e = extracts.find((x) => x.name === name);
-    // An extract was fetched for one bbox; start from it, the operator can still narrow it.
-    if (e && !bbox.trim()) setBbox(bboxText(e.bbox));
+    // An extract was fetched for one bbox; start from it, the operator can still narrow it. The last extract's
+    // fill, left as it was, is not the operator's: B's layers must not go out with A's area.
+    if (e && (!bbox.trim() || bbox === filledBbox)) {
+      const filled = bboxText(e.bbox);
+      setBbox(filled);
+      setFilledBbox(filled);
+    }
   };
 
   const num = (v: string) => (v.trim() !== "" && Number.isFinite(Number(v)) ? Number(v) : undefined);
+  // Said here, since a field left out of the request is built with atlas's default instead.
+  const size = num(sizing === "long_side" ? longSide : resolution);
+  const sizeName = sizing === "long_side" ? "Long side" : "Resolution";
+  const numberProblem =
+    size === undefined || size <= 0
+      ? `${sizeName} needs a number above 0${sizing === "resolution" ? ", such as 30 or 12.5" : ""}.`
+      : seaLevel.trim() !== "" && num(seaLevel) === undefined
+        ? "Sea level needs a plain number, such as 0.5 or -2, or nothing."
+        : null;
   const aoi = bbox.replace(/\s+/g, "");
-  const ready = dem && aoi.split(",").length === 4;
+  const ready = dem && aoi.split(",").length === 4 && numberProblem === null;
   const gdalReason = capabilityReason(canGdal, "GDAL is missing on this host, so it cannot build controls.");
 
   const submit = async () => {
@@ -69,8 +85,8 @@ export function NewCanvas({
         layers: controlLayers(chosen),
         sea_level: num(seaLevel),
         resampling: resampling || undefined,
-        long_side: sizing === "long_side" ? num(longSide) : undefined,
-        resolution: sizing === "resolution" ? num(resolution) : undefined,
+        long_side: sizing === "long_side" ? size : undefined,
+        resolution: sizing === "resolution" ? size : undefined,
         job_id: jobId.trim() || undefined,
       });
       onCreated(job.job_id);
@@ -203,6 +219,7 @@ export function NewCanvas({
               {busy ? "Running GDAL…" : "Build controls"}
             </button>
             </Tooltip>
+            {numberProblem && <span className="text-xs text-accent-red-ink">{numberProblem}</span>}
             {error && <span className="text-xs text-accent-red-ink">{error}</span>}
           </div>
         </div>
