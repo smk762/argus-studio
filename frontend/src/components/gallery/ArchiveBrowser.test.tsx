@@ -91,6 +91,18 @@ describe("ArchiveBrowser", () => {
     expect(searches.filter((s) => s.name === "megalith").every((s) => s.query.licences == null)).toBe(true);
   });
 
+  it("issues one search on mount and one on archive switch", async () => {
+    render(<ArchiveBrowser />);
+    await screen.findByRole("checkbox", { name: "select pd12m-1" });
+    await waitFor(() => expect(screen.getAllByRole("combobox").some((el) => el.querySelector("option[value='CC0']"))).toBe(true));
+    expect(searches.filter((s) => s.name === "pd12m")).toHaveLength(1);
+
+    fireEvent.click(screen.getByRole("button", { name: /Megalith/ }));
+    await screen.findByRole("checkbox", { name: "select megalith-1" });
+    await waitFor(() => expect(screen.getAllByRole("combobox").some((el) => el.querySelector("option[value='CC0']"))).toBe(true));
+    expect(searches.filter((s) => s.name === "megalith")).toHaveLength(1);
+  });
+
   it("says the selection is full and does not tick past the cap", async () => {
     const cap = 3;
     searchArchive.mockImplementation(async (name: string, query: ArchiveQuery) => {
