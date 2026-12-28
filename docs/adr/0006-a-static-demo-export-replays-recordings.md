@@ -1,9 +1,9 @@
 ---
-status: accepted
+status: superseded
 date: 2026-11-13
 deciders: [smk762]
 supersedes: []
-superseded-by: []
+superseded-by: [18]
 tags: [demo, static-export, recordings, deploy]
 ---
 

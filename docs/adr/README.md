@@ -27,16 +27,19 @@ The records below were backfilled from `CLAUDE.md` and merged PRs (#318, #320), 
 | [0003](0003-gate-every-backend-write-in-its-client.md) | Gate every backend write in its API client, not its component | accepted | 2026-07-21 |
 | [0004](0004-a-delete-carries-the-users-confirmation.md) | A delete carries the user's confirmation to its client | accepted | 2026-11-17 |
 | [0005](0005-generate-wire-types-from-schemas-pinned-at-dev.md) | Generate wire types from schemas pinned at each package's `dev` commit | accepted | 2026-11-04 |
-| [0006](0006-a-static-demo-export-replays-recordings.md) | Publish the public demo as a static export that replays recordings | accepted | 2026-11-13 |
+| [0006](0006-a-static-demo-export-replays-recordings.md) | Publish the public demo as a static export that replays recordings | superseded | 2026-11-13 |
 | [0007](0007-a-per-request-nonce-csp-and-trusted-types-report-only-first.md) | Serve a per-request nonce CSP, and run Trusted Types report-only first | accepted | 2026-11-12 |
 | [0008](0008-suite-docs-live-in-argus-handbook.md) | Suite docs live in argus-handbook; Studio's `/docs` keeps only captioning concepts | accepted | 2026-11-14 |
 | [0009](0009-link-to-standalone-uis-rather-than-duplicate-them.md) | Link to each package's standalone UI rather than duplicate it | accepted | 2026-11-15 |
 | [0010](0010-darkrooms-browser-decides-nothing.md) | Darkroom's browser decides nothing: every verdict and image rule comes from the record | accepted | 2026-11-06 |
-| [0011](0011-dev-mode-reaches-only-the-policy-list.md) | Dev mode reaches only the policy list, and never skips a delete's confirm | accepted | 2026-11-07 |
+| [0011](0011-dev-mode-reaches-only-the-policy-list.md) | Dev mode reaches only the policy list, and never skips a delete's confirm | superseded | 2026-11-07 |
 | [0012](0012-property-test-the-static-export-with-bombadil.md) | Property-test the static demo export with Bombadil, never a live backend | accepted | 2026-11-15 |
 | [0013](0013-dev-and-main-change-only-through-prs-on-green-ci.md) | `dev` and `main` change only through PRs on green CI | accepted | 2026-12-02 |
 | [0014](0014-backends-bind-to-loopback-by-default.md) | The backends bind to loopback by default | accepted | 2026-12-07 |
 | [0015](0015-loopback-stops-the-network-not-the-browser.md) | Loopback stops the network, not the operator's browser; a remote studio uses one of two setups | proposed | 2026-12-07 |
 | [0016](0016-writes-to-token-guarded-services-go-through-the-studio-server.md) | Writes to token-guarded services go through the studio's server, which adds the token | proposed | 2026-12-09 |
+| [0017](0017-proof-purge-does-not-follow-devmode.md) | Proof's purge does not follow DEVMODE | proposed | 2026-12-18 |
+| [0018](0018-the-public-curator-sample-omits-real-people.md) | The public curator sample omits photographs and biometric reads of real people | proposed | 2026-12-18 |
+| [0019](0019-the-drift-job-leaves-recorded-pins-to-the-re-recording.md) | The wire-drift job leaves a recorded package's pin to its re-recording | proposed | 2026-12-27 |
 
 `0000-template.md` is the template, not a decision.

@@ -87,12 +87,19 @@ function toQuery(f: Form): ArchiveQuery {
  * the grid shows thumbnails straight from the archive's own hosting.
  *
  * Landing a slice goes through quarry's ingest pipeline (licence gate, SHA256
- * dedup, provenance DB). When the host has `QUARRY_ALLOW_FETCH=1` the server
+ * dedup, provenance DB). When the host has `ARGUS_QUARRY_ALLOW_FETCH=1` the server
  * does it and streams progress; otherwise (the demo-safe default) the page
  * hands over the `slice.json` and the CLI command that lands it.
  */
 
-export function ArchiveBrowser({ onLanded }: { onLanded?: () => void }) {
+export function ArchiveBrowser({
+  onLanded,
+  selectionMax = SELECTION_MAX,
+}: {
+  onLanded?: () => void;
+  /** How many rows a selection may hold. The page uses {@link SELECTION_MAX}; tests pass a smaller cap. */
+  selectionMax?: number;
+}) {
   const [listing, setListing] = useState<ArchiveListing | null>(null);
   const [archive, setArchive] = useState<string>("");
   const [facets, setFacets] = useState<ArchiveFacets | null>(null);
@@ -112,6 +119,7 @@ export function ArchiveBrowser({ onLanded }: { onLanded?: () => void }) {
   // an `?item=` link has none.
   const [detail, setDetail] = useState<{ archive: string; id: string; seed: ArchiveItem | null } | null>(null);
   const linkedArchive = useRef<string | null>(null);
+  const capNote = useId();
 
   useDeepLink((params) => {
     const name = params.get("archive");
@@ -222,13 +230,26 @@ export function ArchiveBrowser({ onLanded }: { onLanded?: () => void }) {
     }
   };
 
+  // Reset the query in the same turn as the archive, so the search effect does not
+  // fire once with the previous archive's filters (audit pack-argus-studio-2d57b474c2).
+  const selectArchive = (name: string) => {
+    if (name === archive) return;
+    setForm(EMPTY_FORM);
+    setQuery(toQuery(EMPTY_FORM));
+    setSelected(new Set());
+    setFacets(null);
+    setArchive(name);
+  };
+
   const toggle = (id: string) =>
     setSelected((cur) => {
       const next = new Set(cur);
       if (next.has(id)) next.delete(id);
-      else if (next.size < SELECTION_MAX) next.add(id);
+      else if (next.size < selectionMax) next.add(id);
       return next;
     });
+
+  const atCap = selected.size >= selectionMax;
 
   if (!listing) {
     return error ? <ErrorBox message={error} /> : <p className="py-12 text-center text-sm text-muted">Loading archives…</p>;
@@ -243,7 +264,7 @@ export function ArchiveBrowser({ onLanded }: { onLanded?: () => void }) {
             <button
               key={a.name}
               type="button"
-              onClick={() => setArchive(a.name)}
+              onClick={() => selectArchive(a.name)}
               className={`cursor-pointer rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${
                 archive === a.name ? "bg-accent-amber text-on-accent" : "text-muted hover:text-foreground"
               }`}
@@ -374,6 +395,12 @@ export function ArchiveBrowser({ onLanded }: { onLanded?: () => void }) {
 
           {error && <ErrorBox message={error} />}
 
+          {atCap ? (
+            <p id={capNote} role="status" className="text-xs text-foreground">
+              Selection is full ({selectionMax.toLocaleString()}). Untick one to add another.
+            </p>
+          ) : null}
+
           {/* Grid */}
           {items.length > 0 && (
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
@@ -402,11 +429,23 @@ export function ArchiveBrowser({ onLanded }: { onLanded?: () => void }) {
                       </div>
                     </button>
                     <label
-                      className={`absolute top-1.5 left-1.5 flex cursor-pointer items-center rounded bg-black/60 p-1 ${
-                        on ? "" : "opacity-0 group-hover:opacity-100 focus-within:opacity-100"
+                      className={`absolute top-1.5 left-1.5 flex items-center rounded bg-black/60 p-1 ${
+                        atCap && !on
+                          ? "cursor-not-allowed opacity-100"
+                          : `cursor-pointer ${on ? "" : "opacity-0 group-hover:opacity-100 focus-within:opacity-100"}`
                       }`}
                     >
-                      <input type="checkbox" checked={on} onChange={() => toggle(it.id)} aria-label={`select ${it.id}`} />
+                      <input
+                        type="checkbox"
+                        checked={on}
+                        aria-disabled={atCap && !on ? true : undefined}
+                        aria-describedby={atCap && !on ? capNote : undefined}
+                        onChange={() => {
+                          if (atCap && !on) return;
+                          toggle(it.id);
+                        }}
+                        aria-label={`select ${it.id}`}
+                      />
                     </label>
                   </div>
                 );
@@ -533,7 +572,7 @@ function SliceBar({
       setResult(
         `Landed ${summary.complete ?? 0} in ${p.slice.category}/${p.slice.subject}` +
           ` (skipped ${summary.skipped ?? 0}, duplicate ${summary.duplicate ?? 0}, failed ${summary.failed ?? 0})` +
-          (summary.budget_reached ? " — pool budget reached, rerun after raising QUARRY_MAX_GB" : ""),
+          (summary.budget_reached ? " — pool budget reached, rerun after raising ARGUS_QUARRY_MAX_GB" : ""),
       );
       onClearSelection();
       onLanded?.();
@@ -621,7 +660,7 @@ function SliceBar({
               </>
             ) : (
               <>
-                This quarry server doesn&apos;t fetch slices itself (set <span className="font-mono">QUARRY_ALLOW_FETCH=1</span>{" "}
+                This quarry server doesn&apos;t fetch slices itself (set <span className="font-mono">ARGUS_QUARRY_ALLOW_FETCH=1</span>{" "}
                 to enable). Download the slice and run <span className="font-mono">argus-quarry archives fetch slice.json</span>{" "}
                 on the quarry host instead.
               </>

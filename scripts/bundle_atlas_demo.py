@@ -33,6 +33,8 @@ from typing import Any
 
 from argus_atlas.jobs import JobStore
 
+MAGICK_TIMEOUT_S = 300  # for one image; a control or fantasy render converts in seconds
+
 
 def scrub_paths(node: Any, job_dir: str, inputs_root: str) -> Any:
     """Rewrite every absolute path string in a dumped sidecar (see the module docstring)."""
@@ -160,6 +162,7 @@ def main() -> None:
                     ["magick", str(src / ref.path), "-quality", str(quality),
                      "-define", "webp:method=6", str(dst / f"{kind}.webp")],
                     check=True,
+                    timeout=MAGICK_TIMEOUT_S,
                 )
             if d.job_id in with_archive and sidecar.tiles:
                 shutil.copy2(src / sidecar.tiles.archive.path, dst / "fantasy.pmtiles")

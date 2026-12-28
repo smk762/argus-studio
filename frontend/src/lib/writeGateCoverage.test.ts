@@ -87,10 +87,12 @@ function keyName(name: ts.PropertyName | undefined): string | null | undefined {
  * property that can set `method` wins. A spread, a computed key that is not a
  * literal, a shorthand `method` or a non-literal value could each set any method,
  * so the method is `null` (unknown) when one of them has the last word. No such
- * property at all is "GET", fetch's default.
+ * property at all is `undefined`: the init does not set a method. fetch then
+ * keeps the Request's own method, and only a bare URL defaults to GET
+ * (audit pack-argus-studio-d908ad537f).
  */
-function initMethod(init: ts.ObjectLiteralExpression): string | null {
-  let method: string | null = "GET";
+function initMethod(init: ts.ObjectLiteralExpression): string | null | undefined {
+  let method: string | null | undefined = undefined;
   for (const prop of init.properties) {
     if (ts.isSpreadAssignment(prop)) {
       method = null;
@@ -128,7 +130,9 @@ function requestMethod(expr: ts.NewExpression): string | null {
   const init = args[1];
   if (!init) return "GET";
   if (!ts.isObjectLiteralExpression(init)) return null;
-  return initMethod(init);
+  // `new Request(url, { signal })` sends GET: the constructor's default, not a caller's Request.
+  const method = initMethod(init);
+  return method === undefined ? "GET" : method;
 }
 
 /**
@@ -140,6 +144,9 @@ function provablyGet(arg: ts.Expression | undefined): boolean {
   const expr = unwrap(arg);
   if (ts.isStringLiteral(expr) || ts.isNoSubstitutionTemplateLiteral(expr) || ts.isTemplateExpression(expr)) return true;
   if (isRequest(expr)) return requestMethod(expr) === "GET";
+  // A URL chosen by a conditional, or built by a call, is still a URL. An identifier could be a Request.
+  if (ts.isConditionalExpression(expr)) return provablyGet(expr.whenTrue) && provablyGet(expr.whenFalse);
+  if (ts.isCallExpression(expr)) return true;
   return false;
 }
 
@@ -154,16 +161,24 @@ function isWrite(call: ts.CallExpression): boolean {
   const init = call.arguments[1];
   if (!init) return !provablyGet(call.arguments[0]);
   if (!ts.isObjectLiteralExpression(init)) return true;
-  return initMethod(init) !== "GET";
+  const method = initMethod(init);
+  // An init that does not set `method` leaves the first argument's method in place.
+  if (method === undefined) return !provablyGet(call.arguments[0]);
+  return method !== "GET";
 }
 
 /** The method of a write, or null when it is not known to be a literal (an init by name, a spread, a Request of unknown method, …). */
 function methodOf(call: ts.CallExpression): string | null {
   if (call.arguments.some((arg) => ts.isSpreadElement(arg))) return null;
   const init = call.arguments[1];
-  if (init) return ts.isObjectLiteralExpression(init) ? initMethod(init) : null;
+  if (init && !ts.isObjectLiteralExpression(init)) return null;
+  if (init && ts.isObjectLiteralExpression(init)) {
+    const method = initMethod(init);
+    if (method !== undefined) return method;
+  }
   const url = call.arguments[0];
   if (url && !ts.isSpreadElement(url)) {
+    if (provablyGet(url)) return "GET";
     const expr = unwrap(url);
     if (isRequest(expr)) return requestMethod(expr);
   }
@@ -332,7 +347,7 @@ describe("write gate coverage", () => {
       export async function byName(init) { return fetch(u, init); }
       export async function spread(o) { return fetch(u, { ...o }); }
       export const arrow = async () => fetch(u, { method: verb });
-      export async function read() { return fetch(u, { signal }); }
+      export async function read() { return fetch("/u", { signal }); }
       export async function plainGet() { return fetch(u, { method: "GET" }); }
       export async function viaWindow() { return window.fetch(u, { method: "POST" }); }
       export async function viaGlobal() { return globalThis.fetch(u, { method: "DELETE" }); }
@@ -346,6 +361,10 @@ describe("write gate coverage", () => {
       export async function requestGetMethod() { return fetch(new Request(u, { method: "GET" })); }
       export async function requestPost() { return fetch(new Request(u, { method: "POST" })); }
       export async function byRequest(req) { return fetch(req); }
+      export async function requestDeleteSignal() { return fetch(new Request(u, { method: "DELETE" }), { signal }); }
+      export async function requestSignal(req) { return fetch(req, { signal }); }
+      export async function requestGetSignal() { return fetch(new Request(u), { signal }); }
+      export async function requestDeleteThenGet() { return fetch(new Request(u, { method: "DELETE" }), { method: "GET" }); }
     `;
     expect(writersIn("x.ts", sample)).toEqual([
       { key: "x.ts gated", gated: true, confirmed: false },
@@ -368,6 +387,9 @@ describe("write gate coverage", () => {
       { key: "x.ts viaSpread", gated: false, confirmed: false },
       { key: "x.ts requestPost", gated: false, confirmed: null },
       { key: "x.ts byRequest", gated: false, confirmed: false },
+      // Audit pack-argus-studio-d908ad537f: an init that does not set method keeps the Request's method.
+      { key: "x.ts requestDeleteSignal", gated: false, confirmed: false },
+      { key: "x.ts requestSignal", gated: false, confirmed: false },
     ]);
   });
 

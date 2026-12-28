@@ -37,7 +37,7 @@ export function deleteReport(requested: number, outcome: DeleteOutcome): { text:
   const { deleted, refused, error } = outcome;
   if (error) {
     // Only finished batches are counted: the one that failed may have removed some files too.
-    const kept = refused.length > 0 ? ` The curator kept ${refused.length} it would not delete (that needs CURATOR_ALLOW_DELETE=1).` : "";
+    const kept = refused.length > 0 ? ` The curator kept ${refused.length} it would not delete (that needs ARGUS_CURATOR_ALLOW_DELETE=1).` : "";
     return {
       text:
         `Stopped after deleting at least ${deleted.length} of ${requested}: ${error.message}. ` +
@@ -49,7 +49,7 @@ export function deleteReport(requested: number, outcome: DeleteOutcome): { text:
     return {
       text:
         `Deleted ${deleted.length} of ${requested}. The curator kept ${refused.length} its own under-18 check ` +
-        "did not flag. Deleting those needs CURATOR_ALLOW_DELETE=1.",
+        "did not flag. Deleting those needs ARGUS_CURATOR_ALLOW_DELETE=1.",
       failed: true,
     };
   }

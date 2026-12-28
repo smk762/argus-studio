@@ -58,6 +58,8 @@ export interface EvalReport {
   gate?: Wire.GateConfig | null;
   /** Body-pose diversity and the comparison with the training poses (proof 0.5.3); null or absent when not scored. Not shown yet (#281). */
   pose?: Wire.PoseReport | null;
+  /** How close each output face comes to a real person in the training set (proof 0.9.1); null or absent when not checked. Not shown yet. */
+  leak?: Wire.LeakReport | null;
 }
 
 /**

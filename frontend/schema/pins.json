@@ -2,39 +2,50 @@
   "cortex": {
     "repo": "smk762/argus-cortex",
     "branch": "dev",
-    "commit": "b1642185fc3235da597d8be7cd2009d7c72ffbfe",
-    "version": "0.22.1.dev30+gb164218",
+    "commit": "5ed5be886edc4b3de0a91000b9e164da7dcf599b",
+    "version": "0.24.1.dev4+g5ed5be8",
     "path": "taxonomy-schema.json",
     "sha256": "b3e710dd87e6bc07272e13302136b89f6b21b03422641629d8264a6646dfe630"
   },
   "curator": {
     "repo": "smk762/argus-curator",
     "branch": "dev",
-    "commit": "f6e96c088287f066b2ded144cc7d5c8b6651ae90",
-    "version": "0.27.0",
-    "sha256": "2a8977dc8e5de68f3f8eb2d54e1fb8defd3318ee3ede602d7aeae94469224b25"
+    "commit": "499a0bab03207de3aac3d439efe7909de7bca470",
+    "version": "0.29.0",
+    "path": "schema/curator-wire.schema.json",
+    "sha256": "b57c4e4e207742e9175846f94439b4b2bdcb0cf16d9e098136ec088f9835e5bc"
+  },
+  "darkroom": {
+    "repo": "smk762/argus-darkroom",
+    "branch": "dev",
+    "commit": "38bf0317b45667e86a2c97b5c830b291180a21af",
+    "version": "0.5.1.dev27+g38bf031",
+    "path": "schema/darkroom-wire.schema.json",
+    "sha256": "ef70afd811cbf300a8d6f9ff9c759b3b8e9a032c35e26ddb63d0292a74c84f53"
   },
   "forge": {
     "repo": "smk762/argus-forge",
     "branch": "dev",
-    "commit": "879fd43cc295b77bab36682505da2b1d6715555a",
-    "version": "0.3.1.dev92+g879fd43",
-    "sha256": "d83bc8063ce4b581d8fc7cebadbfd70afd369331c2a06396e45eb0566af59d2e"
+    "commit": "4e7902967d8599991fce0881704e16a2c4cb18fa",
+    "version": "0.5.1.dev24+g4e79029",
+    "path": "schema/forge-wire.schema.json",
+    "sha256": "9633767d7406493b78029ab4033625ae8d93cd0972c838c19048263bbe43c5a6"
   },
   "proof": {
     "repo": "smk762/argus-proof",
     "branch": "dev",
-    "commit": "8b6f8a3038a99b3a25bec970f8cdd5f14c2b1eb8",
-    "version": "0.9.1.dev32+g8b6f8a3",
-    "sha256": "9c73627b7947c8992988d3ce38f0b81497ca50de9fd28c41e912564ddb51b34b"
+    "commit": "1374bfb5ed5c255471d830efe1d8176f4f202c90",
+    "version": "0.11.1.dev2+g1374bfb",
+    "path": "schema/proof-wire.schema.json",
+    "sha256": "21efb8569d19b66ae439a3f3dd86599275a0e47d224d5bb1600ea7ccffabc41d"
   },
   "forge-parity": {
     "repo": "smk762/argus-forge",
     "branch": "dev",
     "kind": "fixture",
     "path": "schema/forge-parity.json",
-    "commit": "879fd43cc295b77bab36682505da2b1d6715555a",
-    "version": "0.3.1.dev92+g879fd43",
+    "commit": "4e7902967d8599991fce0881704e16a2c4cb18fa",
+    "version": "0.5.1.dev24+g4e79029",
     "sha256": "f56517f899f0ce669eb1ad6d064d19e5dd6b233b4f864b900c4d79e55d0485ac"
   }
 }

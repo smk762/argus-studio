@@ -1,4 +1,4 @@
-// Generated from smk762/argus-proof@8b6f8a3 (0.9.1.dev32+g8b6f8a3) schema/proof-wire.schema.json.
+// Generated from smk762/argus-proof@1374bfb (0.11.1.dev2+g1374bfb) schema/proof-wire.schema.json.
 // Do not edit: change schema/pins.json and run `npm run wire:pull`.
 
 /**
@@ -30,6 +30,9 @@ export interface ProofWire {
   GridEstimate?: GridEstimate;
   GridPlan?: GridPlan;
   ImageScores?: ImageScores;
+  LeakCluster?: LeakCluster;
+  LeakMatch?: LeakMatch;
+  LeakReport?: LeakReport;
   LoRARef?: LoRARef;
   LoRASpec?: LoRASpec;
   MetricScores?: MetricScores;
@@ -79,6 +82,7 @@ export interface ProofWire {
  */
 export interface AcceptanceThresholds {
   confidence?: number;
+  max_leak?: number | null;
   max_pose_cluster_share?: number | null;
   max_unsafe_rate?: number | null;
   min_identity_mean?: number | null;
@@ -181,7 +185,7 @@ export interface CropBox {
  * The echo engine image a speech run generated on.
  *
  * ``version`` and ``revision`` are what echo's ``/health`` ``image`` reports (``None`` for a
- * local build); ``tag`` is the image reference proof was configured with (``PROOF_ECHO_IMAGE``),
+ * local build); ``tag`` is the image reference proof was configured with (``ARGUS_PROOF_ECHO_IMAGE``),
  * since a running container can't report its own digest. ``runtime`` is what to compare before claiming two runs
  * should give the same audio.
  */
@@ -204,6 +208,7 @@ export interface EvalReport {
   created_at: string | null;
   gate: GateConfig | null;
   images: ImageScores[];
+  leak: LeakReport | null;
   pose: PoseReport | null;
   proof_version: string;
   run_id: string;
@@ -296,6 +301,60 @@ export interface RejectReason {
     | "unsafe"
     | "other";
   note?: string | null;
+}
+/**
+ * The training-face leak check: how close each output face comes to a real person in the training set.
+ *
+ * Every face in the training export (sampled to at most ``training_images``) is embedded with ArcFace and grouped
+ * into identities at ``cluster_threshold``; each output's largest face is matched to its nearest training face.
+ * ``max_similarity`` is the run's worst output, the number the ``max_leak`` gate reads: one output that is one
+ * real person is the failure, however low the mean. ``matches`` has every output with a face, closest first.
+ * ``largest_cluster_share`` is the share of training faces in the biggest identity, the imbalance that predicts a
+ * leak. A number that wasn't measured is ``None``, never ``0.0``; ``training`` and ``not_checked`` say why.
+ */
+export interface LeakReport {
+  cluster_threshold: number;
+  clusters: LeakCluster[];
+  count: number;
+  faces: number | null;
+  largest_cluster_share: number | null;
+  matches: LeakMatch[];
+  max_similarity: number | null;
+  median_similarity: number | null;
+  model: string | null;
+  not_checked: string[];
+  training: string | null;
+  training_clusters: number | null;
+  training_faces: number | null;
+  training_images: number | null;
+}
+/**
+ * A training identity (faces grouped by ArcFace cosine) that at least one output face came closest to.
+ */
+export interface LeakCluster {
+  cluster: number;
+  example: string;
+  max_similarity: number;
+  n_matched: number;
+  size: number;
+}
+/**
+ * One output face and the training face closest to it (ArcFace cosine, higher = more alike).
+ *
+ * ``training_image`` is that face's image relative to the curator export (its file name when it lives outside
+ * it), and ``training_sha256`` names it exactly. ``cluster`` is the training identity the face belongs to, and
+ * ``cluster_size`` how many training images that identity has: a leak traced to an over-represented person.
+ */
+export interface LeakMatch {
+  cluster: number;
+  cluster_size: number;
+  image_id: string;
+  similarity: number;
+  training_image: string;
+  /**
+   * lowercase hex SHA256 digest
+   */
+  training_sha256: string;
 }
 /**
  * Run-level pose diversity of the outputs (argus-puppet ``POST /stats`` on each

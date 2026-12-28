@@ -2,9 +2,12 @@ name: Deploy demo
 
 # Builds the hosted demo (studio.dragonhound.dev) and deploys frontend/out to Cloudflare Pages project argus-studio,
 # by the suite standard (argus-ci README, "pages-deploy"): prod-from: tag, so a v* release tag is production and
-# every dev commit that passed CI deploys to staging (https://dev.argus-studio.pages.dev, noindex).
+# every dev commit that passed CI deploys to staging (https://dev.argus-studio.pages.dev, noindex). A manual run deploys
+# its own ref: dev to staging, a v* tag to production. The cloudflare-pages environment refuses any other ref. Whatever
+# starts it, only a commit CI passed on deploys.
 #
-# Needs two repo secrets: CLOUDFLARE_API_TOKEN (Account > Cloudflare Pages > Edit) and CLOUDFLARE_ACCOUNT_ID.
+# Needs two secrets in the cloudflare-pages environment: CLOUDFLARE_API_TOKEN (Account > Cloudflare Pages > Edit) and
+# CLOUDFLARE_ACCOUNT_ID.
 # Without them the run skips with a notice.
 
 on:
@@ -18,7 +21,7 @@ on:
 
 permissions:
   contents: read
-  actions: read # a tag's deploy reads CI's runs for the tagged commit
+  actions: read # a tag's or a manual deploy reads CI's runs for its commit
 
 jobs:
   deploy:
@@ -27,50 +30,55 @@ jobs:
       github.event_name != 'workflow_run' ||
       (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
     runs-on: ubuntu-latest
+    environment: cloudflare-pages
     timeout-minutes: 40
     # On the job, so a skipped run never joins the queue. Never cancel: a run whose plan says no-go
     # (missing secrets, a superseded commit) still takes the group, and would otherwise kill a deploy
     # mid-upload. A newer run waits instead; GitHub keeps only the newest one pending.
+    # One group per Pages environment: every tag shares production's, so two releases never upload side by side and
+    # the older can't finish last. A workflow_run's ref is the default branch, so staging's is always dev's.
     concurrency:
-      group: pages-${{ github.ref }}
+      group: pages-${{ startsWith(github.ref, 'refs/tags/') && 'production' || github.ref }}
       cancel-in-progress: false
     defaults:
       run:
         working-directory: frontend
     steps:
       - id: plan
-        uses: smk762/argus-ci/.github/actions/pages-deploy@7e75c0a334a5f1d3daafe35771ddaf3b6887d960 # v1.3.0
+        uses: smk762/argus-ci/.github/actions/pages-deploy@02cc7ae59c58c1136a4e460f4baca9957fd49ff2 # v1.4.0
         with:
           step: check
           prod-from: tag
           cloudflare-api-token: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           cloudflare-account-id: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
 
-      # A dev commit deploys only from its passed CI run (workflow_run). A tag is pushed by hand, so it deploys only a
-      # commit CI passed on: the release's merge commit on main, whose push run CI makes. A run still going is
-      # waited for (a tag pushed straight after the merge); a failed one, or none within 15 minutes, stops it.
-      - name: CI passed on the tagged commit
-        if: steps.plan.outputs.go == 'true' && startsWith(github.ref, 'refs/tags/')
+      # A workflow_run starts from a passed CI run. A tag and a manual run are started by hand, so each deploys only a
+      # commit CI passed on. A tag's is the release's merge commit on main, whose push run CI makes; a branch's may be
+      # its pull request's run. A run still going is waited for (a tag pushed straight after the merge); a failed one,
+      # or none within 15 minutes, stops it.
+      - name: CI passed on the commit
+        if: steps.plan.outputs.go == 'true' && github.event_name != 'workflow_run'
         env:
           GH_TOKEN: ${{ github.token }}
           SHA: ${{ github.sha }}
+          RUNS: ${{ startsWith(github.ref, 'refs/tags/') && '&event=push' || '' }}
         # Nothing is checked out yet, so the job's default (frontend) doesn't exist: run in the workspace.
         working-directory: .
         run: |
           for _ in $(seq 1 30); do
-            runs=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?head_sha=$SHA&event=push" \
+            runs=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?head_sha=$SHA$RUNS" \
               --jq '[.workflow_runs[] | {status, conclusion}]')
             if echo "$runs" | jq -e 'any(.[]; .conclusion == "success")' >/dev/null; then
               echo "CI passed on ${SHA::7}."
               exit 0
             fi
             if echo "$runs" | jq -e 'length > 0 and all(.[]; .status == "completed")' >/dev/null; then
-              echo "::error::CI did not pass on ${SHA::7}: not deploying $GITHUB_REF_NAME to production"
+              echo "::error::CI did not pass on ${SHA::7}: not deploying $GITHUB_REF_NAME"
               exit 1
             fi
             sleep 30
           done
-          echo "::error::no passing CI run on ${SHA::7} within 15 minutes: tag a commit CI ran on (the release's merge commit on main)"
+          echo "::error::no passing CI run on ${SHA::7} within 15 minutes: deploy a commit CI ran on (for a tag, the release's merge commit on main)"
           exit 1
 
       - if: steps.plan.outputs.go == 'true'
@@ -93,7 +101,7 @@ jobs:
         run: npm run build:static
 
       - if: steps.plan.outputs.go == 'true'
-        uses: smk762/argus-ci/.github/actions/pages-deploy@7e75c0a334a5f1d3daafe35771ddaf3b6887d960 # v1.3.0
+        uses: smk762/argus-ci/.github/actions/pages-deploy@02cc7ae59c58c1136a4e460f4baca9957fd49ff2 # v1.4.0
         with:
           step: deploy
           environment: ${{ steps.plan.outputs.environment }}

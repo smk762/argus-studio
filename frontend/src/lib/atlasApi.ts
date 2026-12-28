@@ -5,7 +5,7 @@
  * `argus_atlas/server/app.py`. Follows the proofApi.ts pattern.
  *
  * Atlas stays the authority on georeferencing: studio only names inputs that
- * live under the server's `ATLAS_DEM_DIR` and addresses every artifact by job
+ * live under the server's `ARGUS_ATLAS_DEM_DIR` and addresses every artifact by job
  * id, never by path.
  */
 
@@ -236,9 +236,9 @@ export interface AtlasHealth {
   status: string;
   service: string;
   version: string;
-  /** True when live baking is off (ATLAS_ALLOW_BAKE unset). */
+  /** True when live baking is off (ARGUS_ATLAS_ALLOW_BAKE unset). */
   read_only?: boolean;
-  /** True when the server may fetch OSM itself (ATLAS_ALLOW_OSM=1). */
+  /** True when the server may fetch OSM itself (ARGUS_ATLAS_ALLOW_OSM=1). */
   osm_allowed?: boolean;
   /** GDAL version, or null when GDAL is missing on the host. */
   gdal?: string | null;
@@ -258,7 +258,7 @@ export interface AtlasPreset {
 }
 
 /**
- * An OSM extract under ATLAS_DEM_DIR; `layers` maps layer name -> the vector name
+ * An OSM extract under ARGUS_ATLAS_DEM_DIR; `layers` maps layer name -> the vector name
  * /controls takes. `name` is the directory (`osm/garda`), and `bbox` is whatever
  * `osm.json` recorded, which is the `west,south,east,north` text.
  */
@@ -305,7 +305,7 @@ export interface AtlasDoctor {
 
 // --- capabilities ------------------------------------------------------------
 
-/** Live baking (POST /bake/stream). Off unless the host sets ATLAS_ALLOW_BAKE=1. */
+/** Live baking (POST /bake/stream). Off unless the host sets ARGUS_ATLAS_ALLOW_BAKE=1. */
 export function allowsBake(health: AtlasHealth | null): Capability {
   return capabilityOf(health, (h) => (typeof h.read_only === "boolean" ? !h.read_only : undefined), false);
 }
@@ -318,7 +318,7 @@ export function allowsGdal(health: AtlasHealth | null): Capability {
   return capabilityOf(health, (h) => (h.gdal === undefined ? undefined : h.gdal !== null), true);
 }
 
-/** The server fetching OSM itself (POST /osm). Off unless the host sets ATLAS_ALLOW_OSM=1. */
+/** The server fetching OSM itself (POST /osm). Off unless the host sets ARGUS_ATLAS_ALLOW_OSM=1. */
 export function allowsOsm(health: AtlasHealth | null): Capability {
   return capabilityOf(health, (h) => h.osm_allowed, false);
 }
@@ -413,7 +413,7 @@ const NO_GDAL = "GDAL is missing on this argus-atlas host. Use the Docker image,
 export const RESAMPLING_METHODS = ["bilinear", "cubic", "cubicspline", "lanczos", "average"] as const;
 export type Resampling = (typeof RESAMPLING_METHODS)[number];
 
-/** POST /controls — names, not paths: `dem` and layer files are relative to ATLAS_DEM_DIR. */
+/** POST /controls — names, not paths: `dem` and layer files are relative to ARGUS_ATLAS_DEM_DIR. */
 export interface ControlsRequest {
   dem: string;
   /** `west,south,east,north` in degrees. */
@@ -449,7 +449,7 @@ export const OSM_LAYERS = ["water", "rivers", "roads", "rail", "forest", "urban"
 export const OSM_DEFAULT_LAYERS: readonly string[] = ["water", "rivers", "roads", "forest", "urban"];
 
 export interface OsmRequest {
-  /** The extract's directory under `<ATLAS_DEM_DIR>/osm/`: an id, never a path. */
+  /** The extract's directory under `<ARGUS_ATLAS_DEM_DIR>/osm/`: an id, never a path. */
   name: string;
   /** `west,south,east,north` in degrees. */
   bbox: string;
@@ -467,12 +467,12 @@ export interface OsmResult {
   extract_bytes: number;
 }
 
-/** Fetch OSM layers from Overpass into `ATLAS_DEM_DIR/osm/<name>/`, replacing an extract of that name. */
+/** Fetch OSM layers from Overpass into `ARGUS_ATLAS_DEM_DIR/osm/<name>/`, replacing an extract of that name. */
 export async function fetchOsm(req: OsmRequest, signal?: AbortSignal): Promise<OsmResult> {
   await requireCapability(
     atlasHealth,
     allowsOsm,
-    "OSM fetching is off on this argus-atlas host (set ATLAS_ALLOW_OSM=1 to enable it).",
+    "OSM fetching is off on this argus-atlas host (set ARGUS_ATLAS_ALLOW_OSM=1 to enable it).",
     signal,
   );
   await requireCapability(atlasHealth, allowsGdal, NO_GDAL, signal);
@@ -521,7 +521,7 @@ export async function bakeStream(
   await requireCapability(
     atlasHealth,
     allowsBake,
-    "Baking is off on this argus-atlas host (set ATLAS_ALLOW_BAKE=1 on a GPU host to enable it).",
+    "Baking is off on this argus-atlas host (set ARGUS_ATLAS_ALLOW_BAKE=1 on a GPU host to enable it).",
     signal,
   );
   const resp = await fetch(`${atlasUrl()}/bake/stream`, {

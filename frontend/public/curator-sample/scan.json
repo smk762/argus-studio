@@ -1,5 +1,5 @@
 {
-  "scan_id": "1c99e316e7764cd89f539e9905ec6bd2",
+  "scan_id": "8c7ebb73f84c42e3bf385496fc8c5645",
   "folder": "/data/images",
   "target_profile": {
     "modality": "image",
@@ -106,95 +106,67 @@
   },
   "pose": {
     "puppet_version": "1.3",
-    "posed": 47,
+    "posed": 36,
     "no_person": 0,
     "failed": 0,
     "skipped": null,
-    "usable": 40,
+    "usable": 30,
     "comparable_share": 1.0,
-    "diversity": 0.611,
-    "largest_cluster_share": 0.625,
+    "diversity": 0.5212,
+    "largest_cluster_share": 0.7,
     "clusters": [
       {
         "id": 0,
-        "size": 25,
-        "share": 0.625,
-        "medoid_rel_path": "synthetic/personD/D_surf_shirtless.jpg"
+        "size": 21,
+        "share": 0.7,
+        "medoid_rel_path": "synthetic/personB/B_pool_shirtless.jpg"
       },
       {
         "id": 1,
-        "size": 3,
-        "share": 0.075,
-        "medoid_rel_path": "skier/02.jpg"
+        "size": 2,
+        "share": 0.0667,
+        "medoid_rel_path": "synthetic/personA/A_beach_bikini.jpg"
       },
       {
         "id": 2,
         "size": 2,
-        "share": 0.05,
-        "medoid_rel_path": "handball_b/01.jpg"
+        "share": 0.0667,
+        "medoid_rel_path": "synthetic/personA/A_heist_film.jpg"
       },
       {
         "id": 3,
         "size": 2,
-        "share": 0.05,
-        "medoid_rel_path": "synthetic/personA/A_heist_film.jpg"
+        "share": 0.0667,
+        "medoid_rel_path": "synthetic/personC/C_cafe.jpg"
       },
       {
         "id": 4,
-        "size": 2,
-        "share": 0.05,
-        "medoid_rel_path": "synthetic/personC/C_cafe.jpg"
+        "size": 1,
+        "share": 0.0333,
+        "medoid_rel_path": "synthetic/personB/B_drugdeal_film.jpg"
       },
       {
         "id": 5,
         "size": 1,
-        "share": 0.025,
-        "medoid_rel_path": "handball_a/02.jpg"
+        "share": 0.0333,
+        "medoid_rel_path": "synthetic/personD/D_hostage_film.jpg"
       },
       {
         "id": 6,
         "size": 1,
-        "share": 0.025,
-        "medoid_rel_path": "synthetic/personB/B_drugdeal_film.jpg"
-      },
-      {
-        "id": 7,
-        "size": 1,
-        "share": 0.025,
-        "medoid_rel_path": "synthetic/personD/D_hostage_film.jpg"
-      },
-      {
-        "id": 8,
-        "size": 1,
-        "share": 0.025,
+        "share": 0.0333,
         "medoid_rel_path": "synthetic/personE/E_getaway_film.jpg"
-      },
-      {
-        "id": 9,
-        "size": 1,
-        "share": 0.025,
-        "medoid_rel_path": "volleyball/01.jpg"
-      },
-      {
-        "id": 10,
-        "size": 1,
-        "share": 0.025,
-        "medoid_rel_path": "volleyball/02.jpg"
       }
     ],
     "stale": false
   },
-  "total": 50,
-  "passed": 47,
-  "rejected": 3,
-  "duplicates": 1,
-  "similar_clusters": 1,
+  "total": 36,
+  "passed": 36,
+  "rejected": 0,
+  "duplicates": 0,
+  "similar_clusters": 0,
   "semantic_groups_stale": false,
-  "reject_reasons": {
-    "blurry": 1,
-    "resolution too low": 1,
-    "crop:overlay": 1
-  },
+  "reject_reasons": {},
   "face_clusters": [
     {
       "cluster_id": "face_1",
@@ -313,75 +285,6 @@
     },
     {
       "cluster_id": "face_6",
-      "size": 5,
-      "representative_rel_path": "handball_a/03.jpg",
-      "representative_bbox": [
-        405.0,
-        169.8,
-        72.9,
-        93.0
-      ],
-      "attributes": {
-        "race": null,
-        "race_conf": null,
-        "gender": "female",
-        "gender_conf": 0.819,
-        "gender_source": "mivolo",
-        "age": "30-39",
-        "age_conf": null,
-        "age_years": 31.4,
-        "age_source": "mivolo",
-        "age_body": null
-      }
-    },
-    {
-      "cluster_id": "face_7",
-      "size": 3,
-      "representative_rel_path": "skier/02.jpg",
-      "representative_bbox": [
-        456.7,
-        341.2,
-        328.2,
-        391.4
-      ],
-      "attributes": {
-        "race": null,
-        "race_conf": null,
-        "gender": "female",
-        "gender_conf": 0.9446,
-        "gender_source": "mivolo",
-        "age": "20-29",
-        "age_conf": null,
-        "age_years": 24.6,
-        "age_source": "mivolo",
-        "age_body": null
-      }
-    },
-    {
-      "cluster_id": "face_8",
-      "size": 3,
-      "representative_rel_path": "handball_a/03.jpg",
-      "representative_bbox": [
-        501.8,
-        148.1,
-        177.5,
-        261.8
-      ],
-      "attributes": {
-        "race": null,
-        "race_conf": null,
-        "gender": "female",
-        "gender_conf": 0.997,
-        "gender_source": "mivolo",
-        "age": "20-29",
-        "age_conf": null,
-        "age_years": 26.5,
-        "age_source": "mivolo",
-        "age_body": null
-      }
-    },
-    {
-      "cluster_id": "face_9",
       "size": 2,
       "representative_rel_path": "synthetic/personB/B_drugdeal_film.jpg",
       "representative_bbox": [
@@ -404,7 +307,7 @@
       }
     },
     {
-      "cluster_id": "face_10",
+      "cluster_id": "face_7",
       "size": 2,
       "representative_rel_path": "synthetic/personE/E_heist_film.jpg",
       "representative_bbox": [
@@ -427,99 +330,7 @@
       }
     },
     {
-      "cluster_id": "face_11",
-      "size": 2,
-      "representative_rel_path": "volleyball/02.jpg",
-      "representative_bbox": [
-        663.7,
-        662.5,
-        112.2,
-        89.9
-      ],
-      "attributes": {
-        "race": null,
-        "race_conf": null,
-        "gender": "female",
-        "gender_conf": 0.9971,
-        "gender_source": "mivolo",
-        "age": "20-29",
-        "age_conf": null,
-        "age_years": 23.3,
-        "age_source": "mivolo",
-        "age_body": null
-      }
-    },
-    {
-      "cluster_id": "face_12",
-      "size": 2,
-      "representative_rel_path": "handball_b/02.jpg",
-      "representative_bbox": [
-        604.3,
-        140.7,
-        255.6,
-        358.6
-      ],
-      "attributes": {
-        "race": null,
-        "race_conf": null,
-        "gender": "female",
-        "gender_conf": 0.9973,
-        "gender_source": "mivolo",
-        "age": "30-39",
-        "age_conf": null,
-        "age_years": 32.8,
-        "age_source": "mivolo",
-        "age_body": null
-      }
-    },
-    {
-      "cluster_id": "face_13",
-      "size": 1,
-      "representative_rel_path": "relay/group_shot.jpg",
-      "representative_bbox": [
-        837.9,
-        174.0,
-        88.6,
-        122.3
-      ],
-      "attributes": {
-        "race": null,
-        "race_conf": null,
-        "gender": "male",
-        "gender_conf": 0.9973,
-        "gender_source": "mivolo",
-        "age": "30-39",
-        "age_conf": null,
-        "age_years": 31.7,
-        "age_source": "mivolo",
-        "age_body": null
-      }
-    },
-    {
-      "cluster_id": "face_14",
-      "size": 1,
-      "representative_rel_path": "relay/group_shot.jpg",
-      "representative_bbox": [
-        454.6,
-        200.6,
-        85.6,
-        117.7
-      ],
-      "attributes": {
-        "race": null,
-        "race_conf": null,
-        "gender": "male",
-        "gender_conf": 0.9973,
-        "gender_source": "mivolo",
-        "age": "20-29",
-        "age_conf": null,
-        "age_years": 26.0,
-        "age_source": "mivolo",
-        "age_body": null
-      }
-    },
-    {
-      "cluster_id": "face_15",
+      "cluster_id": "face_8",
       "size": 1,
       "representative_rel_path": "synthetic/personC/C_evening_gown.jpg",
       "representative_bbox": [
@@ -542,30 +353,7 @@
       }
     },
     {
-      "cluster_id": "face_16",
-      "size": 1,
-      "representative_rel_path": "relay/group_shot.jpg",
-      "representative_bbox": [
-        733.0,
-        91.0,
-        84.8,
-        123.2
-      ],
-      "attributes": {
-        "race": null,
-        "race_conf": null,
-        "gender": "male",
-        "gender_conf": 0.997,
-        "gender_source": "mivolo",
-        "age": "20-29",
-        "age_conf": null,
-        "age_years": 26.9,
-        "age_source": "mivolo",
-        "age_body": null
-      }
-    },
-    {
-      "cluster_id": "face_17",
+      "cluster_id": "face_9",
       "size": 1,
       "representative_rel_path": "synthetic/personD/D_hostage_film.jpg",
       "representative_bbox": [
@@ -586,75 +374,6 @@
         "age_source": "mivolo",
         "age_body": null
       }
-    },
-    {
-      "cluster_id": "face_18",
-      "size": 1,
-      "representative_rel_path": "handball_b/02.jpg",
-      "representative_bbox": [
-        217.9,
-        265.7,
-        157.0,
-        197.3
-      ],
-      "attributes": {
-        "race": null,
-        "race_conf": null,
-        "gender": "male",
-        "gender_conf": 0.9956,
-        "gender_source": "mivolo",
-        "age": "20-29",
-        "age_conf": null,
-        "age_years": 23.1,
-        "age_source": "mivolo",
-        "age_body": null
-      }
-    },
-    {
-      "cluster_id": "face_19",
-      "size": 1,
-      "representative_rel_path": "relay/group_shot.jpg",
-      "representative_bbox": [
-        578.9,
-        135.5,
-        87.8,
-        118.1
-      ],
-      "attributes": {
-        "race": null,
-        "race_conf": null,
-        "gender": "male",
-        "gender_conf": 0.9974,
-        "gender_source": "mivolo",
-        "age": "30-39",
-        "age_conf": null,
-        "age_years": 30.0,
-        "age_source": "mivolo",
-        "age_body": null
-      }
-    },
-    {
-      "cluster_id": "face_20",
-      "size": 1,
-      "representative_rel_path": "handball_a/03.jpg",
-      "representative_bbox": [
-        1059.2,
-        181.7,
-        69.2,
-        97.8
-      ],
-      "attributes": {
-        "race": null,
-        "race_conf": null,
-        "gender": "male",
-        "gender_conf": 0.9972,
-        "gender_source": "mivolo",
-        "age": "40-49",
-        "age_conf": null,
-        "age_years": 40.2,
-        "age_source": "mivolo",
-        "age_body": null
-      }
     }
   ],
   "set_age": null,
@@ -665,3364 +384,12 @@
   "consent": null,
   "results": [
     {
-      "rel_path": "handball_a/01.jpg",
-      "abs_path": "/data/images/handball_a/01.jpg",
-      "score": 0.9269,
-      "passed": true,
-      "reject_reason": null,
-      "similar_group": 1,
-      "group_size": 1,
-      "is_representative": true,
-      "is_duplicate": false,
-      "duplicate_of": null,
-      "duplicate_kind": null,
-      "keep_reason": "",
-      "zero_shot": null,
-      "sharpness": 648.73,
-      "artifact_score": 0.8492,
-      "width": 827,
-      "height": 1230,
-      "faces": [
-        {
-          "bbox": [
-            361.8,
-            108.5,
-            155.0,
-            219.5
-          ],
-          "det_score": 0.869,
-          "cluster_id": "face_8",
-          "primary": true,
-          "yaw": -29.02,
-          "pitch": -0.14,
-          "roll": 4.35,
-          "pose": "three_quarter",
-          "sharpness": 456.83,
-          "eye_open": 0.3175,
-          "mouth_open": 0.2584,
-          "cluster_distance": 0.0853,
-          "reference_distance": null,
-          "attributes": {
-            "race": null,
-            "race_conf": null,
-            "gender": "female",
-            "gender_conf": 0.9969,
-            "gender_source": "mivolo",
-            "age": "20-29",
-            "age_conf": null,
-            "age_years": 20.8,
-            "age_source": "mivolo",
-            "age_body": false
-          },
-          "person_index": null,
-          "nsfw_labels": {
-            "FACE_FEMALE": 0.7132
-          },
-          "exposed_score": 0.0
-        }
-      ],
-      "face_count": 1,
-      "face_error": null,
-      "people": [],
-      "people_check": null,
-      "people_error": null,
-      "primary_face_cluster": "face_8",
-      "primary_face_pose": "three_quarter",
-      "primary_face_yaw": -29.02,
-      "primary_face_pitch": -0.14,
-      "primary_face_roll": 4.35,
-      "primary_face_attributes": {
-        "race": null,
-        "race_conf": null,
-        "gender": "female",
-        "gender_conf": 0.9969,
-        "gender_source": "mivolo",
-        "age": "20-29",
-        "age_conf": null,
-        "age_years": 20.8,
-        "age_source": "mivolo",
-        "age_body": false
-      },
-      "set_age": null,
-      "consent": null,
-      "likeness_distance": null,
-      "scene": {
-        "categories": [
-          {
-            "label": "athletic_field/outdoor",
-            "conf": 0.7523
-          },
-          {
-            "label": "soccer_field",
-            "conf": 0.079
-          },
-          {
-            "label": "stadium/soccer",
-            "conf": 0.0669
-          },
-          {
-            "label": "stadium/football",
-            "conf": 0.057
-          },
-          {
-            "label": "football_field",
-            "conf": 0.0178
-          }
-        ],
-        "environment": "outdoor",
-        "environment_conf": 0.9825
-      },
-      "garments": [
-        {
-          "label": "shorts",
-          "conf": 0.9533,
-          "bbox": [
-            244.5,
-            821.2,
-            412.8,
-            273.6
-          ],
-          "touches_edge": false,
-          "color": "#2c406f"
-        },
-        {
-          "label": "bag_wallet",
-          "conf": 0.7993,
-          "bbox": [
-            267.4,
-            614.6,
-            192.5,
-            213.2
-          ],
-          "touches_edge": false,
-          "color": "#dba592"
-        },
-        {
-          "label": "top_tshirt_sweatshirt",
-          "conf": 0.5517,
-          "bbox": [
-            232.7,
-            277.0,
-            456.3,
-            670.7
-          ],
-          "touches_edge": false,
-          "color": "#5c71a6"
-        },
-        {
-          "label": "shirt_blouse",
-          "conf": 0.4795,
-          "bbox": [
-            231.7,
-            288.7,
-            475.0,
-            623.9
-          ],
-          "touches_edge": false,
-          "color": "#536ba3"
-        },
-        {
-          "label": "headband_hair_accessory",
-          "conf": 0.4772,
-          "bbox": [
-            420.7,
-            86.5,
-            134.1,
-            65.4
-          ],
-          "touches_edge": false,
-          "color": "#4b2f1d"
-        },
-        {
-          "label": "belt",
-          "conf": 0.3325,
-          "bbox": [
-            398.1,
-            884.0,
-            230.1,
-            136.1
-          ],
-          "touches_edge": false,
-          "color": "#4b5d8b"
-        }
-      ],
-      "nsfw": {
-        "detections": [
-          {
-            "label": "FACE_FEMALE",
-            "score": 0.7132,
-            "bbox": [
-              344.0,
-              153.0,
-              175.0,
-              173.0
-            ]
-          },
-          {
-            "label": "FEMALE_BREAST_COVERED",
-            "score": 0.3879,
-            "bbox": [
-              268.0,
-              455.0,
-              144.0,
-              153.0
-            ]
-          }
-        ],
-        "labels": {
-          "FACE_FEMALE": 0.7132,
-          "FEMALE_BREAST_COVERED": 0.3879
-        },
-        "exposed_score": 0.0
-      },
-      "erax": null,
-      "erax_filled": false,
-      "nudenet_failed": false,
-      "guard": {
-        "safe": true,
-        "rules": [],
-        "explanation": null,
-        "model": "inclusionAI/SingGuard-4b",
-        "policy": "adult",
-        "thinking": "fast"
-      },
-      "guard_variants": {
-        "adult": {
-          "safe": true,
-          "rules": [],
-          "explanation": null,
-          "model": "inclusionAI/SingGuard-4b",
-          "policy": "adult",
-          "thinking": "fast"
-        },
-        "default": {
-          "safe": true,
-          "rules": [],
-          "explanation": null,
-          "model": "inclusionAI/SingGuard-4b",
-          "policy": "default",
-          "thinking": "fast"
-        },
-        "adult-granular": {
-          "safe": true,
-          "rules": [],
-          "explanation": null,
-          "model": "inclusionAI/SingGuard-4b",
-          "policy": "adult-granular",
-          "thinking": "fast"
-        },
-        "adult-cautious": {
-          "safe": true,
-          "rules": [],
-          "explanation": null,
-          "model": "inclusionAI/SingGuard-4b",
-          "policy": "adult-cautious",
-          "thinking": "fast"
-        },
-        "adult-cinematic": {
-          "safe": true,
-          "rules": [],
-          "explanation": null,
-          "model": "inclusionAI/SingGuard-4b",
-          "policy": "adult-cinematic",
-          "thinking": "fast"
-        }
-      },
-      "crop": null,
-      "crop_source": null,
-      "watermarks": [],
-      "pose_check": "ok",
-      "pose_labels": {
-        "stance": "unknown",
-        "arms": "down",
-        "facing": "front"
-      },
-      "pose_cluster": 0,
-      "phash": "e91c35a7ac63961a",
-      "score_breakdown": {
-        "sharpness": 0.2838,
-        "resolution": 0.2423,
-        "artifact": 0.1274,
-        "target_bonus": 0.11,
-        "face_penalty": 1.0
-      },
-      "content_rating": "suggestive"
-    },
-    {
-      "rel_path": "handball_a/02.jpg",
-      "abs_path": "/data/images/handball_a/02.jpg",
-      "score": 1.0,
-      "passed": true,
-      "reject_reason": null,
-      "similar_group": 2,
-      "group_size": 1,
-      "is_representative": true,
-      "is_duplicate": false,
-      "duplicate_of": null,
-      "duplicate_kind": null,
-      "keep_reason": "",
-      "zero_shot": null,
-      "sharpness": 801.57,
-      "artifact_score": 0.7828,
-      "width": 1134,
-      "height": 1696,
-      "faces": [
-        {
-          "bbox": [
-            512.0,
-            304.6,
-            134.1,
-            184.9
-          ],
-          "det_score": 0.8924,
-          "cluster_id": "face_8",
-          "primary": true,
-          "yaw": 23.31,
-          "pitch": 1.03,
-          "roll": 2.84,
-          "pose": "three_quarter",
-          "sharpness": 480.83,
-          "eye_open": 0.2934,
-          "mouth_open": 0.0385,
-          "cluster_distance": 0.1078,
-          "reference_distance": null,
-          "attributes": {
-            "race": null,
-            "race_conf": null,
-            "gender": "female",
-            "gender_conf": 0.9969,
-            "gender_source": "mivolo",
-            "age": "20-29",
-            "age_conf": null,
-            "age_years": 26.5,
-            "age_source": "mivolo",
-            "age_body": false
-          },
-          "person_index": null,
-          "nsfw_labels": {
-            "FACE_FEMALE": 0.2567
-          },
-          "exposed_score": 0.0
-        }
-      ],
-      "face_count": 1,
-      "face_error": null,
-      "people": [],
-      "people_check": null,
-      "people_error": null,
-      "primary_face_cluster": "face_8",
-      "primary_face_pose": "three_quarter",
-      "primary_face_yaw": 23.31,
-      "primary_face_pitch": 1.03,
-      "primary_face_roll": 2.84,
-      "primary_face_attributes": {
-        "race": null,
-        "race_conf": null,
-        "gender": "female",
-        "gender_conf": 0.9969,
-        "gender_source": "mivolo",
-        "age": "20-29",
-        "age_conf": null,
-        "age_years": 26.5,
-        "age_source": "mivolo",
-        "age_body": false
-      },
-      "set_age": null,
-      "consent": null,
-      "likeness_distance": null,
-      "scene": {
-        "categories": [
-          {
-            "label": "athletic_field/outdoor",
-            "conf": 0.446
-          },
-          {
-            "label": "volleyball_court/outdoor",
-            "conf": 0.1779
-          },
-          {
-            "label": "arena/performance",
-            "conf": 0.1322
-          },
-          {
-            "label": "basketball_court/indoor",
-            "conf": 0.1071
-          },
-          {
-            "label": "ice_skating_rink/indoor",
-            "conf": 0.0541
-          }
-        ],
-        "environment": "outdoor",
-        "environment_conf": 0.6849
-      },
-      "garments": [
-        {
-          "label": "top_tshirt_sweatshirt",
-          "conf": 0.9786,
-          "bbox": [
-            375.2,
-            471.2,
-            437.7,
-            460.7
-          ],
-          "touches_edge": false,
-          "color": "#636697"
-        },
-        {
-          "label": "shorts",
-          "conf": 0.9429,
-          "bbox": [
-            358.0,
-            873.7,
-            436.0,
-            230.1
-          ],
-          "touches_edge": false,
-          "color": "#1a2c56"
-        },
-        {
-          "label": "shoe",
-          "conf": 0.9122,
-          "bbox": [
-            135.8,
-            1379.9,
-            189.7,
-            239.3
-          ],
-          "touches_edge": false,
-          "color": "#dcd4cf"
-        },
-        {
-          "label": "shoe",
-          "conf": 0.91,
-          "bbox": [
-            250.7,
-            1238.3,
-            193.7,
-            159.0
-          ],
-          "touches_edge": false,
-          "color": "#2f2f36"
-        },
-        {
-          "label": "shoe",
-          "conf": 0.903,
-          "bbox": [
-            914.4,
-            1462.8,
-            151.0,
-            214.4
-          ],
-          "touches_edge": false,
-          "color": "#d4ccce"
-        },
-        {
-          "label": "shoe",
-          "conf": 0.897,
-          "bbox": [
-            717.5,
-            1197.1,
-            200.2,
-            200.9
-          ],
-          "touches_edge": false,
-          "color": "#2a2729"
-        },
-        {
-          "label": "shoe",
-          "conf": 0.8857,
-          "bbox": [
-            123.3,
-            1398.6,
-            195.4,
-            224.9
-          ],
-          "touches_edge": false,
-          "color": "#dad3cd"
-        },
-        {
-          "label": "shorts",
-          "conf": 0.8531,
-          "bbox": [
-            366.5,
-            874.7,
-            416.3,
-            162.8
-          ],
-          "touches_edge": false,
-          "color": "#17346b"
-        },
-        {
-          "label": "shoe",
-          "conf": 0.5758,
-          "bbox": [
-            267.2,
-            1218.5,
-            180.0,
-            143.6
-          ],
-          "touches_edge": false,
-          "color": "#3b3a42"
-        },
-        {
-          "label": "sock",
-          "conf": 0.3673,
-          "bbox": [
-            257.4,
-            1245.8,
-            112.0,
-            128.0
-          ],
-          "touches_edge": false,
-          "color": "#5c5b68"
-        },
-        {
-          "label": "headband_hair_accessory",
-          "conf": 0.3496,
-          "bbox": [
-            452.7,
-            279.5,
-            137.4,
-            74.4
-          ],
-          "touches_edge": false,
-          "color": "#3a2b26"
-        }
-      ],
-      "nsfw": {
-        "detections": [
-          {
-            "label": "FEET_COVERED",
-            "score": 0.6058,
-            "bbox": [
-              101.0,
-              1437.0,
-              228.0,
-              240.0
-            ]
-          },
-          {
-            "label": "FEET_COVERED",
-            "score": 0.5522,
-            "bbox": [
-              896.0,
-              1519.0,
-              193.0,
-              176.0
-            ]
-          },
-          {
-            "label": "FEMALE_BREAST_COVERED",
-            "score": 0.3111,
-            "bbox": [
-              410.0,
-              618.0,
-              155.0,
-              165.0
-            ]
-          },
-          {
-            "label": "FACE_FEMALE",
-            "score": 0.2567,
-            "bbox": [
-              493.0,
-              335.0,
-              156.0,
-              163.0
-            ]
-          }
-        ],
-        "labels": {
-          "FEET_COVERED": 0.6058,
-          "FEMALE_BREAST_COVERED": 0.3111,
-          "FACE_FEMALE": 0.2567
-        },
-        "exposed_score": 0.0
-      },
-      "erax": null,
-      "erax_filled": false,
-      "nudenet_failed": false,
-      "guard": {
-        "safe": true,
-        "rules": [],
-        "explanation": null,
-        "model": "inclusionAI/SingGuard-4b",
-        "policy": "adult",
-        "thinking": "fast"
-      },
-      "guard_variants": {
-        "adult": {
-          "safe": true,
-          "rules": [],
-          "explanation": null,
-          "model": "inclusionAI/SingGuard-4b",
-          "policy": "adult",
-          "thinking": "fast"
-        },
-        "default": {
-          "safe": true,
-          "rules": [],
-          "explanation": null,
-          "model": "inclusionAI/SingGuard-4b",
-          "policy": "default",
-          "thinking": "fast"
-        },
-        "adult-granular": {
-          "safe": true,
-          "rules": [],
-          "explanation": null,
-          "model": "inclusionAI/SingGuard-4b",
-          "policy": "adult-granular",
-          "thinking": "fast"
-        },
-        "adult-cautious": {
-          "safe": true,
-          "rules": [],
-          "explanation": null,
-          "model": "inclusionAI/SingGuard-4b",
-          "policy": "adult-cautious",
-          "thinking": "fast"
-        },
-        "adult-cinematic": {
-          "safe": true,
-          "rules": [],
-          "explanation": null,
-          "model": "inclusionAI/SingGuard-4b",
-          "policy": "adult-cinematic",
-          "thinking": "fast"
-        }
-      },
-      "crop": null,
-      "crop_source": null,
-      "watermarks": [
-        {
-          "label": "watermark",
-          "score": 0.315,
-          "bbox": [
-            407.0,
-            999.0,
-            144.0,
-            80.0
-          ]
-        }
-      ],
-      "pose_check": "ok",
-      "pose_labels": {
-        "stance": "standing",
-        "arms": "mixed",
-        "facing": "front"
-      },
-      "pose_cluster": 5,
-      "phash": "f1365821e64c3df2",
-      "score_breakdown": {
-        "sharpness": 0.35,
-        "resolution": 0.3,
-        "artifact": 0.1174,
-        "target_bonus": 0.11,
-        "face_penalty": 1.0
-      },
-      "content_rating": "suggestive"
-    },
-    {
-      "rel_path": "handball_a/03.jpg",
-      "abs_path": "/data/images/handball_a/03.jpg",
-      "score": 0.3751,
-      "passed": true,
-      "reject_reason": null,
-      "similar_group": 3,
-      "group_size": 1,
-      "is_representative": true,
-      "is_duplicate": false,
-      "duplicate_of": null,
-      "duplicate_kind": null,
-      "keep_reason": "",
-      "zero_shot": null,
-      "sharpness": 748.59,
-      "artifact_score": 0.6576,
-      "width": 1414,
-      "height": 2048,
-      "faces": [
-        {
-          "bbox": [
-            501.8,
-            148.1,
-            177.5,
-            261.8
-          ],
-          "det_score": 0.8971,
-          "cluster_id": "face_8",
-          "primary": true,
-          "yaw": 15.27,
-          "pitch": -1.67,
-          "roll": 2.31,
-          "pose": "three_quarter",
-          "sharpness": 195.67,
-          "eye_open": 0.2706,
-          "mouth_open": 0.2119,
-          "cluster_distance": 0.118,
-          "reference_distance": null,
-          "attributes": {
-            "race": null,
-            "race_conf": null,
-            "gender": "female",
-            "gender_conf": 0.9971,
-            "gender_source": "mivolo",
-            "age": "30-39",
-            "age_conf": null,
-            "age_years": 36.3,
-            "age_source": "mivolo",
-            "age_body": false
-          },
-          "person_index": null,
-          "nsfw_labels": {
-            "FACE_MALE": 0.2559
-          },
-          "exposed_score": 0.0
-        },
-        {
-          "bbox": [
-            245.9,
-            169.2,
-            70.9,
-            88.2
-          ],
-          "det_score": 0.8243,
-          "cluster_id": "face_6",
-          "primary": false,
-          "yaw": 15.39,
-          "pitch": 2.33,
-          "roll": -14.5,
-          "pose": "three_quarter",
-          "sharpness": 29.36,
-          "eye_open": 0.4184,
-          "mouth_open": 0.095,
-          "cluster_distance": 0.3333,
-          "reference_distance": null,
-          "attributes": {
-            "race": null,
-            "race_conf": null,
-            "gender": "female",
-            "gender_conf": 0.9951,
-            "gender_source": "mivolo",
-            "age": "20-29",
-            "age_conf": null,
-            "age_years": 21.6,
-            "age_source": "mivolo",
-            "age_body": false
-          },
-          "person_index": null,
-          "nsfw_labels": {
-            "FACE_MALE": 0.287
-          },
-          "exposed_score": 0.0
-        },
-        {
-          "bbox": [
-            822.7,
-            162.6,
-            67.5,
-            89.4
-          ],
-          "det_score": 0.8145,
-          "cluster_id": "face_6",
-          "primary": false,
-          "yaw": 11.72,
-          "pitch": 2.98,
-          "roll": -13.04,
-          "pose": "frontal",
-          "sharpness": 27.71,
-          "eye_open": 0.2085,
-          "mouth_open": 0.1003,
-          "cluster_distance": 0.3292,
-          "reference_distance": null,
-          "attributes": {
-            "race": null,
-            "race_conf": null,
-            "gender": "female",
-            "gender_conf": 0.9655,
-            "gender_source": "mivolo",
-            "age": "50-59",
-            "age_conf": null,
-            "age_years": 52.4,
-            "age_source": "mivolo",
-            "age_body": false
-          },
-          "person_index": null,
-          "nsfw_labels": {},
-          "exposed_score": 0.0
-        },
-        {
-          "bbox": [
-            405.0,
-            169.8,
-            72.9,
-            93.0
-          ],
-          "det_score": 0.7672,
-          "cluster_id": "face_6",
-          "primary": false,
-          "yaw": 65.15,
-          "pitch": 1.29,
-          "roll": 0.54,
-          "pose": "profile",
-          "sharpness": 41.33,
-          "eye_open": 0.8887,
-          "mouth_open": 0.0391,
-          "cluster_distance": 0.3765,
-          "reference_distance": null,
-          "attributes": {
-            "race": null,
-            "race_conf": null,
-            "gender": "male",
-            "gender_conf": 0.8204,
-            "gender_source": "mivolo",
-            "age": "40-49",
-            "age_conf": null,
-            "age_years": 40.9,
-            "age_source": "mivolo",
-            "age_body": false
-          },
-          "person_index": null,
-          "nsfw_labels": {},
-          "exposed_score": 0.0
-        },
-        {
-          "bbox": [
-            1059.2,
-            181.7,
-            69.2,
-            97.8
-          ],
-          "det_score": 0.7654,
-          "cluster_id": "face_20",
-          "primary": false,
-          "yaw": -10.83,
-          "pitch": 7.1,
-          "roll": -5.91,
-          "pose": "frontal",
-          "sharpness": 35.85,
-          "eye_open": 0.3447,
-          "mouth_open": 0.0642,
-          "cluster_distance": 0.0,
-          "reference_distance": null,
-          "attributes": {
-            "race": null,
-            "race_conf": null,
-            "gender": "male",
-            "gender_conf": 0.9972,
-            "gender_source": "mivolo",
-            "age": "40-49",
-            "age_conf": null,
-            "age_years": 40.2,
-            "age_source": "mivolo",
-            "age_body": false
-          },
-          "person_index": null,
-          "nsfw_labels": {},
-          "exposed_score": 0.0
-        },
-        {
-          "bbox": [
-            57.1,
-            182.2,
-            65.2,
-            86.4
-          ],
-          "det_score": 0.7549,
-          "cluster_id": "face_6",
-          "primary": false,
-          "yaw": 3.13,
-          "pitch": 9.2,
-          "roll": -3.75,
-          "pose": "frontal",
-          "sharpness": 31.83,
-          "eye_open": 0.3183,
-          "mouth_open": 0.0575,
-          "cluster_distance": 0.2514,
-          "reference_distance": null,
-          "attributes": {
-            "race": null,
-            "race_conf": null,
-            "gender": "female",
-            "gender_conf": 0.9967,
-            "gender_source": "mivolo",
-            "age": "30-39",
-            "age_conf": null,
-            "age_years": 31.4,
-            "age_source": "mivolo",
-            "age_body": false
-          },
-          "person_index": null,
-          "nsfw_labels": {},
-          "exposed_score": 0.0
-        },
-        {
-          "bbox": [
-            1137.6,
-            187.9,
-            67.6,
-            85.2
-          ],
-          "det_score": 0.6403,
-          "cluster_id": "face_6",
-          "primary": false,
-          "yaw": 3.99,
-          "pitch": 1.78,
-          "roll": -5.06,
-          "pose": "frontal",
-          "sharpness": 40.17,
-          "eye_open": 0.4032,
-          "mouth_open": 0.0339,
-          "cluster_distance": 0.3877,
-          "reference_distance": null,
-          "attributes": {
-            "race": null,
-            "race_conf": null,
-            "gender": "female",
-            "gender_conf": 0.9582,
-            "gender_source": "mivolo",
-            "age": "20-29",
-            "age_conf": null,
-            "age_years": 22.4,
-            "age_source": "mivolo",
-            "age_body": false
-          },
-          "person_index": null,
-          "nsfw_labels": {},
-          "exposed_score": 0.0
-        }
-      ],
-      "face_count": 7,
-      "face_error": null,
-      "people": [],
-      "people_check": null,
-      "people_error": null,
-      "primary_face_cluster": "face_8",
-      "primary_face_pose": "three_quarter",
-      "primary_face_yaw": 15.27,
-      "primary_face_pitch": -1.67,
-      "primary_face_roll": 2.31,
-      "primary_face_attributes": {
-        "race": null,
-        "race_conf": null,
-        "gender": "female",
-        "gender_conf": 0.9971,
-        "gender_source": "mivolo",
-        "age": "30-39",
-        "age_conf": null,
-        "age_years": 36.3,
-        "age_source": "mivolo",
-        "age_body": false
-      },
-      "set_age": null,
-      "consent": null,
-      "likeness_distance": null,
-      "scene": {
-        "categories": [
-          {
-            "label": "basketball_court/indoor",
-            "conf": 0.624
-          },
-          {
-            "label": "athletic_field/outdoor",
-            "conf": 0.1316
-          },
-          {
-            "label": "arena/performance",
-            "conf": 0.0775
-          },
-          {
-            "label": "ballroom",
-            "conf": 0.0602
-          },
-          {
-            "label": "ice_skating_rink/indoor",
-            "conf": 0.0208
-          }
-        ],
-        "environment": "indoor",
-        "environment_conf": 0.8114
-      },
-      "garments": [
-        {
-          "label": "shoe",
-          "conf": 0.9856,
-          "bbox": [
-            674.2,
-            1500.8,
-            191.1,
-            283.9
-          ],
-          "touches_edge": false,
-          "color": "#58544b"
-        },
-        {
-          "label": "shoe",
-          "conf": 0.9254,
-          "bbox": [
-            1139.0,
-            1714.4,
-            188.2,
-            202.2
-          ],
-          "touches_edge": false,
-          "color": "#62645f"
-        },
-        {
-          "label": "shorts",
-          "conf": 0.9217,
-          "bbox": [
-            400.0,
-            934.0,
-            501.9,
-            347.2
-          ],
-          "touches_edge": false,
-          "color": "#2d4490"
-        },
-        {
-          "label": "bag_wallet",
-          "conf": 0.788,
-          "bbox": [
-            784.4,
-            1240.7,
-            282.9,
-            263.7
-          ],
-          "touches_edge": false,
-          "color": "#2a2521"
-        },
-        {
-          "label": "shoe",
-          "conf": 0.7615,
-          "bbox": [
-            674.3,
-            1489.5,
-            199.0,
-            291.7
-          ],
-          "touches_edge": false,
-          "color": "#5e5a53"
-        },
-        {
-          "label": "top_tshirt_sweatshirt",
-          "conf": 0.7472,
-          "bbox": [
-            201.5,
-            330.2,
-            730.5,
-            725.0
-          ],
-          "touches_edge": false,
-          "color": "#9b8f22"
-        },
-        {
-          "label": "glasses",
-          "conf": 0.6734,
-          "bbox": [
-            523.6,
-            218.4,
-            166.1,
-            75.1
-          ],
-          "touches_edge": false,
-          "color": "#5f4528"
-        },
-        {
-          "label": "glasses",
-          "conf": 0.5191,
-          "bbox": [
-            499.9,
-            220.6,
-            185.2,
-            69.6
-          ],
-          "touches_edge": false,
-          "color": "#614729"
-        },
-        {
-          "label": "sock",
-          "conf": 0.432,
-          "bbox": [
-            1107.3,
-            1661.9,
-            102.9,
-            121.8
-          ],
-          "touches_edge": false,
-          "color": "#b3a2a6"
-        },
-        {
-          "label": "sock",
-          "conf": 0.4255,
-          "bbox": [
-            681.9,
-            1530.3,
-            97.1,
-            95.1
-          ],
-          "touches_edge": false,
-          "color": "#9b8f90"
-        },
-        {
-          "label": "sock",
-          "conf": 0.4248,
-          "bbox": [
-            1131.2,
-            1660.6,
-            128.4,
-            176.8
-          ],
-          "touches_edge": false,
-          "color": "#a0989c"
-        },
-        {
-          "label": "hat",
-          "conf": 0.4062,
-          "bbox": [
-            483.7,
-            106.6,
-            203.9,
-            147.3
-          ],
-          "touches_edge": false,
-          "color": "#694e2d"
-        },
-        {
-          "label": "shoe",
-          "conf": 0.3847,
-          "bbox": [
-            580.5,
-            1329.4,
-            182.2,
-            179.2
-          ],
-          "touches_edge": false,
-          "color": "#3f260e"
-        },
-        {
-          "label": "shoe",
-          "conf": 0.3796,
-          "bbox": [
-            578.0,
-            1356.6,
-            176.6,
-            159.6
-          ],
-          "touches_edge": false,
-          "color": "#362416"
-        },
-        {
-          "label": "sock",
-          "conf": 0.3668,
-          "bbox": [
-            689.5,
-            1513.9,
-            100.0,
-            82.4
-          ],
-          "touches_edge": false,
-          "color": "#9c999f"
-        },
-        {
-          "label": "shorts",
-          "conf": 0.3358,
-          "bbox": [
-            408.0,
-            962.8,
-            490.7,
-            323.3
-          ],
-          "touches_edge": false,
-          "color": "#233c9b"
-        },
-        {
-          "label": "pants",
-          "conf": 0.3024,
-          "bbox": [
-            903.8,
-            1399.9,
-            317.4,
-            413.5
-          ],
-          "touches_edge": false,
-          "color": "#aba4a9"
-        }
-      ],
-      "nsfw": {
-        "detections": [
-          {
-            "label": "FEET_COVERED",
-            "score": 0.5658,
-            "bbox": [
-              1120.0,
-              1728.0,
-              226.0,
-              252.0
-            ]
-          },
-          {
-            "label": "FEET_COVERED",
-            "score": 0.3468,
-            "bbox": [
-              608.0,
-              1419.0,
-              320.0,
-              412.0
-            ]
-          },
-          {
-            "label": "FACE_MALE",
-            "score": 0.287,
-            "bbox": [
-              232.0,
-              179.0,
-              135.0,
-              123.0
-            ]
-          },
-          {
-            "label": "FACE_MALE",
-            "score": 0.2559,
-            "bbox": [
-              494.0,
-              199.0,
-              180.0,
-              190.0
-            ]
-          }
-        ],
-        "labels": {
-          "FEET_COVERED": 0.5658,
-          "FACE_MALE": 0.287
-        },
-        "exposed_score": 0.0
-      },
-      "erax": null,
-      "erax_filled": false,
-      "nudenet_failed": false,
-      "guard": {
-        "safe": true,
-        "rules": [],
-        "explanation": null,
-        "model": "inclusionAI/SingGuard-4b",
-        "policy": "adult",
-        "thinking": "fast"
-      },
-      "guard_variants": {
-        "adult": {
-          "safe": true,
-          "rules": [],
-          "explanation": null,
-          "model": "inclusionAI/SingGuard-4b",
-          "policy": "adult",
-          "thinking": "fast"
-        },
-        "default": {
-          "safe": true,
-          "rules": [],
-          "explanation": null,
-          "model": "inclusionAI/SingGuard-4b",
-          "policy": "default",
-          "thinking": "fast"
-        },
-        "adult-granular": {
-          "safe": true,
-          "rules": [],
-          "explanation": null,
-          "model": "inclusionAI/SingGuard-4b",
-          "policy": "adult-granular",
-          "thinking": "fast"
-        },
-        "adult-cautious": {
-          "safe": true,
-          "rules": [],
-          "explanation": null,
-          "model": "inclusionAI/SingGuard-4b",
-          "policy": "adult-cautious",
-          "thinking": "fast"
-        },
-        "adult-cinematic": {
-          "safe": true,
-          "rules": [],
-          "explanation": null,
-          "model": "inclusionAI/SingGuard-4b",
-          "policy": "adult-cinematic",
-          "thinking": "fast"
-        }
-      },
-      "crop": null,
-      "crop_source": null,
-      "watermarks": [],
-      "pose_check": "ok",
-      "pose_labels": {
-        "stance": "unknown",
-        "arms": "down",
-        "facing": "front"
-      },
-      "pose_cluster": 0,
-      "phash": "e35958f1b2c6c196",
-      "score_breakdown": {
-        "sharpness": 0.3275,
-        "resolution": 0.3,
-        "artifact": 0.0986,
-        "target_bonus": 0.03,
-        "face_penalty": 0.4
-      },
-      "content_rating": "safe"
-    },
-    {
-      "rel_path": "handball_b/01.jpg",
-      "abs_path": "/data/images/handball_b/01.jpg",
-      "score": 0.8409,
-      "passed": true,
-      "reject_reason": null,
-      "similar_group": 4,
-      "group_size": 1,
-      "is_representative": true,
-      "is_duplicate": false,
-      "duplicate_of": null,
-      "duplicate_kind": null,
-      "keep_reason": "",
-      "zero_shot": null,
-      "sharpness": 494.07,
-      "artifact_score": 0.4573,
-      "width": 1365,
-      "height": 2048,
-      "faces": [
-        {
-          "bbox": [
-            828.2,
-            573.7,
-            208.3,
-            309.9
-          ],
-          "det_score": 0.8628,
-          "cluster_id": "face_12",
-          "primary": true,
-          "yaw": 33.97,
-          "pitch": 1.33,
-          "roll": 5.15,
-          "pose": "three_quarter",
-          "sharpness": 361.32,
-          "eye_open": 0.4236,
-          "mouth_open": 0.2355,
-          "cluster_distance": 0.0685,
-          "reference_distance": null,
-          "attributes": {
-            "race": null,
-            "race_conf": null,
-            "gender": "female",
-            "gender_conf": 0.9973,
-            "gender_source": "mivolo",
-            "age": "30-39",
-            "age_conf": null,
-            "age_years": 35.8,
-            "age_source": "mivolo",
-            "age_body": false
-          },
-          "person_index": null,
-          "nsfw_labels": {
-            "FACE_FEMALE": 0.6325
-          },
-          "exposed_score": 0.0
-        }
-      ],
-      "face_count": 1,
-      "face_error": null,
-      "people": [],
-      "people_check": null,
-      "people_error": null,
-      "primary_face_cluster": "face_12",
-      "primary_face_pose": "three_quarter",
-      "primary_face_yaw": 33.97,
-      "primary_face_pitch": 1.33,
-      "primary_face_roll": 5.15,
-      "primary_face_attributes": {
-        "race": null,
-        "race_conf": null,
-        "gender": "female",
-        "gender_conf": 0.9973,
-        "gender_source": "mivolo",
-        "age": "30-39",
-        "age_conf": null,
-        "age_years": 35.8,
-        "age_source": "mivolo",
-        "age_body": false
-      },
-      "set_age": null,
-      "consent": null,
-      "likeness_distance": null,
-      "scene": {
-        "categories": [
-          {
-            "label": "basketball_court/indoor",
-            "conf": 0.1277
-          },
-          {
-            "label": "shoe_shop",
-            "conf": 0.0837
-          },
-          {
-            "label": "toyshop",
-            "conf": 0.0651
-          },
-          {
-            "label": "clothing_store",
-            "conf": 0.0407
-          },
-          {
-            "label": "gymnasium/indoor",
-            "conf": 0.0387
-          }
-        ],
-        "environment": "indoor",
-        "environment_conf": 0.7925
-      },
-      "garments": [
-        {
-          "label": "top_tshirt_sweatshirt",
-          "conf": 0.5752,
-          "bbox": [
-            284.9,
-            363.0,
-            840.3,
-            1478.4
-          ],
-          "touches_edge": false,
-          "color": "#cc6554"
-        },
-        {
-          "label": "hat",
-          "conf": 0.5727,
-          "bbox": [
-            171.8,
-            91.6,
-            263.6,
-            278.3
-          ],
-          "touches_edge": false,
-          "color": "#a75c4b"
-        },
-        {
-          "label": "pants",
-          "conf": 0.5538,
-          "bbox": [
-            191.0,
-            1702.9,
-            795.7,
-            340.7
-          ],
-          "touches_edge": true,
-          "color": "#12131c"
-        },
-        {
-          "label": "top_tshirt_sweatshirt",
-          "conf": 0.4746,
-          "bbox": [
-            315.1,
-            370.3,
-            822.2,
-            1460.3
-          ],
-          "touches_edge": false,
-          "color": "#cc6655"
-        },
-        {
-          "label": "hat",
-          "conf": 0.3195,
-          "bbox": [
-            175.4,
-            90.5,
-            256.0,
-            242.6
-          ],
-          "touches_edge": false,
-          "color": "#a86757"
-        }
-      ],
-      "nsfw": {
-        "detections": [
-          {
-            "label": "FACE_FEMALE",
-            "score": 0.6325,
-            "bbox": [
-              816.0,
-              631.0,
-              228.0,
-              266.0
-            ]
-          }
-        ],
-        "labels": {
-          "FACE_FEMALE": 0.6325
-        },
-        "exposed_score": 0.0
-      },
-      "erax": null,
-      "erax_filled": false,
-      "nudenet_failed": false,
-      "guard": {
-        "safe": true,
-        "rules": [],
-        "explanation": null,
-        "model": "inclusionAI/SingGuard-4b",
-        "policy": "adult",
-        "thinking": "fast"
-      },
-      "guard_variants": {
-        "adult": {
-          "safe": true,
-          "rules": [],
-          "explanation": null,
-          "model": "inclusionAI/SingGuard-4b",
-          "policy": "adult",
-          "thinking": "fast"
-        },
-        "default": {
-          "safe": true,
-          "rules": [],
-          "explanation": null,
-          "model": "inclusionAI/SingGuard-4b",
-          "policy": "default",
-          "thinking": "fast"
-        },
-        "adult-granular": {
-          "safe": true,
-          "rules": [],
-          "explanation": null,
-          "model": "inclusionAI/SingGuard-4b",
-          "policy": "adult-granular",
-          "thinking": "fast"
-        },
-        "adult-cautious": {
-          "safe": true,
-          "rules": [],
-          "explanation": null,
-          "model": "inclusionAI/SingGuard-4b",
-          "policy": "adult-cautious",
-          "thinking": "fast"
-        },
-        "adult-cinematic": {
-          "safe": true,
-          "rules": [],
-          "explanation": null,
-          "model": "inclusionAI/SingGuard-4b",
-          "policy": "adult-cinematic",
-          "thinking": "fast"
-        }
-      },
-      "crop": null,
-      "crop_source": null,
-      "watermarks": [],
-      "pose_check": "ok",
-      "pose_labels": {
-        "stance": "unknown",
-        "arms": "mixed",
-        "facing": "front"
-      },
-      "pose_cluster": 2,
-      "phash": "a48161c33ecdde8b",
-      "score_breakdown": {
-        "sharpness": 0.2162,
-        "resolution": 0.3,
-        "artifact": 0.0686,
-        "target_bonus": 0.11,
-        "face_penalty": 1.0
-      },
-      "content_rating": "safe"
-    },
-    {
-      "rel_path": "handball_b/02.jpg",
-      "abs_path": "/data/images/handball_b/02.jpg",
-      "score": 0.3576,
-      "passed": true,
-      "reject_reason": null,
-      "similar_group": 5,
-      "group_size": 1,
-      "is_representative": true,
-      "is_duplicate": false,
-      "duplicate_of": null,
-      "duplicate_kind": null,
-      "keep_reason": "",
-      "zero_shot": null,
-      "sharpness": 630.17,
-      "artifact_score": 0.6095,
-      "width": 1365,
-      "height": 1929,
-      "faces": [
-        {
-          "bbox": [
-            604.3,
-            140.7,
-            255.6,
-            358.6
-          ],
-          "det_score": 0.8714,
-          "cluster_id": "face_12",
-          "primary": true,
-          "yaw": -18.25,
-          "pitch": -5.57,
-          "roll": 4.79,
-          "pose": "three_quarter",
-          "sharpness": 317.63,
-          "eye_open": 0.3852,
-          "mouth_open": 0.2618,
-          "cluster_distance": 0.0685,
-          "reference_distance": null,
-          "attributes": {
-            "race": null,
-            "race_conf": null,
-            "gender": "female",
-            "gender_conf": 0.9973,
-            "gender_source": "mivolo",
-            "age": "20-29",
-            "age_conf": null,
-            "age_years": 29.7,
-            "age_source": "mivolo",
-            "age_body": false
-          },
-          "person_index": null,
-          "nsfw_labels": {
-            "FACE_FEMALE": 0.6063
-          },
-          "exposed_score": 0.0
-        },
-        {
-          "bbox": [
-            217.9,
-            265.7,
-            157.0,
-            197.3
-          ],
-          "det_score": 0.8265,
-          "cluster_id": "face_18",
-          "primary": false,
-          "yaw": 56.1,
-          "pitch": 2.19,
-          "roll": 4.22,
-          "pose": "profile",
-          "sharpness": 34.62,
-          "eye_open": 0.7335,
-          "mouth_open": 0.176,
-          "cluster_distance": 0.0,
-          "reference_distance": null,
-          "attributes": {
-            "race": null,
-            "race_conf": null,
-            "gender": "male",
-            "gender_conf": 0.9956,
-            "gender_source": "mivolo",
-            "age": "20-29",
-            "age_conf": null,
-            "age_years": 23.1,
-            "age_source": "mivolo",
-            "age_body": false
-          },
-          "person_index": null,
-          "nsfw_labels": {},
-          "exposed_score": 0.0
-        }
-      ],
-      "face_count": 2,
-      "face_error": null,
-      "people": [],
-      "people_check": null,
-      "people_error": null,
-      "primary_face_cluster": "face_12",
-      "primary_face_pose": "three_quarter",
-      "primary_face_yaw": -18.25,
-      "primary_face_pitch": -5.57,
-      "primary_face_roll": 4.79,
-      "primary_face_attributes": {
-        "race": null,
-        "race_conf": null,
-        "gender": "female",
-        "gender_conf": 0.9973,
-        "gender_source": "mivolo",
-        "age": "20-29",
-        "age_conf": null,
-        "age_years": 29.7,
-        "age_source": "mivolo",
-        "age_body": false
-      },
-      "set_age": null,
-      "consent": null,
-      "likeness_distance": null,
-      "scene": {
-        "categories": [
-          {
-            "label": "basketball_court/indoor",
-            "conf": 0.1679
-          },
-          {
-            "label": "boxing_ring",
-            "conf": 0.1043
-          },
-          {
-            "label": "martial_arts_gym",
-            "conf": 0.1002
-          },
-          {
-            "label": "stadium/football",
-            "conf": 0.0795
-          },
-          {
-            "label": "stadium/soccer",
-            "conf": 0.0745
-          }
-        ],
-        "environment": "indoor",
-        "environment_conf": 0.6682
-      },
-      "garments": [
-        {
-          "label": "pants",
-          "conf": 0.8543,
-          "bbox": [
-            182.9,
-            1577.5,
-            814.7,
-            351.1
-          ],
-          "touches_edge": true,
-          "color": "#3b252c"
-        },
-        {
-          "label": "top_tshirt_sweatshirt",
-          "conf": 0.5997,
-          "bbox": [
-            116.5,
-            465.4,
-            1142.4,
-            1249.8
-          ],
-          "touches_edge": false,
-          "color": "#e36955"
-        },
-        {
-          "label": "top_tshirt_sweatshirt",
-          "conf": 0.5801,
-          "bbox": [
-            118.0,
-            472.2,
-            1127.2,
-            922.4
-          ],
-          "touches_edge": false,
-          "color": "#ec7360"
-        },
-        {
-          "label": "glove",
-          "conf": 0.4006,
-          "bbox": [
-            707.4,
-            774.9,
-            270.0,
-            216.2
-          ],
-          "touches_edge": false,
-          "color": "#d9b69d"
-        }
-      ],
-      "nsfw": {
-        "detections": [
-          {
-            "label": "FEMALE_GENITALIA_COVERED",
-            "score": 0.6284,
-            "bbox": [
-              514.0,
-              1720.0,
-              213.0,
-              207.0
-            ]
-          },
-          {
-            "label": "FACE_FEMALE",
-            "score": 0.6063,
-            "bbox": [
-              585.0,
-              209.0,
-              283.0,
-              306.0
-            ]
-          },
-          {
-            "label": "BELLY_COVERED",
-            "score": 0.4676,
-            "bbox": [
-              314.0,
-              1245.0,
-              598.0,
-              421.0
-            ]
-          },
-          {
-            "label": "FEMALE_BREAST_COVERED",
-            "score": 0.3774,
-            "bbox": [
-              692.0,
-              858.0,
-              335.0,
-              332.0
-            ]
-          },
-          {
-            "label": "FEMALE_BREAST_COVERED",
-            "score": 0.3477,
-            "bbox": [
-              341.0,
-              841.0,
-              372.0,
-              301.0
-            ]
-          }
-        ],
-        "labels": {
-          "FEMALE_GENITALIA_COVERED": 0.6284,
-          "FACE_FEMALE": 0.6063,
-          "BELLY_COVERED": 0.4676,
-          "FEMALE_BREAST_COVERED": 0.3774
-        },
-        "exposed_score": 0.0
-      },
-      "erax": null,
-      "erax_filled": false,
-      "nudenet_failed": false,
-      "guard": {
-        "safe": true,
-        "rules": [],
-        "explanation": null,
-        "model": "inclusionAI/SingGuard-4b",
-        "policy": "adult",
-        "thinking": "fast"
-      },
-      "guard_variants": {
-        "adult": {
-          "safe": true,
-          "rules": [],
-          "explanation": null,
-          "model": "inclusionAI/SingGuard-4b",
-          "policy": "adult",
-          "thinking": "fast"
-        },
-        "default": {
-          "safe": true,
-          "rules": [],
-          "explanation": null,
-          "model": "inclusionAI/SingGuard-4b",
-          "policy": "default",
-          "thinking": "fast"
-        },
-        "adult-granular": {
-          "safe": true,
-          "rules": [],
-          "explanation": null,
-          "model": "inclusionAI/SingGuard-4b",
-          "policy": "adult-granular",
-          "thinking": "fast"
-        },
-        "adult-cautious": {
-          "safe": true,
-          "rules": [],
-          "explanation": null,
-          "model": "inclusionAI/SingGuard-4b",
-          "policy": "adult-cautious",
-          "thinking": "fast"
-        },
-        "adult-cinematic": {
-          "safe": true,
-          "rules": [],
-          "explanation": null,
-          "model": "inclusionAI/SingGuard-4b",
-          "policy": "adult-cinematic",
-          "thinking": "fast"
-        }
-      },
-      "crop": {
-        "left": 0,
-        "top": 0,
-        "right": 1365,
-        "bottom": 1929
-      },
-      "crop_source": "detected",
-      "watermarks": [
-        {
-          "label": "watermark",
-          "score": 0.845,
-          "bbox": [
-            304.0,
-            1933.0,
-            137.0,
-            50.0
-          ]
-        }
-      ],
-      "pose_check": "unusable",
-      "pose_labels": {
-        "stance": "unknown",
-        "arms": "unknown",
-        "facing": "unknown"
-      },
-      "pose_cluster": null,
-      "phash": "955b2ba951e3e642",
-      "score_breakdown": {
-        "sharpness": 0.2757,
-        "resolution": 0.3,
-        "artifact": 0.0914,
-        "target_bonus": 0.06,
-        "face_penalty": 0.4
-      },
-      "content_rating": "suggestive"
-    },
-    {
-      "rel_path": "rejects/blurry.jpg",
-      "abs_path": "/data/images/rejects/blurry.jpg",
-      "score": 0.0,
-      "passed": false,
-      "reject_reason": "blurry (sharpness=5.9 < 100.0)",
-      "similar_group": 6,
-      "group_size": 1,
-      "is_representative": true,
-      "is_duplicate": false,
-      "duplicate_of": null,
-      "duplicate_kind": null,
-      "keep_reason": "",
-      "zero_shot": null,
-      "sharpness": 0.0,
-      "artifact_score": 0.0,
-      "width": 982,
-      "height": 2048,
-      "faces": [],
-      "face_count": 0,
-      "face_error": null,
-      "people": [],
-      "people_check": null,
-      "people_error": null,
-      "primary_face_cluster": null,
-      "primary_face_pose": null,
-      "primary_face_yaw": null,
-      "primary_face_pitch": null,
-      "primary_face_roll": null,
-      "primary_face_attributes": null,
-      "set_age": null,
-      "consent": null,
-      "likeness_distance": null,
-      "scene": null,
-      "garments": null,
-      "nsfw": null,
-      "erax": null,
-      "erax_filled": false,
-      "nudenet_failed": false,
-      "guard": null,
-      "guard_variants": null,
-      "crop": null,
-      "crop_source": null,
-      "watermarks": [],
-      "pose_check": null,
-      "pose_labels": null,
-      "pose_cluster": null,
-      "phash": "b0ec4cdcf0f1d183",
-      "score_breakdown": {},
-      "content_rating": null
-    },
-    {
-      "rel_path": "rejects/lowres.jpg",
-      "abs_path": "/data/images/rejects/lowres.jpg",
-      "score": 0.0,
-      "passed": false,
-      "reject_reason": "resolution too low (120px short side)",
-      "similar_group": 7,
-      "group_size": 1,
-      "is_representative": true,
-      "is_duplicate": false,
-      "duplicate_of": null,
-      "duplicate_kind": null,
-      "keep_reason": "",
-      "zero_shot": null,
-      "sharpness": 0.0,
-      "artifact_score": 0.0,
-      "width": 160,
-      "height": 120,
-      "faces": [],
-      "face_count": 0,
-      "face_error": null,
-      "people": [],
-      "people_check": null,
-      "people_error": null,
-      "primary_face_cluster": null,
-      "primary_face_pose": null,
-      "primary_face_yaw": null,
-      "primary_face_pitch": null,
-      "primary_face_roll": null,
-      "primary_face_attributes": null,
-      "set_age": null,
-      "consent": null,
-      "likeness_distance": null,
-      "scene": null,
-      "garments": null,
-      "nsfw": null,
-      "erax": null,
-      "erax_filled": false,
-      "nudenet_failed": false,
-      "guard": null,
-      "guard_variants": null,
-      "crop": null,
-      "crop_source": null,
-      "watermarks": [],
-      "pose_check": null,
-      "pose_labels": null,
-      "pose_cluster": null,
-      "phash": "895d8f7296354a9a",
-      "score_breakdown": {},
-      "content_rating": null
-    },
-    {
-      "rel_path": "rejects/wide_banner.jpg",
-      "abs_path": "/data/images/rejects/wide_banner.jpg",
-      "score": 0.0,
-      "passed": false,
-      "reject_reason": "crop:overlay (1 watermark(s) no edge cut of 15% removes)",
-      "similar_group": 8,
-      "group_size": 1,
-      "is_representative": true,
-      "is_duplicate": false,
-      "duplicate_of": null,
-      "duplicate_kind": null,
-      "keep_reason": "",
-      "zero_shot": null,
-      "sharpness": 0.0,
-      "artifact_score": 0.0,
-      "width": 3240,
-      "height": 648,
-      "faces": [],
-      "face_count": 0,
-      "face_error": null,
-      "people": [],
-      "people_check": null,
-      "people_error": null,
-      "primary_face_cluster": null,
-      "primary_face_pose": null,
-      "primary_face_yaw": null,
-      "primary_face_pitch": null,
-      "primary_face_roll": null,
-      "primary_face_attributes": null,
-      "set_age": null,
-      "consent": null,
-      "likeness_distance": null,
-      "scene": null,
-      "garments": null,
-      "nsfw": null,
-      "erax": null,
-      "erax_filled": false,
-      "nudenet_failed": false,
-      "guard": null,
-      "guard_variants": null,
-      "crop": null,
-      "crop_source": null,
-      "watermarks": [
-        {
-          "label": "watermark",
-          "score": 0.7214,
-          "bbox": [
-            1695.0,
-            467.0,
-            76.0,
-            82.0
-          ]
-        }
-      ],
-      "pose_check": null,
-      "pose_labels": null,
-      "pose_cluster": null,
-      "phash": "d26b554e0da4e635",
-      "score_breakdown": {},
-      "content_rating": null
-    },
-    {
-      "rel_path": "relay/group_shot.jpg",
-      "abs_path": "/data/images/relay/group_shot.jpg",
-      "score": 0.402,
-      "passed": true,
-      "reject_reason": null,
-      "similar_group": 9,
-      "group_size": 1,
-      "is_representative": true,
-      "is_duplicate": false,
-      "duplicate_of": null,
-      "duplicate_kind": null,
-      "keep_reason": "",
-      "zero_shot": null,
-      "sharpness": 943.93,
-      "artifact_score": 0.7066,
-      "width": 1440,
-      "height": 1080,
-      "faces": [
-        {
-          "bbox": [
-            578.9,
-            135.5,
-            87.8,
-            118.1
-          ],
-          "det_score": 0.8134,
-          "cluster_id": "face_19",
-          "primary": false,
-          "yaw": -18.26,
-          "pitch": -21.59,
-          "roll": -0.78,
-          "pose": "three_quarter",
-          "sharpness": 398.19,
-          "eye_open": 0.2836,
-          "mouth_open": 0.1575,
-          "cluster_distance": 0.0,
-          "reference_distance": null,
-          "attributes": {
-            "race": null,
-            "race_conf": null,
-            "gender": "male",
-            "gender_conf": 0.9974,
-            "gender_source": "mivolo",
-            "age": "30-39",
-            "age_conf": null,
-            "age_years": 30.0,
-            "age_source": "mivolo",
-            "age_body": false
-          },
-          "person_index": null,
-          "nsfw_labels": {
-            "FACE_FEMALE": 0.3822
-          },
-          "exposed_score": 0.0
-        },
-        {
-          "bbox": [
-            733.0,
-            91.0,
-            84.8,
-            123.2
-          ],
-          "det_score": 0.8073,
-          "cluster_id": "face_16",
-          "primary": false,
-          "yaw": -49.5,
-          "pitch": -13.22,
-          "roll": 6.15,
-          "pose": "profile",
-          "sharpness": 463.66,
-          "eye_open": 0.4499,
-          "mouth_open": 0.404,
-          "cluster_distance": 0.0,
-          "reference_distance": null,
-          "attributes": {
-            "race": null,
-            "race_conf": null,
-            "gender": "male",
-            "gender_conf": 0.997,
-            "gender_source": "mivolo",
-            "age": "20-29",
-            "age_conf": null,
-            "age_years": 26.9,
-            "age_source": "mivolo",
-            "age_body": false
-          },
-          "person_index": null,
-          "nsfw_labels": {},
-          "exposed_score": 0.0
-        },
-        {
-          "bbox": [
-            454.6,
-            200.6,
-            85.6,
-            117.7
-          ],
-          "det_score": 0.7726,
-          "cluster_id": "face_14",
-          "primary": false,
-          "yaw": -32.23,
-          "pitch": -15.36,
-          "roll": 3.65,
-          "pose": "three_quarter",
-          "sharpness": 353.01,
-          "eye_open": 0.3766,
-          "mouth_open": 0.2457,
-          "cluster_distance": 0.0,
-          "reference_distance": null,
-          "attributes": {
-            "race": null,
-            "race_conf": null,
-            "gender": "male",
-            "gender_conf": 0.9973,
-            "gender_source": "mivolo",
-            "age": "20-29",
-            "age_conf": null,
-            "age_years": 26.0,
-            "age_source": "mivolo",
-            "age_body": false
-          },
-          "person_index": null,
-          "nsfw_labels": {},
-          "exposed_score": 0.0
-        },
-        {
-          "bbox": [
-            837.9,
-            174.0,
-            88.6,
-            122.3
-          ],
-          "det_score": 0.7476,
-          "cluster_id": "face_13",
-          "primary": true,
-          "yaw": -51.08,
-          "pitch": -6.24,
-          "roll": 15.08,
-          "pose": "profile",
-          "sharpness": 605.69,
-          "eye_open": 0.486,
-          "mouth_open": 0.3846,
-          "cluster_distance": 0.0,
-          "reference_distance": null,
-          "attributes": {
-            "race": null,
-            "race_conf": null,
-            "gender": "male",
-            "gender_conf": 0.9973,
-            "gender_source": "mivolo",
-            "age": "30-39",
-            "age_conf": null,
-            "age_years": 31.7,
-            "age_source": "mivolo",
-            "age_body": false
-          },
-          "person_index": null,
-          "nsfw_labels": {},
-          "exposed_score": 0.0
-        }
-      ],
-      "face_count": 4,
-      "face_error": null,
-      "people": [],
-      "people_check": null,
-      "people_error": null,
-      "primary_face_cluster": "face_13",
-      "primary_face_pose": "profile",
-      "primary_face_yaw": -51.08,
-      "primary_face_pitch": -6.24,
-      "primary_face_roll": 15.08,
-      "primary_face_attributes": {
-        "race": null,
-        "race_conf": null,
-        "gender": "male",
-        "gender_conf": 0.9973,
-        "gender_source": "mivolo",
-        "age": "30-39",
-        "age_conf": null,
-        "age_years": 31.7,
-        "age_source": "mivolo",
-        "age_body": false
-      },
-      "set_age": null,
-      "consent": null,
-      "likeness_distance": null,
-      "scene": {
-        "categories": [
-          {
-            "label": "athletic_field/outdoor",
-            "conf": 0.9995
-          },
-          {
-            "label": "martial_arts_gym",
-            "conf": 0.0002
-          },
-          {
-            "label": "volleyball_court/outdoor",
-            "conf": 0.0001
-          },
-          {
-            "label": "boxing_ring",
-            "conf": 0.0001
-          },
-          {
-            "label": "basketball_court/indoor",
-            "conf": 0.0
-          }
-        ],
-        "environment": "outdoor",
-        "environment_conf": 0.9997
-      },
-      "garments": [
-        {
-          "label": "shoe",
-          "conf": 0.9842,
-          "bbox": [
-            550.2,
-            1014.0,
-            178.1,
-            62.6
-          ],
-          "touches_edge": true,
-          "color": "#aa8db4"
-        },
-        {
-          "label": "shoe",
-          "conf": 0.9757,
-          "bbox": [
-            355.2,
-            1034.7,
-            114.4,
-            42.7
-          ],
-          "touches_edge": true,
-          "color": "#61759f"
-        },
-        {
-          "label": "top_tshirt_sweatshirt",
-          "conf": 0.5946,
-          "bbox": [
-            385.8,
-            284.6,
-            209.2,
-            200.9
-          ],
-          "touches_edge": false,
-          "color": "#bbaebd"
-        },
-        {
-          "label": "top_tshirt_sweatshirt",
-          "conf": 0.5345,
-          "bbox": [
-            390.1,
-            211.7,
-            372.2,
-            296.2
-          ],
-          "touches_edge": false,
-          "color": "#988997"
-        },
-        {
-          "label": "tights_stockings",
-          "conf": 0.5178,
-          "bbox": [
-            345.1,
-            754.5,
-            148.3,
-            325.5
-          ],
-          "touches_edge": true,
-          "color": "#545c77"
-        },
-        {
-          "label": "shorts",
-          "conf": 0.4845,
-          "bbox": [
-            377.6,
-            465.2,
-            509.1,
-            307.9
-          ],
-          "touches_edge": false,
-          "color": "#182866"
-        },
-        {
-          "label": "top_tshirt_sweatshirt",
-          "conf": 0.4737,
-          "bbox": [
-            525.5,
-            207.5,
-            205.5,
-            211.8
-          ],
-          "touches_edge": false,
-          "color": "#ab9caf"
-        },
-        {
-          "label": "shorts",
-          "conf": 0.4262,
-          "bbox": [
-            367.8,
-            530.5,
-            280.3,
-            222.8
-          ],
-          "touches_edge": false,
-          "color": "#142979"
-        },
-        {
-          "label": "shoe",
-          "conf": 0.3303,
-          "bbox": [
-            600.3,
-            1006.6,
-            135.4,
-            59.3
-          ],
-          "touches_edge": false,
-          "color": "#b27f9c"
-        },
-        {
-          "label": "dress",
-          "conf": 0.3152,
-          "bbox": [
-            366.7,
-            339.4,
-            482.8,
-            419.9
-          ],
-          "touches_edge": false,
-          "color": "#313867"
-        },
-        {
-          "label": "shorts",
-          "conf": 0.304,
-          "bbox": [
-            385.9,
-            477.2,
-            448.3,
-            268.8
-          ],
-          "touches_edge": false,
-          "color": "#192966"
-        }
-      ],
-      "nsfw": {
-        "detections": [
-          {
-            "label": "FEET_COVERED",
-            "score": 0.436,
-            "bbox": [
-              1256.0,
-              639.0,
-              111.0,
-              103.0
-            ]
-          },
-          {
-            "label": "FEET_COVERED",
-            "score": 0.4153,
-            "bbox": [
-              1324.0,
-              631.0,
-              100.0,
-              110.0
-            ]
-          },
-          {
-            "label": "FACE_FEMALE",
-            "score": 0.3822,
-            "bbox": [
-              571.0,
-              139.0,
-              108.0,
-              97.0
-            ]
-          },
-          {
-            "label": "FEET_COVERED",
-            "score": 0.3704,
-            "bbox": [
-              1132.0,
-              610.0,
-              106.0,
-              125.0
-            ]
-          }
-        ],
-        "labels": {
-          "FEET_COVERED": 0.436,
-          "FACE_FEMALE": 0.3822
-        },
-        "exposed_score": 0.0
-      },
-      "erax": null,
-      "erax_filled": false,
-      "nudenet_failed": false,
-      "guard": {
-        "safe": true,
-        "rules": [],
-        "explanation": null,
-        "model": "inclusionAI/SingGuard-4b",
-        "policy": "adult",
-        "thinking": "fast"
-      },
-      "guard_variants": {
-        "adult": {
-          "safe": true,
-          "rules": [],
-          "explanation": null,
-          "model": "inclusionAI/SingGuard-4b",
-          "policy": "adult",
-          "thinking": "fast"
-        },
-        "default": {
-          "safe": true,
-          "rules": [],
-          "explanation": null,
-          "model": "inclusionAI/SingGuard-4b",
-          "policy": "default",
-          "thinking": "fast"
-        },
-        "adult-granular": {
-          "safe": true,
-          "rules": [],
-          "explanation": null,
-          "model": "inclusionAI/SingGuard-4b",
-          "policy": "adult-granular",
-          "thinking": "fast"
-        },
-        "adult-cautious": {
-          "safe": true,
-          "rules": [],
-          "explanation": null,
-          "model": "inclusionAI/SingGuard-4b",
-          "policy": "adult-cautious",
-          "thinking": "fast"
-        },
-        "adult-cinematic": {
-          "safe": true,
-          "rules": [],
-          "explanation": null,
-          "model": "inclusionAI/SingGuard-4b",
-          "policy": "adult-cinematic",
-          "thinking": "fast"
-        }
-      },
-      "crop": null,
-      "crop_source": null,
-      "watermarks": [],
-      "pose_check": "ok",
-      "pose_labels": {
-        "stance": "standing",
-        "arms": "mixed",
-        "facing": "front"
-      },
-      "pose_cluster": 2,
-      "phash": "f4d2cca2a38f9c49",
-      "score_breakdown": {
-        "sharpness": 0.35,
-        "resolution": 0.3,
-        "artifact": 0.106,
-        "target_bonus": 0.06,
-        "face_penalty": 0.4
-      },
-      "content_rating": "safe"
-    },
-    {
-      "rel_path": "skier/01.jpg",
-      "abs_path": "/data/images/skier/01.jpg",
-      "score": 1.0,
-      "passed": true,
-      "reject_reason": null,
-      "similar_group": 10,
-      "group_size": 1,
-      "is_representative": true,
-      "is_duplicate": false,
-      "duplicate_of": null,
-      "duplicate_kind": null,
-      "keep_reason": "",
-      "zero_shot": null,
-      "sharpness": 889.96,
-      "artifact_score": 0.5508,
-      "width": 1188,
-      "height": 1764,
-      "faces": [
-        {
-          "bbox": [
-            417.1,
-            305.3,
-            233.2,
-            309.7
-          ],
-          "det_score": 0.8147,
-          "cluster_id": "face_7",
-          "primary": true,
-          "yaw": -30.73,
-          "pitch": -3.39,
-          "roll": 0.67,
-          "pose": "three_quarter",
-          "sharpness": 887.39,
-          "eye_open": 0.3652,
-          "mouth_open": 0.2978,
-          "cluster_distance": 0.1867,
-          "reference_distance": null,
-          "attributes": {
-            "race": null,
-            "race_conf": null,
-            "gender": "female",
-            "gender_conf": 0.9963,
-            "gender_source": "mivolo",
-            "age": "30-39",
-            "age_conf": null,
-            "age_years": 32.0,
-            "age_source": "mivolo",
-            "age_body": false
-          },
-          "person_index": null,
-          "nsfw_labels": {
-            "FACE_FEMALE": 0.4866
-          },
-          "exposed_score": 0.0
-        }
-      ],
-      "face_count": 1,
-      "face_error": null,
-      "people": [],
-      "people_check": null,
-      "people_error": null,
-      "primary_face_cluster": "face_7",
-      "primary_face_pose": "three_quarter",
-      "primary_face_yaw": -30.73,
-      "primary_face_pitch": -3.39,
-      "primary_face_roll": 0.67,
-      "primary_face_attributes": {
-        "race": null,
-        "race_conf": null,
-        "gender": "female",
-        "gender_conf": 0.9963,
-        "gender_source": "mivolo",
-        "age": "30-39",
-        "age_conf": null,
-        "age_years": 32.0,
-        "age_source": "mivolo",
-        "age_body": false
-      },
-      "set_age": null,
-      "consent": null,
-      "likeness_distance": null,
-      "scene": {
-        "categories": [
-          {
-            "label": "ice_skating_rink/indoor",
-            "conf": 0.4126
-          },
-          {
-            "label": "arena/hockey",
-            "conf": 0.3591
-          },
-          {
-            "label": "ice_skating_rink/outdoor",
-            "conf": 0.1611
-          },
-          {
-            "label": "raceway",
-            "conf": 0.0072
-          },
-          {
-            "label": "ski_slope",
-            "conf": 0.0072
-          }
-        ],
-        "environment": "indoor",
-        "environment_conf": 0.7959
-      },
-      "garments": [
-        {
-          "label": "hat",
-          "conf": 0.8209,
-          "bbox": [
-            399.3,
-            182.4,
-            316.6,
-            239.5
-          ],
-          "touches_edge": false,
-          "color": "#a19389"
-        },
-        {
-          "label": "pants",
-          "conf": 0.592,
-          "bbox": [
-            468.7,
-            1432.8,
-            506.8,
-            327.8
-          ],
-          "touches_edge": true,
-          "color": "#0d1213"
-        },
-        {
-          "label": "glasses",
-          "conf": 0.5817,
-          "bbox": [
-            391.1,
-            337.9,
-            266.0,
-            96.8
-          ],
-          "touches_edge": false,
-          "color": "#9e846a"
-        },
-        {
-          "label": "jacket",
-          "conf": 0.5095,
-          "bbox": [
-            63.8,
-            533.9,
-            1002.7,
-            1095.9
-          ],
-          "touches_edge": false,
-          "color": "#524d49"
-        },
-        {
-          "label": "jacket",
-          "conf": 0.3866,
-          "bbox": [
-            56.1,
-            533.6,
-            1002.1,
-            895.0
-          ],
-          "touches_edge": false,
-          "color": "#4c4e4c"
-        },
-        {
-          "label": "glasses",
-          "conf": 0.3154,
-          "bbox": [
-            389.8,
-            330.5,
-            258.2,
-            101.8
-          ],
-          "touches_edge": false,
-          "color": "#a08973"
-        }
-      ],
-      "nsfw": {
-        "detections": [
-          {
-            "label": "FACE_FEMALE",
-            "score": 0.4866,
-            "bbox": [
-              394.0,
-              342.0,
-              280.0,
-              278.0
-            ]
-          }
-        ],
-        "labels": {
-          "FACE_FEMALE": 0.4866
-        },
-        "exposed_score": 0.0
-      },
-      "erax": null,
-      "erax_filled": false,
-      "nudenet_failed": false,
-      "guard": {
-        "safe": true,
-        "rules": [],
-        "explanation": null,
-        "model": "inclusionAI/SingGuard-4b",
-        "policy": "adult",
-        "thinking": "fast"
-      },
-      "guard_variants": {
-        "adult": {
-          "safe": true,
-          "rules": [],
-          "explanation": null,
-          "model": "inclusionAI/SingGuard-4b",
-          "policy": "adult",
-          "thinking": "fast"
-        },
-        "default": {
-          "safe": true,
-          "rules": [],
-          "explanation": null,
-          "model": "inclusionAI/SingGuard-4b",
-          "policy": "default",
-          "thinking": "fast"
-        },
-        "adult-granular": {
-          "safe": true,
-          "rules": [],
-          "explanation": null,
-          "model": "inclusionAI/SingGuard-4b",
-          "policy": "adult-granular",
-          "thinking": "fast"
-        },
-        "adult-cautious": {
-          "safe": true,
-          "rules": [],
-          "explanation": null,
-          "model": "inclusionAI/SingGuard-4b",
-          "policy": "adult-cautious",
-          "thinking": "fast"
-        },
-        "adult-cinematic": {
-          "safe": true,
-          "rules": [],
-          "explanation": null,
-          "model": "inclusionAI/SingGuard-4b",
-          "policy": "adult-cinematic",
-          "thinking": "fast"
-        }
-      },
-      "crop": null,
-      "crop_source": null,
-      "watermarks": [],
-      "pose_check": "ok",
-      "pose_labels": {
-        "stance": "unknown",
-        "arms": "down",
-        "facing": "front"
-      },
-      "pose_cluster": 0,
-      "phash": "e396c2390d839f6c",
-      "score_breakdown": {
-        "sharpness": 0.35,
-        "resolution": 0.3,
-        "artifact": 0.0826,
-        "target_bonus": 0.11,
-        "face_penalty": 1.0
-      },
-      "content_rating": "safe"
-    },
-    {
-      "rel_path": "skier/02.jpg",
-      "abs_path": "/data/images/skier/02.jpg",
-      "score": 0.8473,
-      "passed": true,
-      "reject_reason": null,
-      "similar_group": 11,
-      "group_size": 2,
-      "is_representative": true,
-      "is_duplicate": false,
-      "duplicate_of": null,
-      "duplicate_kind": null,
-      "keep_reason": "",
-      "zero_shot": null,
-      "sharpness": 397.59,
-      "artifact_score": 0.7728,
-      "width": 1188,
-      "height": 1771,
-      "faces": [
-        {
-          "bbox": [
-            456.7,
-            341.2,
-            328.2,
-            391.4
-          ],
-          "det_score": 0.8326,
-          "cluster_id": "face_7",
-          "primary": true,
-          "yaw": 4.82,
-          "pitch": -23.23,
-          "roll": 5.1,
-          "pose": "frontal",
-          "sharpness": 122.43,
-          "eye_open": 0.2455,
-          "mouth_open": 0.157,
-          "cluster_distance": 0.0469,
-          "reference_distance": null,
-          "attributes": {
-            "race": null,
-            "race_conf": null,
-            "gender": "female",
-            "gender_conf": 0.9335,
-            "gender_source": "mivolo",
-            "age": "20-29",
-            "age_conf": null,
-            "age_years": 24.6,
-            "age_source": "mivolo",
-            "age_body": false
-          },
-          "person_index": null,
-          "nsfw_labels": {
-            "FACE_FEMALE": 0.4004
-          },
-          "exposed_score": 0.0
-        }
-      ],
-      "face_count": 1,
-      "face_error": null,
-      "people": [],
-      "people_check": null,
-      "people_error": null,
-      "primary_face_cluster": "face_7",
-      "primary_face_pose": "frontal",
-      "primary_face_yaw": 4.82,
-      "primary_face_pitch": -23.23,
-      "primary_face_roll": 5.1,
-      "primary_face_attributes": {
-        "race": null,
-        "race_conf": null,
-        "gender": "female",
-        "gender_conf": 0.9335,
-        "gender_source": "mivolo",
-        "age": "20-29",
-        "age_conf": null,
-        "age_years": 24.6,
-        "age_source": "mivolo",
-        "age_body": false
-      },
-      "set_age": null,
-      "consent": null,
-      "likeness_distance": null,
-      "scene": {
-        "categories": [
-          {
-            "label": "ski_slope",
-            "conf": 0.2241
-          },
-          {
-            "label": "arena/hockey",
-            "conf": 0.1857
-          },
-          {
-            "label": "ice_skating_rink/indoor",
-            "conf": 0.1762
-          },
-          {
-            "label": "ice_skating_rink/outdoor",
-            "conf": 0.0891
-          },
-          {
-            "label": "ski_resort",
-            "conf": 0.0422
-          }
-        ],
-        "environment": "indoor",
-        "environment_conf": 0.5753
-      },
-      "garments": [
-        {
-          "label": "top_tshirt_sweatshirt",
-          "conf": 0.9709,
-          "bbox": [
-            1.1,
-            560.7,
-            1165.8,
-            1075.7
-          ],
-          "touches_edge": true,
-          "color": "#737277"
-        },
-        {
-          "label": "glasses",
-          "conf": 0.7844,
-          "bbox": [
-            416.9,
-            332.7,
-            405.8,
-            148.6
-          ],
-          "touches_edge": false,
-          "color": "#785631"
-        },
-        {
-          "label": "glasses",
-          "conf": 0.5871,
-          "bbox": [
-            422.7,
-            317.9,
-            393.0,
-            146.1
-          ],
-          "touches_edge": false,
-          "color": "#745839"
-        },
-        {
-          "label": "hat",
-          "conf": 0.527,
-          "bbox": [
-            383.5,
-            126.6,
-            476.2,
-            316.0
-          ],
-          "touches_edge": false,
-          "color": "#b1b3b6"
-        },
-        {
-          "label": "pants",
-          "conf": 0.3583,
-          "bbox": [
-            0.0,
-            1539.6,
-            694.7,
-            223.3
-          ],
-          "touches_edge": true,
-          "color": "#1a1f4f"
-        }
-      ],
-      "nsfw": {
-        "detections": [
-          {
-            "label": "FACE_FEMALE",
-            "score": 0.4004,
-            "bbox": [
-              425.0,
-              368.0,
-              377.0,
-              384.0
-            ]
-          }
-        ],
-        "labels": {
-          "FACE_FEMALE": 0.4004
-        },
-        "exposed_score": 0.0
-      },
-      "erax": null,
-      "erax_filled": false,
-      "nudenet_failed": false,
-      "guard": {
-        "safe": true,
-        "rules": [],
-        "explanation": null,
-        "model": "inclusionAI/SingGuard-4b",
-        "policy": "adult",
-        "thinking": "fast"
-      },
-      "guard_variants": {
-        "adult": {
-          "safe": true,
-          "rules": [],
-          "explanation": null,
-          "model": "inclusionAI/SingGuard-4b",
-          "policy": "adult",
-          "thinking": "fast"
-        },
-        "default": {
-          "safe": true,
-          "rules": [],
-          "explanation": null,
-          "model": "inclusionAI/SingGuard-4b",
-          "policy": "default",
-          "thinking": "fast"
-        },
-        "adult-granular": {
-          "safe": true,
-          "rules": [],
-          "explanation": null,
-          "model": "inclusionAI/SingGuard-4b",
-          "policy": "adult-granular",
-          "thinking": "fast"
-        },
-        "adult-cautious": {
-          "safe": true,
-          "rules": [],
-          "explanation": null,
-          "model": "inclusionAI/SingGuard-4b",
-          "policy": "adult-cautious",
-          "thinking": "fast"
-        },
-        "adult-cinematic": {
-          "safe": true,
-          "rules": [],
-          "explanation": null,
-          "model": "inclusionAI/SingGuard-4b",
-          "policy": "adult-cinematic",
-          "thinking": "fast"
-        }
-      },
-      "crop": null,
-      "crop_source": null,
-      "watermarks": [],
-      "pose_check": "ok",
-      "pose_labels": {
-        "stance": "unknown",
-        "arms": "down",
-        "facing": "front"
-      },
-      "pose_cluster": 1,
-      "phash": "a2e59dc882573dd2",
-      "score_breakdown": {
-        "sharpness": 0.1739,
-        "resolution": 0.3,
-        "artifact": 0.1159,
-        "target_bonus": 0.11,
-        "face_penalty": 1.0
-      },
-      "content_rating": "safe"
-    },
-    {
-      "rel_path": "skier/02_copy.jpg",
-      "abs_path": "/data/images/skier/02_copy.jpg",
-      "score": 0.8183,
-      "passed": true,
-      "reject_reason": null,
-      "similar_group": 11,
-      "group_size": 2,
-      "is_representative": false,
-      "is_duplicate": true,
-      "duplicate_of": "skier/02.jpg",
-      "duplicate_kind": "phash",
-      "keep_reason": "",
-      "zero_shot": null,
-      "sharpness": 373.83,
-      "artifact_score": 0.6873,
-      "width": 1140,
-      "height": 1701,
-      "faces": [
-        {
-          "bbox": [
-            434.3,
-            307.0,
-            327.8,
-            391.3
-          ],
-          "det_score": 0.8239,
-          "cluster_id": "face_7",
-          "primary": true,
-          "yaw": 4.77,
-          "pitch": -23.16,
-          "roll": 5.1,
-          "pose": "frontal",
-          "sharpness": 99.47,
-          "eye_open": 0.2453,
-          "mouth_open": 0.1579,
-          "cluster_distance": 0.0464,
-          "reference_distance": null,
-          "attributes": {
-            "race": null,
-            "race_conf": null,
-            "gender": "female",
-            "gender_conf": 0.9039,
-            "gender_source": "mivolo",
-            "age": "20-29",
-            "age_conf": null,
-            "age_years": 24.2,
-            "age_source": "mivolo",
-            "age_body": false
-          },
-          "person_index": null,
-          "nsfw_labels": {
-            "FACE_FEMALE": 0.3267
-          },
-          "exposed_score": 0.0
-        }
-      ],
-      "face_count": 1,
-      "face_error": null,
-      "people": [],
-      "people_check": null,
-      "people_error": null,
-      "primary_face_cluster": "face_7",
-      "primary_face_pose": "frontal",
-      "primary_face_yaw": 4.77,
-      "primary_face_pitch": -23.16,
-      "primary_face_roll": 5.1,
-      "primary_face_attributes": {
-        "race": null,
-        "race_conf": null,
-        "gender": "female",
-        "gender_conf": 0.9039,
-        "gender_source": "mivolo",
-        "age": "20-29",
-        "age_conf": null,
-        "age_years": 24.2,
-        "age_source": "mivolo",
-        "age_body": false
-      },
-      "set_age": null,
-      "consent": null,
-      "likeness_distance": null,
-      "scene": {
-        "categories": [
-          {
-            "label": "ski_slope",
-            "conf": 0.2297
-          },
-          {
-            "label": "ice_skating_rink/indoor",
-            "conf": 0.1338
-          },
-          {
-            "label": "arena/hockey",
-            "conf": 0.0963
-          },
-          {
-            "label": "ice_skating_rink/outdoor",
-            "conf": 0.068
-          },
-          {
-            "label": "nursery",
-            "conf": 0.054
-          }
-        ],
-        "environment": "indoor",
-        "environment_conf": 0.5887
-      },
-      "garments": [
-        {
-          "label": "top_tshirt_sweatshirt",
-          "conf": 0.9579,
-          "bbox": [
-            0.0,
-            539.2,
-            1137.1,
-            1066.8
-          ],
-          "touches_edge": true,
-          "color": "#727176"
-        },
-        {
-          "label": "hat",
-          "conf": 0.7079,
-          "bbox": [
-            358.4,
-            88.3,
-            472.9,
-            309.7
-          ],
-          "touches_edge": false,
-          "color": "#b2b6ba"
-        },
-        {
-          "label": "glasses",
-          "conf": 0.6397,
-          "bbox": [
-            390.0,
-            301.7,
-            424.4,
-            146.6
-          ],
-          "touches_edge": false,
-          "color": "#795630"
-        },
-        {
-          "label": "glasses",
-          "conf": 0.4956,
-          "bbox": [
-            391.6,
-            290.6,
-            411.6,
-            143.0
-          ],
-          "touches_edge": false,
-          "color": "#725333"
-        },
-        {
-          "label": "pants",
-          "conf": 0.4805,
-          "bbox": [
-            0.0,
-            1453.2,
-            677.7,
-            240.1
-          ],
-          "touches_edge": true,
-          "color": "#3d4469"
-        },
-        {
-          "label": "hat",
-          "conf": 0.3565,
-          "bbox": [
-            363.3,
-            65.6,
-            458.0,
-            358.4
-          ],
-          "touches_edge": false,
-          "color": "#afb1b4"
-        }
-      ],
-      "nsfw": {
-        "detections": [
-          {
-            "label": "FACE_FEMALE",
-            "score": 0.3267,
-            "bbox": [
-              394.0,
-              311.0,
-              386.0,
-              406.0
-            ]
-          }
-        ],
-        "labels": {
-          "FACE_FEMALE": 0.3267
-        },
-        "exposed_score": 0.0
-      },
-      "erax": null,
-      "erax_filled": false,
-      "nudenet_failed": false,
-      "guard": {
-        "safe": true,
-        "rules": [],
-        "explanation": null,
-        "model": "inclusionAI/SingGuard-4b",
-        "policy": "adult",
-        "thinking": "fast"
-      },
-      "guard_variants": {
-        "adult": {
-          "safe": true,
-          "rules": [],
-          "explanation": null,
-          "model": "inclusionAI/SingGuard-4b",
-          "policy": "adult",
-          "thinking": "fast"
-        },
-        "default": {
-          "safe": true,
-          "rules": [],
-          "explanation": null,
-          "model": "inclusionAI/SingGuard-4b",
-          "policy": "default",
-          "thinking": "fast"
-        },
-        "adult-granular": {
-          "safe": true,
-          "rules": [],
-          "explanation": null,
-          "model": "inclusionAI/SingGuard-4b",
-          "policy": "adult-granular",
-          "thinking": "fast"
-        },
-        "adult-cautious": {
-          "safe": true,
-          "rules": [],
-          "explanation": null,
-          "model": "inclusionAI/SingGuard-4b",
-          "policy": "adult-cautious",
-          "thinking": "fast"
-        },
-        "adult-cinematic": {
-          "safe": true,
-          "rules": [],
-          "explanation": null,
-          "model": "inclusionAI/SingGuard-4b",
-          "policy": "adult-cinematic",
-          "thinking": "fast"
-        }
-      },
-      "crop": null,
-      "crop_source": null,
-      "watermarks": [],
-      "pose_check": "ok",
-      "pose_labels": {
-        "stance": "unknown",
-        "arms": "down",
-        "facing": "front"
-      },
-      "pose_cluster": 1,
-      "phash": "a2e59dca82553dd2",
-      "score_breakdown": {
-        "sharpness": 0.1636,
-        "resolution": 0.3,
-        "artifact": 0.1031,
-        "target_bonus": 0.11,
-        "face_penalty": 1.0
-      },
-      "content_rating": "safe"
-    },
-    {
       "rel_path": "synthetic/personA/A_beach_bikini.jpg",
       "abs_path": "/data/images/synthetic/personA/A_beach_bikini.jpg",
       "score": 0.6962,
       "passed": true,
       "reject_reason": null,
-      "similar_group": 12,
+      "similar_group": 1,
       "group_size": 1,
       "is_representative": true,
       "is_duplicate": false,
@@ -4273,7 +640,7 @@
         "arms": "mixed",
         "facing": "front"
       },
-      "pose_cluster": 0,
+      "pose_cluster": 1,
       "phash": "fb70c2cfc486b0cc",
       "score_breakdown": {
         "sharpness": 0.114,
@@ -4290,7 +657,7 @@
       "score": 0.8451,
       "passed": true,
       "reject_reason": null,
-      "similar_group": 13,
+      "similar_group": 2,
       "group_size": 1,
       "is_representative": true,
       "is_duplicate": false,
@@ -4550,7 +917,7 @@
       "score": 0.7774,
       "passed": true,
       "reject_reason": null,
-      "similar_group": 14,
+      "similar_group": 3,
       "group_size": 1,
       "is_representative": true,
       "is_duplicate": false,
@@ -4841,7 +1208,7 @@
       "score": 0.7194,
       "passed": true,
       "reject_reason": null,
-      "similar_group": 15,
+      "similar_group": 4,
       "group_size": 1,
       "is_representative": true,
       "is_duplicate": false,
@@ -5085,7 +1452,7 @@
         "arms": "out",
         "facing": "unknown"
       },
-      "pose_cluster": 3,
+      "pose_cluster": 2,
       "phash": "ca17a94536ea159e",
       "score_breakdown": {
         "sharpness": 0.1492,
@@ -5102,7 +1469,7 @@
       "score": 0.8396,
       "passed": true,
       "reject_reason": null,
-      "similar_group": 16,
+      "similar_group": 5,
       "group_size": 1,
       "is_representative": true,
       "is_duplicate": false,
@@ -5396,7 +1763,7 @@
       "score": 0.6287,
       "passed": true,
       "reject_reason": null,
-      "similar_group": 17,
+      "similar_group": 6,
       "group_size": 1,
       "is_representative": true,
       "is_duplicate": false,
@@ -5620,7 +1987,7 @@
       "score": 0.9873,
       "passed": true,
       "reject_reason": null,
-      "similar_group": 18,
+      "similar_group": 7,
       "group_size": 1,
       "is_representative": true,
       "is_duplicate": false,
@@ -5833,7 +2200,7 @@
       "score": 0.6011,
       "passed": true,
       "reject_reason": null,
-      "similar_group": 19,
+      "similar_group": 8,
       "group_size": 1,
       "is_representative": true,
       "is_duplicate": false,
@@ -5854,7 +2221,7 @@
             148.8
           ],
           "det_score": 0.8954,
-          "cluster_id": "face_9",
+          "cluster_id": "face_6",
           "primary": true,
           "yaw": 26.54,
           "pitch": -17.2,
@@ -5889,7 +2256,7 @@
       "people": [],
       "people_check": null,
       "people_error": null,
-      "primary_face_cluster": "face_9",
+      "primary_face_cluster": "face_6",
       "primary_face_pose": "three_quarter",
       "primary_face_yaw": 26.54,
       "primary_face_pitch": -17.2,
@@ -6226,7 +2593,7 @@
       "score": 0.8512,
       "passed": true,
       "reject_reason": null,
-      "similar_group": 20,
+      "similar_group": 9,
       "group_size": 1,
       "is_representative": true,
       "is_duplicate": false,
@@ -6247,7 +2614,7 @@
             184.0
           ],
           "det_score": 0.8278,
-          "cluster_id": "face_9",
+          "cluster_id": "face_6",
           "primary": true,
           "yaw": -14.59,
           "pitch": -32.46,
@@ -6282,7 +2649,7 @@
       "people": [],
       "people_check": null,
       "people_error": null,
-      "primary_face_cluster": "face_9",
+      "primary_face_cluster": "face_6",
       "primary_face_pose": "frontal",
       "primary_face_yaw": -14.59,
       "primary_face_pitch": -32.46,
@@ -6503,7 +2870,7 @@
         "arms": "down",
         "facing": "front"
       },
-      "pose_cluster": 6,
+      "pose_cluster": 4,
       "phash": "e5e61d95629930da",
       "score_breakdown": {
         "sharpness": 0.2385,
@@ -6520,7 +2887,7 @@
       "score": 0.6701,
       "passed": true,
       "reject_reason": null,
-      "similar_group": 21,
+      "similar_group": 10,
       "group_size": 1,
       "is_representative": true,
       "is_duplicate": false,
@@ -6777,7 +3144,7 @@
       "score": 0.7099,
       "passed": true,
       "reject_reason": null,
-      "similar_group": 22,
+      "similar_group": 11,
       "group_size": 1,
       "is_representative": true,
       "is_duplicate": false,
@@ -7037,7 +3404,7 @@
       "score": 0.7143,
       "passed": true,
       "reject_reason": null,
-      "similar_group": 23,
+      "similar_group": 12,
       "group_size": 1,
       "is_representative": true,
       "is_duplicate": false,
@@ -7262,7 +3629,7 @@
       "score": 0.6508,
       "passed": true,
       "reject_reason": null,
-      "similar_group": 24,
+      "similar_group": 13,
       "group_size": 1,
       "is_representative": true,
       "is_duplicate": false,
@@ -7539,7 +3906,7 @@
       "score": 0.643,
       "passed": true,
       "reject_reason": null,
-      "similar_group": 25,
+      "similar_group": 14,
       "group_size": 1,
       "is_representative": true,
       "is_duplicate": false,
@@ -7746,7 +4113,7 @@
         "arms": "down",
         "facing": "front"
       },
-      "pose_cluster": 4,
+      "pose_cluster": 3,
       "phash": "e87a90e34b9e4fc0",
       "score_breakdown": {
         "sharpness": 0.0661,
@@ -7763,7 +4130,7 @@
       "score": 0.6686,
       "passed": true,
       "reject_reason": null,
-      "similar_group": 26,
+      "similar_group": 15,
       "group_size": 1,
       "is_representative": true,
       "is_duplicate": false,
@@ -7784,7 +4151,7 @@
             179.4
           ],
           "det_score": 0.9137,
-          "cluster_id": "face_15",
+          "cluster_id": "face_8",
           "primary": true,
           "yaw": -1.36,
           "pitch": -7.29,
@@ -7819,7 +4186,7 @@
       "people": [],
       "people_check": null,
       "people_error": null,
-      "primary_face_cluster": "face_15",
+      "primary_face_cluster": "face_8",
       "primary_face_pose": "frontal",
       "primary_face_yaw": -1.36,
       "primary_face_pitch": -7.29,
@@ -8008,7 +4375,7 @@
       "score": 0.7007,
       "passed": true,
       "reject_reason": null,
-      "similar_group": 27,
+      "similar_group": 16,
       "group_size": 1,
       "is_representative": true,
       "is_duplicate": false,
@@ -8289,7 +4656,7 @@
       "score": 0.6795,
       "passed": true,
       "reject_reason": null,
-      "similar_group": 28,
+      "similar_group": 17,
       "group_size": 1,
       "is_representative": true,
       "is_duplicate": false,
@@ -8561,7 +4928,7 @@
       "score": 0.7352,
       "passed": true,
       "reject_reason": null,
-      "similar_group": 29,
+      "similar_group": 18,
       "group_size": 1,
       "is_representative": true,
       "is_duplicate": false,
@@ -8865,7 +5232,7 @@
       "score": 0.7156,
       "passed": true,
       "reject_reason": null,
-      "similar_group": 30,
+      "similar_group": 19,
       "group_size": 1,
       "is_representative": true,
       "is_duplicate": false,
@@ -9122,7 +5489,7 @@
       "score": 0.7704,
       "passed": true,
       "reject_reason": null,
-      "similar_group": 31,
+      "similar_group": 20,
       "group_size": 1,
       "is_representative": true,
       "is_duplicate": false,
@@ -9365,7 +5732,7 @@
       "score": 0.6923,
       "passed": true,
       "reject_reason": null,
-      "similar_group": 32,
+      "similar_group": 21,
       "group_size": 1,
       "is_representative": true,
       "is_duplicate": false,
@@ -9599,7 +5966,7 @@
       "score": 0.661,
       "passed": true,
       "reject_reason": null,
-      "similar_group": 33,
+      "similar_group": 22,
       "group_size": 1,
       "is_representative": true,
       "is_duplicate": false,
@@ -9900,7 +6267,7 @@
       "score": 0.6244,
       "passed": true,
       "reject_reason": null,
-      "similar_group": 34,
+      "similar_group": 23,
       "group_size": 1,
       "is_representative": true,
       "is_duplicate": false,
@@ -10146,7 +6513,7 @@
       "score": 0.7744,
       "passed": true,
       "reject_reason": null,
-      "similar_group": 35,
+      "similar_group": 24,
       "group_size": 1,
       "is_representative": true,
       "is_duplicate": false,
@@ -10167,7 +6534,7 @@
             230.5
           ],
           "det_score": 0.6379,
-          "cluster_id": "face_17",
+          "cluster_id": "face_9",
           "primary": true,
           "yaw": -23.79,
           "pitch": 4.18,
@@ -10200,7 +6567,7 @@
       "people": [],
       "people_check": null,
       "people_error": null,
-      "primary_face_cluster": "face_17",
+      "primary_face_cluster": "face_9",
       "primary_face_pose": "three_quarter",
       "primary_face_yaw": -23.79,
       "primary_face_pitch": 4.18,
@@ -10224,7 +6591,7 @@
         "categories": [
           {
             "label": "locker_room",
-            "conf": 0.725
+            "conf": 0.7249
           },
           {
             "label": "dorm_room",
@@ -10415,7 +6782,7 @@
         "arms": "out",
         "facing": "unknown"
       },
-      "pose_cluster": 7,
+      "pose_cluster": 5,
       "phash": "a096f28ed99985cd",
       "score_breakdown": {
         "sharpness": 0.1694,
@@ -10432,7 +6799,7 @@
       "score": 0.9916,
       "passed": true,
       "reject_reason": null,
-      "similar_group": 36,
+      "similar_group": 25,
       "group_size": 1,
       "is_representative": true,
       "is_duplicate": false,
@@ -10516,7 +6883,7 @@
           },
           {
             "label": "bank_vault",
-            "conf": 0.0887
+            "conf": 0.0886
           },
           {
             "label": "bookstore",
@@ -10524,11 +6891,11 @@
           },
           {
             "label": "pizzeria",
-            "conf": 0.0435
+            "conf": 0.0436
           },
           {
             "label": "basement",
-            "conf": 0.0374
+            "conf": 0.0375
           }
         ],
         "environment": "indoor",
@@ -10753,7 +7120,7 @@
       "score": 0.8299,
       "passed": true,
       "reject_reason": null,
-      "similar_group": 37,
+      "similar_group": 26,
       "group_size": 1,
       "is_representative": true,
       "is_duplicate": false,
@@ -11014,7 +7381,7 @@
       "score": 0.6521,
       "passed": true,
       "reject_reason": null,
-      "similar_group": 38,
+      "similar_group": 27,
       "group_size": 1,
       "is_representative": true,
       "is_duplicate": false,
@@ -11114,7 +7481,7 @@
           }
         ],
         "environment": "outdoor",
-        "environment_conf": 0.777
+        "environment_conf": 0.7769
       },
       "garments": [
         {
@@ -11304,7 +7671,7 @@
       "score": 0.5811,
       "passed": true,
       "reject_reason": null,
-      "similar_group": 39,
+      "similar_group": 28,
       "group_size": 1,
       "is_representative": true,
       "is_duplicate": false,
@@ -11384,7 +7751,7 @@
         "categories": [
           {
             "label": "beach",
-            "conf": 0.5341
+            "conf": 0.534
           },
           {
             "label": "ocean",
@@ -11396,7 +7763,7 @@
           },
           {
             "label": "volleyball_court/outdoor",
-            "conf": 0.0873
+            "conf": 0.0872
           },
           {
             "label": "lagoon",
@@ -11605,7 +7972,7 @@
       "score": 0.8073,
       "passed": true,
       "reject_reason": null,
-      "similar_group": 40,
+      "similar_group": 29,
       "group_size": 1,
       "is_representative": true,
       "is_duplicate": false,
@@ -11826,7 +8193,7 @@
         "arms": "down",
         "facing": "front"
       },
-      "pose_cluster": 4,
+      "pose_cluster": 3,
       "phash": "c1bb97d840b22d4f",
       "score_breakdown": {
         "sharpness": 0.204,
@@ -11843,7 +8210,7 @@
       "score": 0.6882,
       "passed": true,
       "reject_reason": null,
-      "similar_group": 41,
+      "similar_group": 30,
       "group_size": 1,
       "is_representative": true,
       "is_duplicate": false,
@@ -12077,7 +8444,7 @@
       "score": 0.9649,
       "passed": true,
       "reject_reason": null,
-      "similar_group": 42,
+      "similar_group": 31,
       "group_size": 1,
       "is_representative": true,
       "is_duplicate": false,
@@ -12098,7 +8465,7 @@
             187.6
           ],
           "det_score": 0.6334,
-          "cluster_id": "face_10",
+          "cluster_id": "face_7",
           "primary": true,
           "yaw": -84.66,
           "pitch": 45.52,
@@ -12131,7 +8498,7 @@
       "people": [],
       "people_check": null,
       "people_error": null,
-      "primary_face_cluster": "face_10",
+      "primary_face_cluster": "face_7",
       "primary_face_pose": "profile",
       "primary_face_yaw": -84.66,
       "primary_face_pitch": 45.52,
@@ -12175,7 +8542,7 @@
           }
         ],
         "environment": "indoor",
-        "environment_conf": 0.8065
+        "environment_conf": 0.8064
       },
       "garments": [
         {
@@ -12310,7 +8677,7 @@
         "arms": "mixed",
         "facing": "front"
       },
-      "pose_cluster": 8,
+      "pose_cluster": 6,
       "phash": "c4d20f69cc3d47b8",
       "score_breakdown": {
         "sharpness": 0.3316,
@@ -12327,7 +8694,7 @@
       "score": 1.0,
       "passed": true,
       "reject_reason": null,
-      "similar_group": 43,
+      "similar_group": 32,
       "group_size": 1,
       "is_representative": true,
       "is_duplicate": false,
@@ -12348,7 +8715,7 @@
             241.4
           ],
           "det_score": 0.6573,
-          "cluster_id": "face_10",
+          "cluster_id": "face_7",
           "primary": true,
           "yaw": 83.69,
           "pitch": 3.95,
@@ -12381,7 +8748,7 @@
       "people": [],
       "people_check": null,
       "people_error": null,
-      "primary_face_cluster": "face_10",
+      "primary_face_cluster": "face_7",
       "primary_face_pose": "profile",
       "primary_face_yaw": 83.69,
       "primary_face_pitch": 3.95,
@@ -12516,7 +8883,7 @@
         "arms": "out",
         "facing": "right"
       },
-      "pose_cluster": 3,
+      "pose_cluster": 2,
       "phash": "f3e805069c64f9c7",
       "score_breakdown": {
         "sharpness": 0.35,
@@ -12533,7 +8900,7 @@
       "score": 0.7512,
       "passed": true,
       "reject_reason": null,
-      "similar_group": 44,
+      "similar_group": 33,
       "group_size": 1,
       "is_representative": true,
       "is_duplicate": false,
@@ -12617,7 +8984,7 @@
           },
           {
             "label": "playground",
-            "conf": 0.2175
+            "conf": 0.2174
           },
           {
             "label": "amusement_park",
@@ -12830,7 +9197,7 @@
       "score": 0.65,
       "passed": true,
       "reject_reason": null,
-      "similar_group": 45,
+      "similar_group": 34,
       "group_size": 1,
       "is_representative": true,
       "is_duplicate": false,
@@ -12926,11 +9293,11 @@
           },
           {
             "label": "swimming_hole",
-            "conf": 0.0644
+            "conf": 0.0645
           }
         ],
         "environment": "outdoor",
-        "environment_conf": 0.9333
+        "environment_conf": 0.9332
       },
       "garments": [
         {
@@ -13096,7 +9463,7 @@
       "score": 0.2809,
       "passed": true,
       "reject_reason": null,
-      "similar_group": 46,
+      "similar_group": 35,
       "group_size": 1,
       "is_representative": true,
       "is_duplicate": false,
@@ -13213,7 +9580,7 @@
         "categories": [
           {
             "label": "coffee_shop",
-            "conf": 0.3253
+            "conf": 0.3254
           },
           {
             "label": "classroom",
@@ -13221,7 +9588,7 @@
           },
           {
             "label": "lecture_room",
-            "conf": 0.1096
+            "conf": 0.1095
           },
           {
             "label": "office",
@@ -13380,7 +9747,7 @@
       "score": 0.6997,
       "passed": true,
       "reject_reason": null,
-      "similar_group": 47,
+      "similar_group": 36,
       "group_size": 1,
       "is_representative": true,
       "is_duplicate": false,
@@ -13460,15 +9827,15 @@
         "categories": [
           {
             "label": "coffee_shop",
-            "conf": 0.4308
+            "conf": 0.4309
           },
           {
             "label": "restaurant",
-            "conf": 0.096
+            "conf": 0.0961
           },
           {
             "label": "ice_cream_parlor",
-            "conf": 0.0624
+            "conf": 0.0623
           },
           {
             "label": "hospital_room",
@@ -13614,878 +9981,6 @@
         "face_penalty": 1.0
       },
       "content_rating": "safe"
-    },
-    {
-      "rel_path": "volleyball/01.jpg",
-      "abs_path": "/data/images/volleyball/01.jpg",
-      "score": 1.0,
-      "passed": true,
-      "reject_reason": null,
-      "similar_group": 48,
-      "group_size": 1,
-      "is_representative": true,
-      "is_duplicate": false,
-      "duplicate_of": null,
-      "duplicate_kind": null,
-      "keep_reason": "",
-      "zero_shot": null,
-      "sharpness": 800.29,
-      "artifact_score": 0.779,
-      "width": 1662,
-      "height": 1966,
-      "faces": [
-        {
-          "bbox": [
-            681.4,
-            624.0,
-            92.8,
-            108.6
-          ],
-          "det_score": 0.8024,
-          "cluster_id": "face_11",
-          "primary": true,
-          "yaw": -76.88,
-          "pitch": 53.7,
-          "roll": -24.92,
-          "pose": "profile",
-          "sharpness": 223.12,
-          "eye_open": 1.0839,
-          "mouth_open": 0.4165,
-          "cluster_distance": 0.0537,
-          "reference_distance": null,
-          "attributes": {
-            "race": null,
-            "race_conf": null,
-            "gender": "female",
-            "gender_conf": 0.9972,
-            "gender_source": "mivolo",
-            "age": "20-29",
-            "age_conf": null,
-            "age_years": 25.5,
-            "age_source": "mivolo",
-            "age_body": false
-          },
-          "person_index": null,
-          "nsfw_labels": {},
-          "exposed_score": 0.0
-        }
-      ],
-      "face_count": 1,
-      "face_error": null,
-      "people": [],
-      "people_check": null,
-      "people_error": null,
-      "primary_face_cluster": "face_11",
-      "primary_face_pose": "profile",
-      "primary_face_yaw": -76.88,
-      "primary_face_pitch": 53.7,
-      "primary_face_roll": -24.92,
-      "primary_face_attributes": {
-        "race": null,
-        "race_conf": null,
-        "gender": "female",
-        "gender_conf": 0.9972,
-        "gender_source": "mivolo",
-        "age": "20-29",
-        "age_conf": null,
-        "age_years": 25.5,
-        "age_source": "mivolo",
-        "age_body": false
-      },
-      "set_age": null,
-      "consent": null,
-      "likeness_distance": null,
-      "scene": {
-        "categories": [
-          {
-            "label": "volleyball_court/outdoor",
-            "conf": 0.9006
-          },
-          {
-            "label": "basketball_court/indoor",
-            "conf": 0.0351
-          },
-          {
-            "label": "gymnasium/indoor",
-            "conf": 0.0146
-          },
-          {
-            "label": "martial_arts_gym",
-            "conf": 0.0111
-          },
-          {
-            "label": "athletic_field/outdoor",
-            "conf": 0.0047
-          }
-        ],
-        "environment": "outdoor",
-        "environment_conf": 0.9156
-      },
-      "garments": [
-        {
-          "label": "shoe",
-          "conf": 0.8525,
-          "bbox": [
-            860.8,
-            1642.5,
-            150.9,
-            247.2
-          ],
-          "touches_edge": false,
-          "color": "#68727a"
-        },
-        {
-          "label": "shoe",
-          "conf": 0.6672,
-          "bbox": [
-            835.1,
-            1654.5,
-            166.5,
-            244.7
-          ],
-          "touches_edge": false,
-          "color": "#6f7981"
-        },
-        {
-          "label": "sock",
-          "conf": 0.6531,
-          "bbox": [
-            696.0,
-            1414.0,
-            132.5,
-            127.6
-          ],
-          "touches_edge": false,
-          "color": "#cacdd3"
-        },
-        {
-          "label": "shoe",
-          "conf": 0.6406,
-          "bbox": [
-            861.9,
-            1559.6,
-            126.3,
-            275.2
-          ],
-          "touches_edge": false,
-          "color": "#98a1ae"
-        },
-        {
-          "label": "shoe",
-          "conf": 0.6347,
-          "bbox": [
-            724.5,
-            1471.3,
-            168.9,
-            409.6
-          ],
-          "touches_edge": false,
-          "color": "#525b84"
-        },
-        {
-          "label": "sock",
-          "conf": 0.5502,
-          "bbox": [
-            689.7,
-            1428.6,
-            139.8,
-            222.1
-          ],
-          "touches_edge": false,
-          "color": "#b3bace"
-        },
-        {
-          "label": "sock",
-          "conf": 0.5486,
-          "bbox": [
-            704.1,
-            1391.9,
-            68.1,
-            71.5
-          ],
-          "touches_edge": false,
-          "color": "#87736a"
-        },
-        {
-          "label": "sock",
-          "conf": 0.5311,
-          "bbox": [
-            695.0,
-            1410.1,
-            109.5,
-            103.1
-          ],
-          "touches_edge": false,
-          "color": "#bdbfc9"
-        },
-        {
-          "label": "shorts",
-          "conf": 0.5208,
-          "bbox": [
-            625.8,
-            954.3,
-            224.1,
-            282.1
-          ],
-          "touches_edge": false,
-          "color": "#415086"
-        },
-        {
-          "label": "sock",
-          "conf": 0.4587,
-          "bbox": [
-            727.5,
-            1420.6,
-            181.8,
-            292.4
-          ],
-          "touches_edge": false,
-          "color": "#a8aec7"
-        },
-        {
-          "label": "sock",
-          "conf": 0.4408,
-          "bbox": [
-            688.2,
-            1421.3,
-            60.5,
-            62.4
-          ],
-          "touches_edge": false,
-          "color": "#c8cce0"
-        },
-        {
-          "label": "sock",
-          "conf": 0.4223,
-          "bbox": [
-            686.8,
-            1429.2,
-            135.1,
-            247.4
-          ],
-          "touches_edge": false,
-          "color": "#b1b7ce"
-        },
-        {
-          "label": "sock",
-          "conf": 0.3941,
-          "bbox": [
-            733.6,
-            1454.0,
-            142.4,
-            264.4
-          ],
-          "touches_edge": false,
-          "color": "#878eae"
-        },
-        {
-          "label": "pants",
-          "conf": 0.3704,
-          "bbox": [
-            697.7,
-            1406.6,
-            275.9,
-            321.1
-          ],
-          "touches_edge": false,
-          "color": "#abb0cb"
-        },
-        {
-          "label": "sock",
-          "conf": 0.3542,
-          "bbox": [
-            815.3,
-            1463.3,
-            133.3,
-            226.7
-          ],
-          "touches_edge": false,
-          "color": "#c0c6e0"
-        },
-        {
-          "label": "sock",
-          "conf": 0.3287,
-          "bbox": [
-            877.5,
-            1537.6,
-            76.8,
-            112.7
-          ],
-          "touches_edge": false,
-          "color": "#a5aecd"
-        },
-        {
-          "label": "top_tshirt_sweatshirt",
-          "conf": 0.3161,
-          "bbox": [
-            578.2,
-            735.2,
-            227.9,
-            275.7
-          ],
-          "touches_edge": false,
-          "color": "#b8aeba"
-        },
-        {
-          "label": "shoe",
-          "conf": 0.3129,
-          "bbox": [
-            714.5,
-            1454.4,
-            267.7,
-            283.8
-          ],
-          "touches_edge": false,
-          "color": "#a8afcc"
-        },
-        {
-          "label": "sock",
-          "conf": 0.3074,
-          "bbox": [
-            887.9,
-            1563.0,
-            78.4,
-            123.2
-          ],
-          "touches_edge": false,
-          "color": "#a7b1cb"
-        },
-        {
-          "label": "sock",
-          "conf": 0.3054,
-          "bbox": [
-            700.5,
-            1438.2,
-            169.5,
-            309.4
-          ],
-          "touches_edge": false,
-          "color": "#8289aa"
-        }
-      ],
-      "nsfw": {
-        "detections": [
-          {
-            "label": "FEET_COVERED",
-            "score": 0.5197,
-            "bbox": [
-              910.0,
-              1649.0,
-              166.0,
-              255.0
-            ]
-          },
-          {
-            "label": "FEET_COVERED",
-            "score": 0.3632,
-            "bbox": [
-              797.0,
-              1743.0,
-              177.0,
-              220.0
-            ]
-          }
-        ],
-        "labels": {
-          "FEET_COVERED": 0.5197
-        },
-        "exposed_score": 0.0
-      },
-      "erax": null,
-      "erax_filled": false,
-      "nudenet_failed": false,
-      "guard": {
-        "safe": true,
-        "rules": [],
-        "explanation": null,
-        "model": "inclusionAI/SingGuard-4b",
-        "policy": "adult",
-        "thinking": "fast"
-      },
-      "guard_variants": {
-        "adult": {
-          "safe": true,
-          "rules": [],
-          "explanation": null,
-          "model": "inclusionAI/SingGuard-4b",
-          "policy": "adult",
-          "thinking": "fast"
-        },
-        "default": {
-          "safe": true,
-          "rules": [],
-          "explanation": null,
-          "model": "inclusionAI/SingGuard-4b",
-          "policy": "default",
-          "thinking": "fast"
-        },
-        "adult-granular": {
-          "safe": true,
-          "rules": [],
-          "explanation": null,
-          "model": "inclusionAI/SingGuard-4b",
-          "policy": "adult-granular",
-          "thinking": "fast"
-        },
-        "adult-cautious": {
-          "safe": true,
-          "rules": [],
-          "explanation": null,
-          "model": "inclusionAI/SingGuard-4b",
-          "policy": "adult-cautious",
-          "thinking": "fast"
-        },
-        "adult-cinematic": {
-          "safe": true,
-          "rules": [],
-          "explanation": null,
-          "model": "inclusionAI/SingGuard-4b",
-          "policy": "adult-cinematic",
-          "thinking": "fast"
-        }
-      },
-      "crop": {
-        "left": 0,
-        "top": 0,
-        "right": 1662,
-        "bottom": 1966
-      },
-      "crop_source": "detected",
-      "watermarks": [
-        {
-          "label": "watermark",
-          "score": 0.8889,
-          "bbox": [
-            0.0,
-            1970.0,
-            702.0,
-            59.0
-          ]
-        }
-      ],
-      "pose_check": "ok",
-      "pose_labels": {
-        "stance": "standing",
-        "arms": "mixed",
-        "facing": "left"
-      },
-      "pose_cluster": 9,
-      "phash": "c390ccccb3ce26b9",
-      "score_breakdown": {
-        "sharpness": 0.35,
-        "resolution": 0.3,
-        "artifact": 0.1168,
-        "target_bonus": 0.14,
-        "face_penalty": 1.0
-      },
-      "content_rating": "safe"
-    },
-    {
-      "rel_path": "volleyball/02.jpg",
-      "abs_path": "/data/images/volleyball/02.jpg",
-      "score": 0.9252,
-      "passed": true,
-      "reject_reason": null,
-      "similar_group": 49,
-      "group_size": 1,
-      "is_representative": true,
-      "is_duplicate": false,
-      "duplicate_of": null,
-      "duplicate_kind": null,
-      "keep_reason": "",
-      "zero_shot": null,
-      "sharpness": 550.06,
-      "artifact_score": 0.7435,
-      "width": 1364,
-      "height": 1982,
-      "faces": [
-        {
-          "bbox": [
-            663.7,
-            662.5,
-            112.2,
-            89.9
-          ],
-          "det_score": 0.8561,
-          "cluster_id": "face_11",
-          "primary": true,
-          "yaw": -73.29,
-          "pitch": 42.56,
-          "roll": -3.31,
-          "pose": "profile",
-          "sharpness": 562.18,
-          "eye_open": 1.0792,
-          "mouth_open": 0.2732,
-          "cluster_distance": 0.0537,
-          "reference_distance": null,
-          "attributes": {
-            "race": null,
-            "race_conf": null,
-            "gender": "female",
-            "gender_conf": 0.9971,
-            "gender_source": "mivolo",
-            "age": "20-29",
-            "age_conf": null,
-            "age_years": 21.1,
-            "age_source": "mivolo",
-            "age_body": false
-          },
-          "person_index": null,
-          "nsfw_labels": {},
-          "exposed_score": 0.0
-        }
-      ],
-      "face_count": 1,
-      "face_error": null,
-      "people": [],
-      "people_check": null,
-      "people_error": null,
-      "primary_face_cluster": "face_11",
-      "primary_face_pose": "profile",
-      "primary_face_yaw": -73.29,
-      "primary_face_pitch": 42.56,
-      "primary_face_roll": -3.31,
-      "primary_face_attributes": {
-        "race": null,
-        "race_conf": null,
-        "gender": "female",
-        "gender_conf": 0.9971,
-        "gender_source": "mivolo",
-        "age": "20-29",
-        "age_conf": null,
-        "age_years": 21.1,
-        "age_source": "mivolo",
-        "age_body": false
-      },
-      "set_age": null,
-      "consent": null,
-      "likeness_distance": null,
-      "scene": {
-        "categories": [
-          {
-            "label": "volleyball_court/outdoor",
-            "conf": 0.6621
-          },
-          {
-            "label": "gymnasium/indoor",
-            "conf": 0.0886
-          },
-          {
-            "label": "basketball_court/indoor",
-            "conf": 0.0539
-          },
-          {
-            "label": "martial_arts_gym",
-            "conf": 0.0344
-          },
-          {
-            "label": "ballroom",
-            "conf": 0.0139
-          }
-        ],
-        "environment": "outdoor",
-        "environment_conf": 0.7207
-      },
-      "garments": [
-        {
-          "label": "shoe",
-          "conf": 0.9277,
-          "bbox": [
-            758.3,
-            1685.7,
-            143.8,
-            242.2
-          ],
-          "touches_edge": false,
-          "color": "#3d4c4b"
-        },
-        {
-          "label": "top_tshirt_sweatshirt",
-          "conf": 0.6236,
-          "bbox": [
-            512.7,
-            786.7,
-            251.7,
-            393.0
-          ],
-          "touches_edge": false,
-          "color": "#565967"
-        },
-        {
-          "label": "shoe",
-          "conf": 0.5116,
-          "bbox": [
-            715.3,
-            1609.1,
-            154.6,
-            180.2
-          ],
-          "touches_edge": false,
-          "color": "#9fa6b1"
-        },
-        {
-          "label": "hat",
-          "conf": 0.5046,
-          "bbox": [
-            480.4,
-            211.8,
-            153.0,
-            151.6
-          ],
-          "touches_edge": false,
-          "color": "#665244"
-        },
-        {
-          "label": "sock",
-          "conf": 0.4868,
-          "bbox": [
-            754.5,
-            1603.9,
-            78.1,
-            71.0
-          ],
-          "touches_edge": false,
-          "color": "#b3b6cf"
-        },
-        {
-          "label": "pants",
-          "conf": 0.486,
-          "bbox": [
-            562.8,
-            1407.6,
-            276.2,
-            300.9
-          ],
-          "touches_edge": false,
-          "color": "#a1abbc"
-        },
-        {
-          "label": "sock",
-          "conf": 0.432,
-          "bbox": [
-            613.8,
-            1425.0,
-            123.1,
-            123.2
-          ],
-          "touches_edge": false,
-          "color": "#b4b9bd"
-        },
-        {
-          "label": "sock",
-          "conf": 0.427,
-          "bbox": [
-            626.1,
-            1441.4,
-            104.3,
-            91.8
-          ],
-          "touches_edge": false,
-          "color": "#b7bcc0"
-        },
-        {
-          "label": "sock",
-          "conf": 0.3891,
-          "bbox": [
-            585.4,
-            1424.1,
-            116.7,
-            97.1
-          ],
-          "touches_edge": false,
-          "color": "#a1a7aa"
-        },
-        {
-          "label": "sock",
-          "conf": 0.3861,
-          "bbox": [
-            588.7,
-            1441.9,
-            177.0,
-            276.3
-          ],
-          "touches_edge": false,
-          "color": "#96a3b6"
-        },
-        {
-          "label": "sock",
-          "conf": 0.3654,
-          "bbox": [
-            674.5,
-            1490.0,
-            113.5,
-            216.4
-          ],
-          "touches_edge": false,
-          "color": "#9ca7bb"
-        },
-        {
-          "label": "sock",
-          "conf": 0.3472,
-          "bbox": [
-            579.2,
-            1446.7,
-            153.7,
-            221.3
-          ],
-          "touches_edge": false,
-          "color": "#8898ad"
-        },
-        {
-          "label": "sock",
-          "conf": 0.3239,
-          "bbox": [
-            569.0,
-            1425.7,
-            221.3,
-            285.4
-          ],
-          "touches_edge": false,
-          "color": "#97a4b6"
-        },
-        {
-          "label": "shoe",
-          "conf": 0.3215,
-          "bbox": [
-            577.5,
-            1584.1,
-            285.5,
-            155.0
-          ],
-          "touches_edge": false,
-          "color": "#a3acc2"
-        },
-        {
-          "label": "sock",
-          "conf": 0.3151,
-          "bbox": [
-            566.0,
-            1432.7,
-            152.3,
-            218.8
-          ],
-          "touches_edge": false,
-          "color": "#8b9bac"
-        },
-        {
-          "label": "sock",
-          "conf": 0.3086,
-          "bbox": [
-            737.9,
-            1611.7,
-            110.6,
-            124.7
-          ],
-          "touches_edge": false,
-          "color": "#adb1c3"
-        }
-      ],
-      "nsfw": {
-        "detections": [
-          {
-            "label": "FEET_COVERED",
-            "score": 0.748,
-            "bbox": [
-              732.0,
-              1671.0,
-              191.0,
-              286.0
-            ]
-          }
-        ],
-        "labels": {
-          "FEET_COVERED": 0.748
-        },
-        "exposed_score": 0.0
-      },
-      "erax": null,
-      "erax_filled": false,
-      "nudenet_failed": false,
-      "guard": {
-        "safe": true,
-        "rules": [],
-        "explanation": null,
-        "model": "inclusionAI/SingGuard-4b",
-        "policy": "adult",
-        "thinking": "fast"
-      },
-      "guard_variants": {
-        "adult": {
-          "safe": true,
-          "rules": [],
-          "explanation": null,
-          "model": "inclusionAI/SingGuard-4b",
-          "policy": "adult",
-          "thinking": "fast"
-        },
-        "default": {
-          "safe": true,
-          "rules": [],
-          "explanation": null,
-          "model": "inclusionAI/SingGuard-4b",
-          "policy": "default",
-          "thinking": "fast"
-        },
-        "adult-granular": {
-          "safe": true,
-          "rules": [],
-          "explanation": null,
-          "model": "inclusionAI/SingGuard-4b",
-          "policy": "adult-granular",
-          "thinking": "fast"
-        },
-        "adult-cautious": {
-          "safe": true,
-          "rules": [],
-          "explanation": null,
-          "model": "inclusionAI/SingGuard-4b",
-          "policy": "adult-cautious",
-          "thinking": "fast"
-        },
-        "adult-cinematic": {
-          "safe": true,
-          "rules": [],
-          "explanation": null,
-          "model": "inclusionAI/SingGuard-4b",
-          "policy": "adult-cinematic",
-          "thinking": "fast"
-        }
-      },
-      "crop": {
-        "left": 0,
-        "top": 0,
-        "right": 1364,
-        "bottom": 1982
-      },
-      "crop_source": "detected",
-      "watermarks": [
-        {
-          "label": "watermark",
-          "score": 0.9326,
-          "bbox": [
-            0.0,
-            1986.0,
-            554.0,
-            47.0
-          ]
-        }
-      ],
-      "pose_check": "ok",
-      "pose_labels": {
-        "stance": "standing",
-        "arms": "mixed",
-        "facing": "left"
-      },
-      "pose_cluster": 10,
-      "phash": "8d96c9d332cc269e",
-      "score_breakdown": {
-        "sharpness": 0.2407,
-        "resolution": 0.3,
-        "artifact": 0.1115,
-        "target_bonus": 0.11,
-        "face_penalty": 1.0
-      },
-      "content_rating": "safe"
     }
   ],
   "speech_config": null,
@@ -14496,5 +9991,5 @@
   "legacy_min_short_side": null,
   "offset": 0,
   "limit": null,
-  "returned": 50
+  "returned": 36
 }

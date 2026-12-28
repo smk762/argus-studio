@@ -10,8 +10,8 @@ import { Tooltip } from "@/components/Tooltip";
 
 /**
  * Ask the atlas host to fetch OSM layers for the AOI (`POST /osm`). The form stays
- * visible on a host without `ATLAS_ALLOW_OSM=1`, with the reason it is inert.
- * The result is an extract under ATLAS_DEM_DIR, so the parent reloads `/inputs`.
+ * visible on a host without `ARGUS_ATLAS_ALLOW_OSM=1`, with the reason it is inert.
+ * The result is an extract under ARGUS_ATLAS_DEM_DIR, so the parent reloads `/inputs`.
  */
 export function OsmFetch({
   bbox,
@@ -44,7 +44,7 @@ export function OsmFetch({
       ? capabilityReason(canGdal, "GDAL is missing on this host, and it splits the extract into layers.")
       : capabilityReason(
           canOsm,
-          "Fetching OSM from the server is off on this host. Set ATLAS_ALLOW_OSM=1 to enable it, or fetch with the argus-atlas osm command into ATLAS_DEM_DIR.",
+          "Fetching OSM from the server is off on this host. Set ARGUS_ATLAS_ALLOW_OSM=1 to enable it, or fetch with the argus-atlas osm command into ARGUS_ATLAS_DEM_DIR.",
         );
   const sealed = canOsm === false || canGdal === false;
 

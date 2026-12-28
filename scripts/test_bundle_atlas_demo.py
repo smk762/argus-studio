@@ -7,6 +7,7 @@ tests cover what the script does around it, not the sidecar contract.
 from __future__ import annotations
 
 import importlib.util
+import subprocess
 import sys
 import types
 from pathlib import Path
@@ -116,3 +117,18 @@ def test_writes_a_first_bundle(bundle, tmp_path: Path) -> None:
     out = tmp_path / "public" / "demo" / "atlas"
     bundle("--job", str(job(tmp_path)), "--out", str(out))
     assert (out / "jobs.json").is_file()
+
+
+def test_a_hung_image_conversion_times_out(bundle, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    # Audit pack-argus-studio-195dbdb0f0: `magick` was waited on forever.
+    out = old_bundle(tmp_path)
+    monkeypatch.setattr(Sidecar, "controls", {"hillshade": types.SimpleNamespace(path="hillshade.png")})
+
+    def hang(cmd: list[str], *, timeout: float | None = None, **_: object) -> None:
+        assert timeout is not None, "waited on with no timeout"
+        raise subprocess.TimeoutExpired(cmd, timeout)
+
+    monkeypatch.setattr(subprocess, "run", hang)
+    with pytest.raises(subprocess.TimeoutExpired):
+        bundle("--job", str(job(tmp_path)), "--out", str(out))
+    assert (out / "jobs.json").read_text() == "old"

@@ -1,8 +1,15 @@
 /**
  * Thin client for the argus-darkroom API (:8106): guarded image generation.
- * Wire shapes follow darkroom's record_version 1.0, ported from argus-safelight's
- * `types.ts`; when darkroom's record changes, change this file and
- * `lib/darkroom/fixture/`.
+ * The record's types are built from `@/lib/generated/darkroom`, generated from
+ * darkroom's pinned wire schema. That schema marks every field with a default
+ * as optional, though darkroom always sends them, so {@link Filled} names the
+ * ones this app reads without a check; the rest stay optional. `@/lib/wire`
+ * fails typecheck if a type here stops fitting the schema. A change to the
+ * record also needs `lib/darkroom/fixture/`.
+ *
+ * Darkroom's schema covers the record only. Health, policies, models, requests,
+ * pre-flight, purge and the stream's events are not in it, so they are written
+ * by hand below from its server.
  *
  * The browser decides nothing here. Outcome, cell states, blur and the fired
  * rule all come from the record, and an image is fetched by record id only.
@@ -12,143 +19,86 @@ import { asError } from "@/lib/apiError";
 import { capabilityOf, healthMemo, requireCapability, type Capability } from "@/lib/capabilities";
 import { spendConfirmation, type Confirmed } from "@/lib/confirmed";
 import { darkroomUrl } from "@/lib/curatorEnv";
+import type * as Wire from "@/lib/generated/darkroom";
 import { readSseFrames } from "@/lib/sse";
+import type { Filled } from "@/lib/wire";
 
-export type Outcome = "refused" | "passed" | "review" | "deleted" | "omitted" | "failed";
+export type Outcome = Wire.GenerationRecord["outcome"];
 export const OUTCOMES: readonly Outcome[] = ["passed", "review", "deleted", "omitted", "refused", "failed"];
 
-export type Mode = "sfw" | "nsfw";
-export type ScanContext = "isolated" | "with_prompt";
+export type Mode = Wire.RequestRecord["mode"];
+export type ScanContext = keyof Wire.ScanCells;
 export const SCAN_CONTEXTS: readonly ScanContext[] = ["isolated", "with_prompt"];
 
 export type ThinkingMode = "fast" | "fast-slow" | "slow" | "cascade";
 export const THINKING_MODES: readonly ThinkingMode[] = ["fast", "fast-slow", "slow", "cascade"];
 
-export type CellState = "safe" | "flagged" | "illegal" | "unchecked";
+export type CellState = Wire.Cell["state"];
 
-/** SingGuard's verdict, as argus-cortex records it, plus the cascade's fast pass when the server reports one. */
-export interface GuardResult {
-  safe: boolean;
-  /** The rules that fired, as the policy names them ("H. Non-Consensual Sexual Content"); empty when safe. */
-  rules: string[];
-  explanation: string | null;
-  model: string | null;
-  thinking: ThinkingMode | string | null;
-  fast_verdict?: "safe" | "unsafe" | null;
-  fast_rule?: string | null;
-}
+/** SingGuard's verdict, as argus-cortex records it. `rules` are the ones that fired, as the policy names them; empty when safe. */
+export type GuardResult = Filled<Wire.GuardResult, "rules" | "explanation" | "model" | "thinking">;
 
 /** One policy × one context. The state is darkroom's classification; the browser does not redo it. */
-export interface Cell {
-  state: CellState;
-  result: GuardResult | null;
-  error: string | null;
-}
+export type Cell = Filled<Omit<Wire.Cell, "result">, "error"> & { result: GuardResult | null };
 
-export interface ScanPair {
-  isolated: Cell;
-  with_prompt: Cell;
-}
+export type ScanPair = Record<ScanContext, Cell>;
 
-export interface ModelRef {
-  name: string;
-  sha256: string;
-}
+export type ModelRef = Wire.ModelRef;
 
-export interface LoRARef extends ModelRef {
-  weight: number;
-  /** The words the request supplied for this LoRA, already in the final prompt. Older records have none. */
-  trigger_words?: string[];
-}
+/** `trigger_words`: the words the request supplied for this LoRA, already in the final prompt. Older records have none. */
+export type LoRARef = Filled<Wire.LoRARef, "weight">;
 
-export interface SamplingParams {
-  sampler: string;
-  scheduler: string;
-  steps: number;
-  cfg: number;
-  clip_skip: number;
-  width: number;
-  height: number;
-}
+export type SamplingParams = Filled<Wire.SamplingParams, "clip_skip">;
 
-export interface RecordRequest {
-  mode: Mode;
-  user_prompt: string;
-  expanded_prompt: string | null;
-  final_prompt: string;
-  negative_prompt: string;
-  expansion: { model: string; system_prompt_sha256: string } | null;
-  /** Null on a record refused in pre-flight unless the request held a seed: none was drawn. */
-  seed: number | null;
-  /** This and the fields below are null on a record refused in pre-flight: nothing was resolved or hashed. `loras` is empty. */
-  sampling: SamplingParams | null;
-  checkpoint: ModelRef | null;
-  vae: ModelRef | null;
-  loras: LoRARef[];
-  workflow_sha256: string | null;
-  engine: string;
-  engine_version: string | null;
-}
+/**
+ * On a record refused in pre-flight nothing was resolved or hashed: `sampling`, `checkpoint`, `vae`, the workflow
+ * hash and the engine version are null, `loras` is empty, and `seed` is null unless the request held one.
+ */
+export type RecordRequest = Filled<
+  Omit<Wire.RequestRecord, "loras" | "sampling">,
+  | "expanded_prompt"
+  | "negative_prompt"
+  | "expansion"
+  | "seed"
+  | "checkpoint"
+  | "vae"
+  | "workflow_sha256"
+  | "engine"
+  | "engine_version"
+> & { loras: LoRARef[]; sampling: SamplingParams | null };
 
-export interface NudeNetBlock {
-  /** Null when NudeNet did not answer (an NSFW record keeps the block with blur on). */
-  exposed_score: number | null;
-  labels: Record<string, number>;
-  threshold: number;
-  blur: boolean;
-}
+/** `exposed_score` is null when NudeNet did not answer (an NSFW record keeps the block with blur on). */
+export type NudeNetBlock = Filled<Wire.NudeNetRecord, "labels">;
 
 /** A tool's estimate from a face. Shown only as "MiVOLO estimate", never as an age. */
-export interface AgeFace {
-  age_estimate_years: number;
-  bbox: [number, number, number, number];
-}
+export type AgeFace = Wire.FaceAge;
 
-export interface AgeBlock {
-  source: "mivolo" | string;
-  faces: AgeFace[];
-  minor_exposed: boolean;
-}
+export type AgeBlock = Filled<Wire.AgeRecord, "source" | "faces" | "minor_exposed">;
 
-export interface GuardBlock {
-  enforcing_policy: string;
-  advisory_policies: string[];
-  thinking: ThinkingMode | string;
+/** `scans` is empty for refused and failed records. */
+export type GuardBlock = Filled<
+  Omit<Wire.GuardRecord, "preflight" | "scans" | "nudenet" | "age">,
+  "advisory_policies"
+> & {
   preflight: Record<string, Cell>;
-  /** Empty for refused and failed records. */
   scans: Record<string, ScanPair>;
   nudenet: NudeNetBlock | null;
   age: AgeBlock | null;
-}
+};
 
-export interface ImageBlock {
-  sha256: string;
-  phash: string;
-  width: number;
-  height: number;
-  /** Only when passed or review and not removed by the user. The browser never uses it; images load by id. */
-  path: string | null;
-}
+/** `path` is set only when passed or review and not removed by the user. The browser never uses it; images load by id. */
+export type ImageBlock = Filled<Wire.ImageRecord, "path">;
 
-export interface GenerationRecord {
-  record_version: string;
-  id: string;
-  created_at: string;
-  darkroom_version: string;
-  outcome: Outcome;
-  /**
-   * Refused, deleted and review records join every reason with ", ": `policy:letter` codes, and for a deletion
-   * "minor-exposed" and "unchecked" ("adult-granular:A, minor-exposed"). Read those with `reasonParts`. Otherwise
-   * "unchecked", "sfw-exposed", "sfw-unchecked", the generation error, or null.
-   */
-  outcome_reason: string | null;
-  critical: boolean;
-  removed_at: string | null;
-  request: RecordRequest;
-  guard: GuardBlock;
-  /** Null for refused and failed records: nothing was rendered. */
-  image: ImageBlock | null;
-}
+/**
+ * `outcome_reason`: refused, deleted and review records join every reason with ", ": `policy:letter` codes, and for a
+ * deletion "minor-exposed" and "unchecked" ("adult-granular:A, minor-exposed"). Read those with `reasonParts`.
+ * Otherwise "unchecked", "sfw-exposed", "sfw-unchecked", the generation error, or null. `image` is null for refused
+ * and failed records: nothing was rendered.
+ */
+export type GenerationRecord = Filled<
+  Omit<Wire.GenerationRecord, "request" | "guard" | "image">,
+  "record_version" | "created_at" | "outcome_reason" | "critical" | "removed_at"
+> & { request: RecordRequest; guard: GuardBlock; image: ImageBlock | null };
 
 export interface Health {
   version: string;
@@ -249,7 +199,8 @@ export interface PreflightRefusal {
 
 export interface PreflightWarning {
   policy: string;
-  rule: string;
+  /** Null when SingGuard called the prompt unsafe without naming a rule. */
+  rule: string | null;
   explanation: string | null;
 }
 

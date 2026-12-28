@@ -231,19 +231,26 @@ export class RunActiveRefused extends RunInProgress {
   }
 }
 
+const ACTIVE_STATUSES: readonly Wire.ActiveRun["status"][] = ["running", "succeeded", "failed", "cancelled"];
+
 /**
  * The run named by a `run_active` 409 body, or null for any other body (an
  * Idempotency-Key 409 has no `code`; a proxy's page is not JSON at all).
- * Hand-checked because forge's `RunActiveError` is not in the pinned schema
- * yet: switch to `Wire.RunActiveError` once the forge pin moves past
- * argus-forge#62.
+ * The shape is the pinned `Wire.RunActiveError` (argus-forge#62).
  */
 function activeRunIdOf(body: unknown): string | null {
-  if (typeof body !== "object" || body === null) return null;
-  const { code, active_run } = body as { code?: unknown; active_run?: unknown };
-  if (code !== "run_active" || typeof active_run !== "object" || active_run === null) return null;
-  const runId = (active_run as { run_id?: unknown }).run_id;
-  return typeof runId === "string" && runId ? runId : null;
+  if (!isRunActiveError(body)) return null;
+  return body.active_run.run_id;
+}
+
+function isRunActiveError(body: unknown): body is Wire.RunActiveError {
+  if (typeof body !== "object" || body === null) return false;
+  const rec = body as { code?: unknown; detail?: unknown; active_run?: unknown };
+  if (rec.code !== "run_active" || typeof rec.detail !== "string") return false;
+  const active = rec.active_run;
+  if (typeof active !== "object" || active === null) return false;
+  const run = active as { run_id?: unknown; status?: unknown };
+  return typeof run.run_id === "string" && run.run_id.length > 0 && ACTIVE_STATUSES.some((status) => status === run.status);
 }
 
 /** Request header that makes a retried `POST /run` return the run it already started (argus-forge#61). */

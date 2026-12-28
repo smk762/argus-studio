@@ -1,9 +1,9 @@
 ---
-status: accepted
+status: superseded
 date: 2026-11-07
 deciders: [smk762]
 supersedes: []
-superseded-by: []
+superseded-by: [17]
 tags: [safety, curator, darkroom, config]
 ---
 

@@ -8,6 +8,10 @@ name: Wire schema drift
 # `chore/wire-sync` into dev. If they fail, the schema changed in a way Studio's
 # code must follow: open or update one issue instead, naming the run.
 #
+# A package with a recorded demo sample (schema/demo.json) is never pulled here:
+# its pin moves with a re-recording, which needs a GPU host, and it must not hold
+# the other packages back (ADR 0019). The recordings job reports it.
+#
 # A PR opened with GITHUB_TOKEN does not trigger other workflows, so ci.yml will
 # not run on it by itself: close and reopen it, or push to the branch, to run it.
 # The handbook's docs-drift job (smk762/argus-handbook) does the same for docs.
@@ -53,8 +57,23 @@ jobs:
               exit 1
             fi
             if [ "$head" != "$recorded" ]; then
+              note=""
+              # A recorded package with a wire pin: say when its schema changed, since Studio's types for it
+              # then stay behind until the re-recording (the drift job leaves this pin alone, ADR 0019).
+              if jq -e --arg n "$name" 'has($n)' frontend/schema/pins.json >/dev/null; then
+                path=$(jq -r ".[\"$name\"].path // \"schema/$name-wire.schema.json\"" frontend/schema/pins.json)
+                pinned=$(jq -r ".[\"$name\"].sha256" frontend/schema/pins.json)
+                # Hash only what was downloaded: a failed fetch hashed as empty would read as a schema change.
+                if ! curl -sSfL --retry 3 -o "$RUNNER_TEMP/$name.schema.json" "https://raw.githubusercontent.com/$repo/$head/$path"; then
+                  echo "::error::could not download $repo@${head:0:9}:$path to compare with its pin"
+                  exit 1
+                fi
+                if [ "$(sha256sum "$RUNNER_TEMP/$name.schema.json" | cut -d' ' -f1)" != "$pinned" ]; then
+                  note=". **Its wire schema changed**, so Studio's types for it stay behind until it is re-recorded"
+                fi
+              fi
               behind="$behind
-          - $repo: recorded at $version (\`${recorded:0:7}\`), dev is now \`${head:0:7}\` ([diff](https://github.com/$repo/compare/$recorded...$head))"
+          - $repo: recorded at $version (\`${recorded:0:7}\`), dev is now \`${head:0:7}\` ([diff](https://github.com/$repo/compare/$recorded...$head))$note"
             fi
           done
           title="Demo recordings behind dev"
@@ -100,6 +119,10 @@ jobs:
         run: |
           moved=""
           for name in $(jq -r 'keys_unsorted[]' schema/pins.json); do
+            if jq -e --arg n "$name" 'has($n)' schema/demo.json >/dev/null; then
+              echo "$name: has a recorded demo sample, so its pin moves only with a re-recording"
+              continue
+            fi
             repo=$(jq -r ".[\"$name\"].repo" schema/pins.json)
             branch=$(jq -r ".[\"$name\"].branch" schema/pins.json)
             recorded=$(jq -r ".[\"$name\"].commit" schema/pins.json)
@@ -109,29 +132,24 @@ jobs:
               exit 1
             fi
             if [ "$head" != "$recorded" ]; then
-              # A package with a recorded demo sample (schema/demo.json) keeps its pin on the
-              # recorded commit until its schema itself changes: the two move together, and
-              # re-recording needs a GPU host (the recordings job tracks that lag).
-              if jq -e --arg n "$name" 'has($n)' schema/demo.json >/dev/null; then
-                path=$(jq -r ".[\"$name\"].path // \"schema/$name-wire.schema.json\"" schema/pins.json)
-                pinned=$(jq -r ".[\"$name\"].sha256" schema/pins.json)
-                # Hash only what was downloaded: a failed fetch hashed as empty would read as a schema change.
-                if ! curl -sSfL --retry 3 -o "$RUNNER_TEMP/$name.schema.json" "https://raw.githubusercontent.com/$repo/$head/$path"; then
-                  echo "::error::could not download $repo@${head:0:9}:$path to compare with its pin"
-                  exit 1
-                fi
-                now=$(sha256sum "$RUNNER_TEMP/$name.schema.json" | cut -d' ' -f1)
-                if [ "$now" = "$pinned" ]; then
-                  echo "$name: dev moved to ${head:0:9}, schema unchanged; the pin stays with its recording"
-                  continue
-                fi
-              fi
               echo "$name: ${recorded:0:9} -> ${head:0:9}"
               moved="$moved $name"
             fi
           done
           echo "moved=${moved# }" >> "$GITHUB_OUTPUT"
-          [ -n "$moved" ] || echo "Every pinned package's dev is still at its recorded commit."
+          [ -n "$moved" ] || echo "No pin to move."
+
+      # With nothing to move nothing is blocked, and the PR step, which closes the issue, never runs.
+      - if: steps.compare.outputs.moved == ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          number=$(gh issue list --state open --search "\"Wire schema sync blocked\" in:title" --json number --jq '.[0].number // empty')
+          if [ -n "$number" ]; then
+            gh issue close "$number" --reason completed \
+              --comment "No wire pin is left for the drift job to move ($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID)."
+            echo "Closed #$number."
+          fi
 
       - if: steps.compare.outputs.moved != ''
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -184,7 +202,18 @@ jobs:
           # issue says to). Never overwrite those: leave the branch and say so on its PR.
           remote=$(git ls-remote origin "refs/heads/$BRANCH" | cut -f1)
           if [ -n "$remote" ]; then
-            others=$(gh api "repos/${{ github.repository }}/compare/dev...$remote" --jq "[.commits[] | select(.commit.author.email != \"$bot\")] | length")
+            # A failed compare used to leave `others` empty, and an empty value is not "0",
+            # so the step warned about human commits and exited 0. Fail instead.
+            if ! others=$(gh api "repos/${{ github.repository }}/compare/dev...$remote" --jq "[.commits[] | select(.commit.author.email != \"$bot\")] | length"); then
+              echo "::error::could not compare $BRANCH with dev; the sync did not run"
+              exit 1
+            fi
+            case "$others" in
+              ''|*[!0-9]*)
+                echo "::error::compare did not return a commit count; the sync did not run"
+                exit 1
+                ;;
+            esac
             if [ "$others" != "0" ]; then
               msg="The wire schemas moved again ($MOVED), but \`$BRANCH\` holds $others commit(s) not made by this workflow, so it was left as it is. Merge this PR or delete the branch, and the next run re-syncs."
               echo "::warning::$msg"
@@ -210,6 +239,15 @@ jobs:
             echo "Updated #$number."
           else
             gh pr create --base dev --head "$BRANCH" --title "chore(wire): sync wire schemas to dev HEAD" --body "$body"
+            number=$(gh pr list --head "$BRANCH" --base dev --state open --json number --jq '.[0].number // empty')
+          fi
+          # A later green sync used to leave the blocked issue open (the recordings job closes its own).
+          blocked="Wire schema sync blocked"
+          blocked_number=$(gh issue list --state open --search "\"$blocked\" in:title" --json number --jq '.[0].number // empty')
+          if [ -n "$blocked_number" ]; then
+            gh issue close "$blocked_number" --reason completed \
+              --comment "The wire schemas synced and the checks passed ($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID). PR #$number."
+            echo "Closed #$blocked_number."
           fi
 
       - if: steps.compare.outputs.moved != '' && (steps.pull.outcome == 'failure' || steps.check.outcome == 'failure')
@@ -222,8 +260,7 @@ jobs:
           body="Pulling the wire schemas at \`dev\` HEAD (moved: $MOVED) failed in \`wire:pull\` or broke wire:check, lint, typecheck or the tests. Run: $RUN
 
           - If typecheck or a wire test fails, Studio's code has to follow a schema change: reproduce with \`npm run wire:pull -- $MOVED\` in frontend/ and fix what it reports.
-          - If \`src/components/curator/forgeParity.test.ts\` fails, argus-forge changed its training heuristics or kohya emitter: port the change into \`types.ts\` / \`forgeDemo.ts\` (\`schema/forge-parity.json\` shows forge's new answers).
-          - If only \`src/lib/demoRecordings.test.ts\` fails, the package's recorded demo sample must move with its pin (schema/demo.json): re-record it at the new commit (needs the GPU; see public/curator-sample/PROVENANCE.md and scripts/record_curator_demo.py), then pull the pin in the same PR."
+          - If \`src/components/curator/forgeParity.test.ts\` fails, argus-forge changed its training heuristics or kohya emitter: port the change into \`types.ts\` / \`forgeDemo.ts\` (\`schema/forge-parity.json\` shows forge's new answers)."
           number=$(gh issue list --state open --search "\"$title\" in:title" --json number --jq '.[0].number // empty')
           if [ -n "$number" ]; then
             gh issue comment "$number" --body "$body"

@@ -2,7 +2,7 @@
 // The pattern for a component test (#358): jsdom on the first line (the rest of
 // the suite stays on node), render with @testing-library/react, and clean up
 // after each test.
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { Confirmed } from "@/lib/confirmed";
@@ -68,8 +68,7 @@ describe("PurgeRuns", () => {
 
     expect(clicks).toHaveLength(1);
     expect(purgeRun).toHaveBeenCalledExactlyOnceWith("run-1", token);
-    await screen.findByRole("button", { name: "Delete this run" });
-    expect(onPurged).toHaveBeenCalledExactlyOnceWith("run-1");
+    await waitFor(() => expect(onPurged).toHaveBeenCalledExactlyOnceWith("run-1"));
     expect(purgeAllRuns).not.toHaveBeenCalled();
   });
 
@@ -80,8 +79,7 @@ describe("PurgeRuns", () => {
     fireEvent.click(button("Delete all for good"));
 
     expect(purgeAllRuns).toHaveBeenCalledExactlyOnceWith(token);
-    await screen.findByRole("button", { name: "Delete all runs" });
-    expect(onPurged).toHaveBeenCalledExactlyOnceWith(null);
+    await waitFor(() => expect(onPurged).toHaveBeenCalledExactlyOnceWith(null));
     expect(purgeRun).not.toHaveBeenCalled();
   });
 

@@ -9,11 +9,13 @@ interface Props {
   onChoose: (backend: string) => void;
 }
 
+export const LENS_ALLOWED_BACKENDS_ENV = "ARGUS_LENS_ALLOWED_BACKENDS";
+
 /**
  * The lens server's caption backends (#69). Lists every registered backend
  * with why it can't run, and, on a lens with per-request selection (lens#107),
  * lets the visitor caption with another one the server allows. The server's
- * `ARGUS_ALLOWED_BACKENDS` pin is what stops a public host loading extra
+ * `ARGUS_LENS_ALLOWED_BACKENDS` pin is what stops a public host loading extra
  * models: this only offers what it permits.
  */
 export function LensBackends({ info, choice, onChoose }: Props) {
@@ -63,7 +65,7 @@ export function LensBackends({ info, choice, onChoose }: Props) {
           {info.default ? (
             <>
               Requests use <code className="font-mono">{info.default}</code> unless another is picked above. The
-              server decides which it allows (<code className="font-mono">ARGUS_ALLOWED_BACKENDS</code>).
+              server decides which it allows (<code className="font-mono">{LENS_ALLOWED_BACKENDS_ENV}</code>).
             </>
           ) : (
             <>

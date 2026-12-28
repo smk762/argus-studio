@@ -230,7 +230,7 @@ export interface Health {
 /**
  * Whether this server permits destructive `mode: "move"` exports.
  *
- * Legacy `true`: servers predating `--allow-move` / `CURATOR_ALLOW_MOVE` always
+ * Legacy `true`: servers predating `--allow-move` / `ARGUS_CURATOR_ALLOW_MOVE` always
  * permitted move. The *caller* is what fails safe here — {@link permits} treats
  * the still-loading `null` as "no", so an unreachable `/health` can't leave a
  * destructive move armed.
@@ -673,7 +673,7 @@ export async function deleteCachedScan(scanId: string, confirmed: Confirmed, sig
 
 export const IMAGE_DELETE_DENIED = "This curator cannot delete images (it predates image delete).";
 export const DELETE_ANY_DENIED =
-  "This curator only deletes under-18 exposed images. Start it with CURATOR_ALLOW_DELETE=1 to delete others.";
+  "This curator only deletes under-18 exposed images. Start it with ARGUS_CURATOR_ALLOW_DELETE=1 to delete others.";
 
 /**
  * Delete source files from a scan (POST /scan/{id}/delete). The rows leave the
@@ -792,7 +792,7 @@ export async function exportSelectionStream(
     await requireCapability(
       curatorHealth,
       allowsMove,
-      "This curator refuses destructive move exports (start it with --allow-move / CURATOR_ALLOW_MOVE=1).",
+      "This curator refuses destructive move exports (start it with --allow-move / ARGUS_CURATOR_ALLOW_MOVE=1).",
       signal,
     );
   }

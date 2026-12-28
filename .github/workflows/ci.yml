@@ -91,13 +91,14 @@ jobs:
 
   # Property-based UI testing (Bombadil, argus-studio#240/#241), now argus-ci's reusable
   # bombadil.yml (argus-ci#12): where static-overflow loads each route once, this drives a
-  # browser around the static export at random for 3 minutes, with clicks, typing, scrolling,
+  # browser around the static export at random for 1 minute, with clicks, typing, scrolling,
   # back/reload and resizes, and checks frontend/bombadil/spec.ts in every state. On a violation
   # it uploads the trace and writes the replay commands to the job summary.
   # A violation fails the job: two weeks of runs (2026-11-19 to 12-02, 69 on every branch)
   # found none, so continue-on-error came off (#241).
+  # The long run is bombadil-nightly.yml: 45 minutes, every night.
   bombadil:
-    uses: smk762/argus-ci/.github/workflows/bombadil.yml@7e75c0a334a5f1d3daafe35771ddaf3b6887d960 # v1.3.0
+    uses: smk762/argus-ci/.github/workflows/bombadil.yml@02cc7ae59c58c1136a4e460f4baca9957fd49ff2 # v1.4.0
     with:
       working-directory: frontend
       # Same Node as the image's base (frontend/Dockerfile) and the other jobs here.
@@ -105,7 +106,7 @@ jobs:
       build-command: npm run build:static
       serve-dir: out
       specification: bombadil/spec.ts
-      time-limit: 3m
+      time-limit: 1m
       # Matches the devDependency that types the spec.
       bombadil-version: 0.7.10
 
@@ -128,4 +129,4 @@ jobs:
   suite-rules:
     # argus-ci suite rules: lint rules that each eliminate a finding class. New violations fail;
     # existing ones are in .suite-rules-baseline.json, which may only shrink.
-    uses: smk762/argus-ci/.github/workflows/suite-rules.yml@7e75c0a334a5f1d3daafe35771ddaf3b6887d960 # v1.3.0
+    uses: smk762/argus-ci/.github/workflows/suite-rules.yml@02cc7ae59c58c1136a4e460f4baca9957fd49ff2 # v1.4.0

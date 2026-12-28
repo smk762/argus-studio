@@ -133,6 +133,7 @@ describe("startRun's Idempotency-Key", () => {
     ["not JSON", () => new Response("<html>conflict</html>", { status: 409, headers: { "content-type": "text/html" } })],
     ["a code without active_run", () => json({ detail: "x", code: "run_active" }, 409)],
     ["an active_run without a string run_id", () => json({ detail: "x", code: "run_active", active_run: { run_id: 7 } }, 409)],
+    ["an active_run without ActiveRun.status", () => json({ detail: "x", code: "run_active", active_run: { run_id: "abc" } }, 409)],
     ["another code", () => json({ detail: "x", code: "something_else", active_run: { run_id: "abc" } }, 409)],
     ["a JSON array", () => json([{ code: "run_active" }], 409)],
   ])("a 409 whose body is %s is a RunKeyConflict", async (_label, route) => {

@@ -30,8 +30,10 @@ import type {
 } from "@/components/curator/types";
 import type * as Cortex from "@/lib/generated/cortex";
 import type * as Curator from "@/lib/generated/curator";
+import type * as Darkroom from "@/lib/generated/darkroom";
 import type * as Forge from "@/lib/generated/forge";
 import type * as Proof from "@/lib/generated/proof";
+import type { GenerationRecord } from "@/lib/darkroomApi";
 import type { EvalReport, ReportSummary, RunEvalProgress } from "@/lib/proofApi";
 
 /**
@@ -88,6 +90,13 @@ export type WireChecks = [
   // n_refined is optional by hand: older proofs omit it (#230).
   Expect<Fits<Proof.ReportSummary, ReportSummary>>,
   Expect<Same<RunEvalProgress, Proof.RunStreamFrame>>,
+
+  // Every nested block is rebuilt with its Filled fields, so each is checked, not only the record.
+  Expect<Fits<Darkroom.GenerationRecord, GenerationRecord>>,
+  Expect<Fits<Darkroom.RequestRecord, GenerationRecord["request"]>>,
+  Expect<Fits<Darkroom.GuardRecord, GenerationRecord["guard"]>>,
+  Expect<Fits<Darkroom.Cell, GenerationRecord["guard"]["preflight"][string]>>,
+  Expect<Fits<Darkroom.ScanCells, GenerationRecord["guard"]["scans"][string]>>,
 
   // The suite's TargetProfile is cortex's. Curator (0.19+) splits it by modality
   // into an image and a speech profile; this app's is the image one. Forge
