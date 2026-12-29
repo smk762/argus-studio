@@ -17,7 +17,8 @@ Absolute paths in the sidecar are host details, not part of the demo: paths
 inside the job dir become relative to it, sibling chunks become ../<job>/...,
 inputs under --inputs-root become relative to it (as POST /controls names
 them), and anything else is cut to its file name. That holds for a mapping's
-keys as well as its values.
+keys as well as its values, and for a path inside a longer string (an option's
+value, a file: URL, an error message). Web URLs are kept.
 """
 
 from __future__ import annotations
@@ -25,6 +26,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -36,6 +38,15 @@ from argus_atlas.jobs import JobStore
 from argus_cortex.fs import safe_join  # argus-atlas depends on argus-cortex
 
 MAGICK_TIMEOUT_S = 300  # for one image; a control or fantasy render converts in seconds
+
+# An absolute path inside a longer string. A web URL is matched first, so its path is kept; a quoted path may hold
+# spaces; and a slash after a word, `.`, `~` or `<` belongs to a relative path, a ratio or a closing tag.
+EMBEDDED_PATH = re.compile(
+    r"""(?P<url>\b(?!file:)[A-Za-z][\w+.-]*://[^\s"'<>]+)"""
+    r"""|(?:\bfile:(?://[\w.-]*(?=/))?)?"""
+    r"""(?:(?<=')(?P<single>/[^'\n]+)(?=')|(?<=")(?P<double>/[^"\n]+)(?=")"""
+    r"""|(?<![\w.~<])(?P<bare>/+[^\s/"'<>|;:,()\[\]{}][^\s"'<>|;:,()\[\]{}]*))"""
+)
 
 
 def scrub_paths(node: Any, job_dir: str, inputs_root: str) -> Any:
@@ -51,20 +62,36 @@ def scrub_paths(node: Any, job_dir: str, inputs_root: str) -> Any:
         return out
     if isinstance(node, list):
         return [scrub_paths(v, job_dir, inputs_root) for v in node]
-    if not (isinstance(node, str) and node.startswith("/")):
+    if not isinstance(node, str):
         return node
     # A trailing slash must not break the prefix match, and an empty root must
     # not match every absolute path (that would publish host paths in the bundle).
     job_dir = job_dir.rstrip("/")
     inputs_root = inputs_root.rstrip("/")
-    if job_dir and node.startswith(job_dir + "/"):
-        return node[len(job_dir) + 1 :]
+    text = scrub_path(node, job_dir, inputs_root) if node.startswith("/") else node
+
+    def embedded(match: re.Match[str]) -> str:
+        path = match["single"] or match["double"] or match["bare"]
+        return scrub_path(path, job_dir, inputs_root) if path else match[0]
+
+    text = EMBEDDED_PATH.sub(embedded, text)
+    for root in (job_dir, inputs_root):
+        if root and root + "/" in text:
+            # In a form the pattern doesn't know: stop rather than publish it.
+            raise ValueError(f"a sidecar string still names {root} after scrubbing: {text!r}")
+    return text
+
+
+def scrub_path(path: str, job_dir: str, inputs_root: str) -> str:
+    """One absolute path as the bundle names it (the roots have no trailing slash)."""
+    if job_dir and path.startswith(job_dir + "/"):
+        return path[len(job_dir) + 1 :]
     parent = job_dir.rsplit("/", 1)[0] if job_dir else ""
-    if parent and node.startswith(parent + "/"):
-        return "../" + node[len(parent) + 1 :]
-    if inputs_root and node.startswith(inputs_root + "/"):
-        return node[len(inputs_root) + 1 :]
-    return Path(node).name
+    if parent and path.startswith(parent + "/"):
+        return "../" + path[len(parent) + 1 :]
+    if inputs_root and path.startswith(inputs_root + "/"):
+        return path[len(inputs_root) + 1 :]
+    return Path(path).name
 
 
 def recorded_dir(sidecar: dict[str, Any]) -> str:

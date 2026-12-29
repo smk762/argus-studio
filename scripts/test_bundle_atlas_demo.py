@@ -59,9 +59,10 @@ class FakeStore:
 def stand_in_safe_join(root: Path, user_path: str, *, label: str) -> Path:
     """Refuses what these tests feed argus_cortex.fs.safe_join, which has its own tests."""
     path = Path(user_path)
-    if path.is_absolute() or ".." in path.parts or (root / path).is_symlink():
+    resolved = (root / path).resolve()
+    if path.is_absolute() or ".." in path.parts or not resolved.is_relative_to(root.resolve()):
         raise ValueError(f"{label}: is outside its root")
-    return root.resolve() / path
+    return resolved
 
 
 @pytest.fixture
@@ -170,6 +171,47 @@ def test_keys_that_scrub_to_one_name_are_refused(bundle, tmp_path: Path, monkeyp
     assert (out / "jobs.json").read_text() == "old"
 
 
+# Audit pack-argus-studio-cbaf3abe15: only a string that began with a slash was scrubbed.
+@pytest.mark.parametrize(
+    ("recorded", "published"),
+    [
+        ("file:///home/someone/dem/a.tif", "a.tif"),
+        ("file://localhost/home/someone/a.tif", "a.tif"),
+        ("--input /home/someone/a.tif --tr 1", "--input a.tif --tr 1"),
+        ("SOURCE=/data/dem/iceland/b.tif", "SOURCE=iceland/b.tif"),
+        ("cannot open '/home/some one/a b.tif': no such file", "cannot open 'a b.tif': no such file"),
+        ("/maps/j1/c.tif and /home/someone/a.tif", "c.tif and a.tif"),
+        ("read /maps/j1/c.tif, /maps/j0/d.tif", "read c.tif, ../j0/d.tif"),
+        ("PATH=/home/someone/bin:/usr/bin", "PATH=bin:bin"),
+        # Not host paths.
+        ("https://example.org/data/a.tif", "https://example.org/data/a.tif"),
+        ('<a href="https://example.org/x">x</a>', '<a href="https://example.org/x">x</a>'),
+        ("8/111/65", "8/111/65"),
+        ("sdxl/model.safetensors at 3 m/s", "sdxl/model.safetensors at 3 m/s"),
+        ("../j0/d.tif", "../j0/d.tif"),
+    ],
+)
+def test_scrubs_a_host_path_inside_a_longer_string(
+    bundle, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, recorded: str, published: str
+) -> None:
+    out = tmp_path / "public" / "atlas"
+    dumped = {"job_id": "j1", "commands": [{"argv": ["gdal", "/maps/j1/c.tif"]}], "note": recorded}
+    monkeypatch.setattr(Sidecar, "model_dump", lambda self, mode="json": dumped)
+    bundle("--job", str(job(tmp_path)), "--out", str(out))
+    assert json.loads((out / "j1" / "job.json").read_text())["sidecar"]["note"] == published
+
+
+def test_a_known_root_left_after_scrubbing_is_refused(
+    bundle, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    out = old_bundle(tmp_path)
+    dumped = {"job_id": "j1", "commands": [], "note": "-I/data/dem/a.tif"}
+    monkeypatch.setattr(Sidecar, "model_dump", lambda self, mode="json": dumped)
+    with pytest.raises(ValueError, match="still names /data/dem"):
+        bundle("--job", str(job(tmp_path)), "--out", str(out))
+    assert (out / "jobs.json").read_text() == "old"
+
+
 def test_two_jobs_with_one_name_are_refused(
     bundle, tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
@@ -190,7 +232,8 @@ def no_magick(monkeypatch: pytest.MonkeyPatch) -> list[list[str]]:
 
 
 # Audit pack-argus-studio-2d900c5f50: a sidecar's paths were joined unchecked, so it could publish any file.
-@pytest.mark.parametrize("path", ["../secret.png", "/etc/hostname", "link.png"])
+# `up/secret.png` leaves through a linked directory (pack-argus-studio-d3ac27410c: the stand-in passed it).
+@pytest.mark.parametrize("path", ["../secret.png", "/etc/hostname", "link.png", "up/secret.png"])
 def test_an_image_outside_the_job_is_refused(
     bundle, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, no_magick: list[list[str]], path: str
 ) -> None:
@@ -198,6 +241,7 @@ def test_an_image_outside_the_job_is_refused(
     src = job(tmp_path)
     (tmp_path / "runs" / "secret.png").write_text("secret")
     (src / "link.png").symlink_to(tmp_path / "runs" / "secret.png")
+    (src / "up").symlink_to(tmp_path / "runs", target_is_directory=True)
     monkeypatch.setattr(Sidecar, "controls", {"hillshade": types.SimpleNamespace(path=path)})
     with pytest.raises(ValueError, match="outside its root|must be relative"):
         bundle("--job", str(src), "--out", str(out))
