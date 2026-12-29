@@ -171,6 +171,47 @@ def test_keys_that_scrub_to_one_name_are_refused(bundle, tmp_path: Path, monkeyp
     assert (out / "jobs.json").read_text() == "old"
 
 
+# Audit pack-argus-studio-cbaf3abe15: only a string that began with a slash was scrubbed.
+@pytest.mark.parametrize(
+    ("recorded", "published"),
+    [
+        ("file:///home/someone/dem/a.tif", "a.tif"),
+        ("file://localhost/home/someone/a.tif", "a.tif"),
+        ("--input /home/someone/a.tif --tr 1", "--input a.tif --tr 1"),
+        ("SOURCE=/data/dem/iceland/b.tif", "SOURCE=iceland/b.tif"),
+        ("cannot open '/home/some one/a b.tif': no such file", "cannot open 'a b.tif': no such file"),
+        ("/maps/j1/c.tif and /home/someone/a.tif", "c.tif and a.tif"),
+        ("read /maps/j1/c.tif, /maps/j0/d.tif", "read c.tif, ../j0/d.tif"),
+        ("PATH=/home/someone/bin:/usr/bin", "PATH=bin:bin"),
+        # Not host paths.
+        ("https://example.org/data/a.tif", "https://example.org/data/a.tif"),
+        ('<a href="https://example.org/x">x</a>', '<a href="https://example.org/x">x</a>'),
+        ("8/111/65", "8/111/65"),
+        ("sdxl/model.safetensors at 3 m/s", "sdxl/model.safetensors at 3 m/s"),
+        ("../j0/d.tif", "../j0/d.tif"),
+    ],
+)
+def test_scrubs_a_host_path_inside_a_longer_string(
+    bundle, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, recorded: str, published: str
+) -> None:
+    out = tmp_path / "public" / "atlas"
+    dumped = {"job_id": "j1", "commands": [{"argv": ["gdal", "/maps/j1/c.tif"]}], "note": recorded}
+    monkeypatch.setattr(Sidecar, "model_dump", lambda self, mode="json": dumped)
+    bundle("--job", str(job(tmp_path)), "--out", str(out))
+    assert json.loads((out / "j1" / "job.json").read_text())["sidecar"]["note"] == published
+
+
+def test_a_known_root_left_after_scrubbing_is_refused(
+    bundle, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    out = old_bundle(tmp_path)
+    dumped = {"job_id": "j1", "commands": [], "note": "-I/data/dem/a.tif"}
+    monkeypatch.setattr(Sidecar, "model_dump", lambda self, mode="json": dumped)
+    with pytest.raises(ValueError, match="still names /data/dem"):
+        bundle("--job", str(job(tmp_path)), "--out", str(out))
+    assert (out / "jobs.json").read_text() == "old"
+
+
 def test_two_jobs_with_one_name_are_refused(
     bundle, tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
