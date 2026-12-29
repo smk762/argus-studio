@@ -211,10 +211,12 @@ jobs:
           if [ -n "$remote" ]; then
             # A failed compare used to leave `others` empty, and an empty value is not "0",
             # so the step warned about human commits and exited 0. Fail instead.
-            if ! others=$(gh api "repos/${{ github.repository }}/compare/dev...$remote" --jq "[.commits[] | select(.commit.author.email != \"$bot\")] | length"); then
+            # One compare page holds at most 250 commits, so every page is read: this lists a sha per commit by others.
+            if ! others=$(gh api --paginate "repos/${{ github.repository }}/compare/dev...$remote?per_page=100" --jq ".commits[] | select(.commit.author.email != \"$bot\") | .sha"); then
               echo "::error::could not compare $BRANCH with dev; the sync did not run"
               exit 1
             fi
+            others=$(printf '%s' "$others" | awk 'NF { n++ } END { print n + 0 }')
             case "$others" in
               ''|*[!0-9]*)
                 echo "::error::compare did not return a commit count; the sync did not run"
