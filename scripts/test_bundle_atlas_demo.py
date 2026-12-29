@@ -59,9 +59,10 @@ class FakeStore:
 def stand_in_safe_join(root: Path, user_path: str, *, label: str) -> Path:
     """Refuses what these tests feed argus_cortex.fs.safe_join, which has its own tests."""
     path = Path(user_path)
-    if path.is_absolute() or ".." in path.parts or (root / path).is_symlink():
+    resolved = (root / path).resolve()
+    if path.is_absolute() or ".." in path.parts or not resolved.is_relative_to(root.resolve()):
         raise ValueError(f"{label}: is outside its root")
-    return root.resolve() / path
+    return resolved
 
 
 @pytest.fixture
@@ -190,7 +191,8 @@ def no_magick(monkeypatch: pytest.MonkeyPatch) -> list[list[str]]:
 
 
 # Audit pack-argus-studio-2d900c5f50: a sidecar's paths were joined unchecked, so it could publish any file.
-@pytest.mark.parametrize("path", ["../secret.png", "/etc/hostname", "link.png"])
+# `up/secret.png` leaves through a linked directory (pack-argus-studio-d3ac27410c: the stand-in passed it).
+@pytest.mark.parametrize("path", ["../secret.png", "/etc/hostname", "link.png", "up/secret.png"])
 def test_an_image_outside_the_job_is_refused(
     bundle, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, no_magick: list[list[str]], path: str
 ) -> None:
@@ -198,6 +200,7 @@ def test_an_image_outside_the_job_is_refused(
     src = job(tmp_path)
     (tmp_path / "runs" / "secret.png").write_text("secret")
     (src / "link.png").symlink_to(tmp_path / "runs" / "secret.png")
+    (src / "up").symlink_to(tmp_path / "runs", target_is_directory=True)
     monkeypatch.setattr(Sidecar, "controls", {"hillshade": types.SimpleNamespace(path=path)})
     with pytest.raises(ValueError, match="outside its root|must be relative"):
         bundle("--job", str(src), "--out", str(out))
