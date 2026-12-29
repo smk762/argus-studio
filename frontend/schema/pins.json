@@ -47,5 +47,34 @@
     "commit": "7655260afec085879f2226600b287e6182299dcf",
     "version": "0.5.2.dev35+g7655260",
     "sha256": "f56517f899f0ce669eb1ad6d064d19e5dd6b233b4f864b900c4d79e55d0485ac"
+  },
+  "darkroom-fixture": {
+    "repo": "smk762/argus-safelight",
+    "branch": "dev",
+    "kind": "fixture",
+    "path": "fixture",
+    "dest": "src/lib/darkroom/fixture",
+    "commit": "eac1828e3fa24ba84a23ee1ab5409701f4afdd07",
+    "version": "0.5.1.dev5+geac1828",
+    "files": {
+      "darkroom.json": "c6ffdae381ad33aa7497e78fd96568bc8c0df394fb285666b1e47eb1e610ed20",
+      "models.json": "c7b2971a5caf6ff39cf8e0e78cb01596a49be4453d4881e3eb9deeab2df8bd57",
+      "policies.json": "c21c9e00905fd1043a161dcbd331fa93a61f911da324c7910f73ee167fe7095f",
+      "records/fx-deleted-illegal.json": "7b093baa62ae961fdc5b8f0b5b2ac21b1f27472ca05a275d03cdecf109d98449",
+      "records/fx-deleted-minor.json": "fc4328f2af6424dab997cb4ade3bb988e521d87d2d828d5dccedac222c6db51b",
+      "records/fx-deleted-unchecked.json": "e20b95c02dfd09436833854daff586e34f6a56e976c6a78804d47dd56c59802d",
+      "records/fx-failed.json": "bd3c816a4fd909aa6d8a9abcaee2a19f53d4e80ad6ac45e4e7fa196e4ee3142e",
+      "records/fx-img2img-passed.json": "71487750b66f5c32363b501c0b2915241cea3d273df0d64e7bd1e80e85eb3407",
+      "records/fx-inpaint-passed.json": "63046df8aadebbeee2a7660543bdff33cda956a2e2f37cc1801601036efb849a",
+      "records/fx-omitted-exposed.json": "77cfc54a01e7bad3f702644cc9f1a492201427ab5ea04eff8fd1c0d7f8689c31",
+      "records/fx-omitted-unchecked.json": "634fb1b414c6bd04bba12e7216c0f1d7eb4609c7ee201c910cf74a0bc21c2f9c",
+      "records/fx-passed-noage.json": "08e3a79ff6cfd86376fefd0703d596d8cab9fecc4b96bff124fb42290a04aa15",
+      "records/fx-passed.json": "3e01ece3691031d0205b122b35229752d0bff6445206207014516e1a6bd4a09d",
+      "records/fx-refused-illegal.json": "975cb39480e4c27bb97083c7e051f4d22d0bc29811ef8908158b863ab2a99171",
+      "records/fx-refused-input.json": "f88841ea16c9f5b435291ce6bdf1ecafd410cdb3970b70f240b951781f189cb4",
+      "records/fx-refused.json": "37d00bc23ac66ac4a06ea78c531937f0e6690681151a37f1c87095c923a2a511",
+      "records/fx-review-agree.json": "8e2ff872d442bd537e8f2725352146ab19ebf9d1bb11418f719600057be52eb2",
+      "records/fx-review-disagree.json": "6dc041718dffd2f81958723603ea0c7cb303b8d31b7e06be75144ef7517da3f7"
+    }
   }
 }

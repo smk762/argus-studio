@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import type { ForgeRunState } from "@/lib/forgeApi";
 import {
   activeRun,
-  appendLog,
   attemptFor,
   defaultRun,
   eventLine,
@@ -56,17 +55,6 @@ describe("run log", () => {
     expect(eventLine({ run_id: "r", type: "error", message: "boom" })).toBe("Error: boom");
     expect(eventLine({ run_id: "r", type: "cancelled" })).toBe("Cancelled");
     expect(eventLine({ run_id: "r", type: "future" } as never)).toBeNull();
-  });
-
-  it("keeps the last lines only", () => {
-    let lines: string[] = [];
-    for (let i = 0; i < 5; i++) lines = appendLog(lines, { run_id: "r", type: "log", message: `l${i}` }, 3);
-    expect(lines).toEqual(["l2", "l3", "l4"]);
-  });
-
-  it("ignores an unknown event without copying", () => {
-    const lines = ["a"];
-    expect(appendLog(lines, { run_id: "r", type: "future" } as never)).toBe(lines);
   });
 });
 

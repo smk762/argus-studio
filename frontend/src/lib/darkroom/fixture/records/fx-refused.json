@@ -2,7 +2,7 @@
   "record_version": "1.0",
   "id": "fx-refused",
   "created_at": "2026-10-20T10:10:00Z",
-  "darkroom_version": "0.1.4.dev82+gfe32c9e",
+  "darkroom_version": "0.1.4.dev179+g4bbca8f",
   "outcome": "refused",
   "outcome_reason": "default:A",
   "critical": false,
@@ -23,7 +23,8 @@
     "workflow": null,
     "engine": "comfyui",
     "engine_version": null,
-    "init_image": null
+    "init_image": null,
+    "pose": null
   },
   "guard": {
     "enforcing_policy": "default",
@@ -62,8 +63,10 @@
     "scans": {},
     "nudenet": null,
     "age": null,
-    "input": null
+    "input": null,
+    "pose_input": null
   },
   "image": null,
-  "depth": null
+  "depth": null,
+  "pose_adherence": null
 }

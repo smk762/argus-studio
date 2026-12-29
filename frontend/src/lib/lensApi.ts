@@ -290,16 +290,6 @@ function appendManifestOptions(fd: FormData, opts?: ManifestCaptionOptions): voi
   if (opts?.export_root?.trim()) fd.append("export_root", opts.export_root.trim());
 }
 
-/** Batch-caption an argus-curator JSONL manifest (POST /caption/manifest). */
-export async function captionManifest(file: File, opts?: ManifestCaptionOptions): Promise<BatchCaptionResult> {
-  const fd = new FormData();
-  fd.append("manifest", file);
-  appendManifestOptions(fd, opts);
-  const resp = await fetch(`${lensWriteUrl()}/caption/manifest`, { method: "POST", body: fd });
-  if (!resp.ok) return lensWriteError(resp);
-  return resp.json();
-}
-
 export interface CaptionProgress {
   done: number;
   total: number;

@@ -5,10 +5,11 @@
 // A pin is the service's `dev` commit, its version there and the file's sha256:
 // Studio follows each package's dev HEAD, not a release (argus-studio#170). A
 // pin names the file its sha256 covers in `path`; the local copy in schema/
-// keeps that file's basename. A pin with
-// `"kind": "fixture"` is a data file, not a schema: it is pulled and
-// sha-checked like the others but generates no types (argus-forge's
-// forge-parity.json, which src/components/curator/forgeParity.test.ts reads).
+// keeps that file's basename. A pin with `"kind": "fixture"` is data, not a
+// schema: it is pulled and sha-checked like the others but generates no types
+// (argus-forge's forge-parity.json, which src/components/curator/forgeParity.test.ts
+// reads; or a multi-file fixture with `dest` and `files: { rel: sha256 }`, such
+// as argus-safelight's fixture/ mirrored into src/lib/darkroom/fixture/).
 //
 //   node scripts/wire-types.mjs                 regenerate from the committed schemas
 //   node scripts/wire-types.mjs --check         fail on drift; reads no network or sibling repo
@@ -124,9 +125,21 @@ async function pull(service, pin) {
     });
     const git = gitIn(work);
     const commit = git("rev-parse", "HEAD").toString().trim();
+    const version = versionAt(git, commit);
+    if (pin.files) {
+      const files = {};
+      for (const rel of Object.keys(pin.files)) {
+        const text = git("show", `${commit}:${pin.path}/${rel}`).toString();
+        const dest = join(root, pin.dest, rel);
+        await mkdir(dirname(dest), { recursive: true });
+        await writeFile(dest, text);
+        files[rel] = sha256(text);
+      }
+      return { ...pin, commit, version, files };
+    }
     const text = git("show", `${commit}:${remotePath(service, pin)}`).toString();
     await writeFile(schemaPath(service, pin), text);
-    return { ...pin, commit, version: versionAt(git, commit), sha256: sha256(text) };
+    return { ...pin, commit, version, sha256: sha256(text) };
   } finally {
     // maxRetries: git may still be writing in .git (auto maintenance) as the clone is removed (ENOTEMPTY).
     await rm(work, { recursive: true, force: true, maxRetries: 5 });
@@ -146,6 +159,15 @@ async function main() {
     const pulling = mode === "--pull" && (only.length === 0 || only.includes(service));
     const pin = pulling ? await pull(service, listed) : listed;
     pins[service] = pin;
+    if (pin.files) {
+      for (const [rel, expected] of Object.entries(pin.files)) {
+        const text = await readFile(join(root, pin.dest, rel), "utf8").catch(() => null);
+        if (text === null || sha256(text) !== expected) {
+          problems.push(`${pin.dest}/${rel} is not the file pinned at ${pinLabel(pin)}`);
+        }
+      }
+      continue;
+    }
     const text = await readFile(schemaPath(service, pin), "utf8");
     if (sha256(text) !== pin.sha256) {
       problems.push(`schema/${basename(remotePath(service, pin))} is not the file pinned at ${pinLabel(pin)}`);

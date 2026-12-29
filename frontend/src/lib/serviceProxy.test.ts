@@ -68,11 +68,33 @@ describe("plain http", () => {
   it("allows https, loopback and listed hosts", () => {
     expect(plaintextCredentialHost(new URL("https://lens.example"), {})).toBeNull();
     expect(plaintextCredentialHost(new URL("http://localhost:8100"), {})).toBeNull();
+    expect(plaintextCredentialHost(new URL("http://LOCALHOST.:8100"), {})).toBeNull();
     expect(plaintextCredentialHost(new URL("http://127.0.0.5:8100"), {})).toBeNull();
     expect(plaintextCredentialHost(new URL("http://[::1]:8100"), {})).toBeNull();
+    expect(plaintextCredentialHost(new URL("http://[::ffff:127.0.0.1]:8100"), {})).toBeNull();
     expect(plaintextCredentialHost(new URL("http://argus-lens:8100"), env)).toBeNull();
     expect(plaintextCredentialHost(new URL("http://argus-curator:9999"), env)).toBeNull();
     expect(plaintextCredentialHost(new URL("http://[fd00::1]:8103"), env)).toBeNull();
+  });
+
+  it("matches argus_cortex.net on loopback boundaries, port zero, and scheme-qualified entries", () => {
+    // Non-loopback IPv4-mapped IPv6 and *.localhost are not loopback.
+    expect(plaintextCredentialHost(new URL("http://[::ffff:10.0.0.1]:8100"), {})).toBe("[::ffff:a00:1]:8100");
+    expect(plaintextCredentialHost(new URL("http://a.localhost"), {})).toBe("a.localhost:80");
+    expect(plaintextCredentialHost(new URL("http://a.localhost"), { ARGUS_PLAIN_HTTP_KEY_HOSTS: "a.localhost" })).toBeNull();
+    expect(plaintextCredentialHost(new URL("http://example.test:0/"), {})).toBe("example.test:0");
+
+    // Scheme-qualified entries match argus_cortex.net._scheme_entry.
+    const check = (entry: string, url = "http://ollama.lan:11434/api") =>
+      plaintextCredentialHost(new URL(url), { ARGUS_PLAIN_HTTP_KEY_HOSTS: `other.test,${entry}` });
+    expect(check("http://ollama.lan:11434")).toBeNull();
+    expect(check("HTTP://OLLAMA.LAN:11434")).toBeNull();
+    expect(check("https://ollama.lan:11434")).toBe("ollama.lan:11434"); // https never admits http
+    expect(check("http://ollama.lan")).toBe("ollama.lan:11434"); // default port 80, not 11434
+    expect(check("http://ollama.lan", "http://ollama.lan/api")).toBeNull();
+    expect(check("http://ollama.lan:11434/")).toBe("ollama.lan:11434"); // trailing path is malformed
+    expect(check("http://[fd00::01]:8103", "http://[fd00::1]:8103/x")).toBeNull();
+    expect(check("http://ollama.lan:99999")).toBe("ollama.lan:11434"); // out-of-range port
   });
 
   it("names a host neither loopback nor listed, a listed host on another port included", () => {

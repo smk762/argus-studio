@@ -41,6 +41,8 @@ jobs:
 
       - run: npm run lint
 
+      - run: npm run knip
+
       - run: npm run typecheck
 
       # Includes the docs opsec gate (src/lib/docsOpsec.test.ts). The private

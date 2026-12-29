@@ -3,7 +3,7 @@ import { join } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import { canExpand, defaultCompose, enforceBlock, fromRecord, generateBlock, normaliseCompose, parseSeed, parseTriggerWords, policyMode, toRequest } from "./compose";
+import { canExpand, defaultCompose, enforceBlock, fromRecord, generateBlock, normaliseCompose, parseSeed, parseTriggerWords, toRequest } from "./compose";
 import { fixtureRecord } from "./fixture.test-util";
 import type { Health, Models, Policies } from "@/lib/darkroomApi";
 
@@ -48,12 +48,6 @@ describe("defaults", () => {
   });
   it("starts on the first checkpoint when darkroom names no default", () => {
     expect(defaultCompose(health(), policies(), { ...models, default_checkpoint: null }).checkpoint).toBe(models.checkpoints[0].name);
-  });
-  it("reads the mode from the catalogue, and by name before it loads", () => {
-    expect(policyMode(policies(), "adult")).toBe("nsfw");
-    expect(policyMode(null, "default")).toBe("sfw");
-    expect(policyMode(null, "sfw-strict")).toBe("sfw");
-    expect(policyMode(null, "anything-else")).toBe("nsfw");
   });
 });
 

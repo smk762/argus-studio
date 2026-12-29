@@ -2,7 +2,7 @@
   "record_version": "1.0",
   "id": "fx-img2img-passed",
   "created_at": "2026-10-20T10:10:00Z",
-  "darkroom_version": "0.1.4.dev82+gfe32c9e",
+  "darkroom_version": "0.1.4.dev179+g4bbca8f",
   "outcome": "passed",
   "outcome_reason": null,
   "critical": false,
@@ -43,7 +43,8 @@
       "source_sha256": "a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7",
       "denoise": 0.55,
       "mask": null
-    }
+    },
+    "pose": null
   },
   "guard": {
     "enforcing_policy": "default",
@@ -142,7 +143,8 @@
       "age": null,
       "outcome": "passed",
       "reason": null
-    }
+    },
+    "pose_input": null
   },
   "image": {
     "sha256": "72b28716593214cf7df219408b093207402ef6da2252badba7ec53447ded94ed",
@@ -151,5 +153,6 @@
     "height": 512,
     "path": "fx-img2img-passed.png"
   },
-  "depth": null
+  "depth": null,
+  "pose_adherence": null
 }

@@ -51,14 +51,6 @@ export function eventLine(event: ForgeRunEvent): string | null {
   }
 }
 
-/** Append an event's line, keeping the last {@link LOG_LIMIT}. Returns a new array. */
-export function appendLog(lines: readonly string[], event: ForgeRunEvent, limit = LOG_LIMIT): string[] {
-  const line = eventLine(event);
-  if (line === null) return lines as string[];
-  const next = [...lines, line];
-  return next.length > limit ? next.slice(next.length - limit) : next;
-}
-
 /** "45s", "3m 12s", "1h 04m": from started_at to ended_at, or to `now` while running. */
 export function runDuration(run: Pick<ForgeRunState, "started_at" | "ended_at">, now: number): string {
   const start = Date.parse(run.started_at);
