@@ -638,6 +638,17 @@ describe("repo rules", () => {
     expect(report).toMatch(/if: \$\{\{ !cancelled\(\) && /);
   });
 
+  it.skipIf(!hasRepo)("wire-drift reads every page of the branch's commits before it overwrites the branch", () => {
+    // Audit pack-argus-studio-95ebfdff99: one compare page holds at most 250 commits, so a person's commit after them
+    // went uncounted and the force-push dropped it.
+    const drift = code(read(join(repo, ".github/workflows/wire-drift.yml")));
+    const compares = drift.split("\n").filter((line) => line.includes("/compare/dev...$remote"));
+    expect(compares).toHaveLength(1);
+    expect(compares[0]).toContain("gh api --paginate ");
+    // --jq runs once per page: a count there would be one number per page.
+    expect(compares[0]).not.toContain("length");
+  });
+
   it.skipIf(!hasRepo)("wire-drift keeps the write token out of its checkouts and off its jobs", () => {
     // Audit pack-argus-studio-cde15507f3: the recordings job kept GITHUB_TOKEN in .git/config and set it job-wide.
     const drift = code(read(join(repo, ".github/workflows/wire-drift.yml")));
