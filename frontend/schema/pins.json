@@ -2,8 +2,8 @@
   "cortex": {
     "repo": "smk762/argus-cortex",
     "branch": "dev",
-    "commit": "350cb89cd6753391808fc63fe4228ffa405daa05",
-    "version": "0.26.1.dev15+g350cb89",
+    "commit": "fbc0f07ae129dd1405d11b2641406bacad4903e4",
+    "version": "0.28.0",
     "path": "taxonomy-schema.json",
     "sha256": "b3e710dd87e6bc07272e13302136b89f6b21b03422641629d8264a6646dfe630"
   },
@@ -18,18 +18,18 @@
   "darkroom": {
     "repo": "smk762/argus-darkroom",
     "branch": "dev",
-    "commit": "5376d4b134af26633a1c9bcb24245322ce21d8a3",
-    "version": "0.6.1.dev25+g5376d4b",
+    "commit": "1a601c755ad06004817d6feeda76072a9ab32e68",
+    "version": "0.6.1.dev33+g1a601c7",
     "path": "schema/darkroom-wire.schema.json",
     "sha256": "ef70afd811cbf300a8d6f9ff9c759b3b8e9a032c35e26ddb63d0292a74c84f53"
   },
   "forge": {
     "repo": "smk762/argus-forge",
     "branch": "dev",
-    "commit": "7655260afec085879f2226600b287e6182299dcf",
-    "version": "0.5.2.dev35+g7655260",
+    "commit": "0b6fdc4c0304c23f2ad9e4c6024b020d2265413f",
+    "version": "0.5.2.dev73+g0b6fdc4",
     "path": "schema/forge-wire.schema.json",
-    "sha256": "7dbdca2206d779b28752b02b2285157af680b8adbffdc5af832fcadd11aaa67e"
+    "sha256": "c8c5b9ac44366566332406f3d824a8f94746aa4ba74880f5cba193965b043bee"
   },
   "proof": {
     "repo": "smk762/argus-proof",
@@ -44,8 +44,8 @@
     "branch": "dev",
     "kind": "fixture",
     "path": "schema/forge-parity.json",
-    "commit": "7655260afec085879f2226600b287e6182299dcf",
-    "version": "0.5.2.dev35+g7655260",
+    "commit": "0b6fdc4c0304c23f2ad9e4c6024b020d2265413f",
+    "version": "0.5.2.dev73+g0b6fdc4",
     "sha256": "f56517f899f0ce669eb1ad6d064d19e5dd6b233b4f864b900c4d79e55d0485ac"
   },
   "darkroom-fixture": {

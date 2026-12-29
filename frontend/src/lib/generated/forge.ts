@@ -1,4 +1,4 @@
-// Generated from smk762/argus-forge@7655260 (0.5.2.dev35+g7655260) schema/forge-wire.schema.json.
+// Generated from smk762/argus-forge@0b6fdc4 (0.5.2.dev73+g0b6fdc4) schema/forge-wire.schema.json.
 // Do not edit: change schema/pins.json and run `npm run wire:pull`.
 
 export interface ForgeWire {
