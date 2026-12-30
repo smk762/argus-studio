@@ -9,9 +9,12 @@
 # - the `-train` image (torch + kohya sd-scripts), from FORGE_TAG with `-train`
 #   appended, as compose.gpu.yaml does for the curator's `-gpu` image;
 # - ARGUS_FORGE_READONLY=0: the train image still defaults to demo-safe;
-# - the GPU, a larger /dev/shm for the data loaders, an init process to reap
-#   the trainer's children, and a Hugging Face cache volume, so base models
-#   download once.
+# - the GPU, a larger /dev/shm for the data loaders, and a Hugging Face cache
+#   volume, so base models download once.
+#
+# Don't add `init: true`. Since 0.6.0 the image starts its own init, which the
+# trainer can't read; docker's would be PID 1 with ARGUS_FORGE_API_TOKEN in an
+# environment the trainer can read (argus-forge ADR-0012).
 #
 # Kept apart from compose.gpu.yaml, so adding GPUs for lens and curator never
 # arms training as a side effect. Public demos stay read-only: never layer
@@ -26,10 +29,9 @@
 # <export>/forge/kohya/output/ under OUTPUT_DIR.
 services:
   argus-forge:
-    image: ghcr.io/smk762/argus-forge:${FORGE_TAG:-0.5.1}-train
+    image: ghcr.io/smk762/argus-forge:${FORGE_TAG:-0.6.0}-train
     environment:
       - ARGUS_FORGE_READONLY=0
-    init: true
     shm_size: "8g"
     volumes:
       # The image runs as uid 1000 (HOME=/home/forge) and owns this directory, so
