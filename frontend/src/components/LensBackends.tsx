@@ -1,6 +1,6 @@
 "use client";
 
-import { backendChoices, type LensBackendInfo } from "@/lib/lensApi";
+import { backendChoices, pickable, type LensBackendInfo } from "@/lib/lensApi";
 
 interface Props {
   info: LensBackendInfo | null;
@@ -25,7 +25,7 @@ export function LensBackends({ info, choice, onChoose }: Props) {
   const others = choices.filter((b) => b.name !== info.default);
   // A choice the server no longer offers shows (and is sent) as the default.
   const value = others.some((b) => b.name === choice) ? choice : "";
-  const available = backends.filter((b) => b.available).length;
+  const available = backends.filter(pickable).length;
 
   return (
     <div className="mt-4 space-y-2">
@@ -77,7 +77,7 @@ export function LensBackends({ info, choice, onChoose }: Props) {
         </p>
         <ul className="mt-2 divide-y divide-border">
           {backends.map((b) => {
-            const status = !b.available ? "unavailable" : b.allowed === false ? "not allowed here" : "available";
+            const status = pickable(b) ? "available" : b.available ? "not allowed here" : "unavailable";
             return (
               <li key={b.name} className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 py-1.5">
                 <span
