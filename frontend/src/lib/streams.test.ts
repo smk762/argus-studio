@@ -179,6 +179,22 @@ describe("curator readSseStream", () => {
     await expect(run).rejects.toThrow("GPU busy: lease timed out (retry in 5s)");
   });
 
+  it("reports an error event that is not JSON", async () => {
+    await expect(readSseStream(sse(["event: error\ndata: upstream timed out\n\n"]), () => {}, "Scan")).rejects.toThrow("upstream timed out");
+  });
+
+  it("closes the stream when an event stops it", async () => {
+    let cancelled = false;
+    const body = new ReadableStream<Uint8Array>({
+      start: (controller) => controller.enqueue(new TextEncoder().encode("event: cancelled\ndata: {}\n\n")),
+      cancel: () => {
+        cancelled = true;
+      },
+    });
+    await expect(readSseStream(body, () => {}, "Scan")).rejects.toBeInstanceOf(StreamCancelled);
+    expect(cancelled).toBe(true);
+  });
+
   it("resolves with a complete frame missing its closing blank line", async () => {
     await expect(readSseStream(sse(['event: complete\ndata: {"scan_id":"s1"}']), () => {}, "Scan")).resolves.toEqual({ scan_id: "s1" });
   });
