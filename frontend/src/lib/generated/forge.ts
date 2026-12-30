@@ -1,4 +1,4 @@
-// Generated from smk762/argus-forge@0b6fdc4 (0.5.2.dev73+g0b6fdc4) schema/forge-wire.schema.json.
+// Generated from smk762/argus-forge@1a314b7 (0.6.1.dev2+g1a314b7) schema/forge-wire.schema.json.
 // Do not edit: change schema/pins.json and run `npm run wire:pull`.
 
 export interface ForgeWire {
@@ -257,6 +257,9 @@ export interface RunRequest {
  */
 export interface RunState {
   command?: string[];
+  /**
+   * Per-file SHA-256 hex digest map of the config files the trainer was launched with, keyed by path relative to the export (e.g. {'forge/kohya/config.toml': '<hex>'}). Null on a record saved before this field existed.
+   */
   config_sha256?: {
     [k: string]: string;
   } | null;

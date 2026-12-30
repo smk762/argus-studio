@@ -4,14 +4,19 @@ All notable changes to argus-studio are recorded here. The format follows [Keep 
 
 ## [Unreleased]
 
+### Security
+
+- **Compose runs argus-forge 0.6.0** (was 0.5.1), and `compose.train.yaml` no longer sets `init: true`. Trainer code could read forge's API token from the container's first process; the 0.6.0 image starts its own init, which it can't read. Forge also refuses a `POST /run` whose `env` names the script to execute (`SD_SCRIPTS_DIR`, `DIFFUSERS_SCRIPT`) or `HF_HOME`, and passes the trainer only the variables a trainer uses. **If your `.env` sets `FORGE_TAG`, move it to 0.6.0:** an older image has no init of its own. If you add `init: true` to forge in an override file, remove it.
+
 ### Changed
 
 - Compose runs argus-atlas 0.7.1 (was 0.7.0), a fix release: a failed OSM fetch no longer leaves new layers under the old `osm.json`, and a second `POST /osm` for a name still being fetched is a 409. If your `.env` sets `ATLAS_TAG`, move it up.
-- Compose runs argus-forge 0.5.1 (was 0.5.0) and argus-quarry 0.7.1 (was 0.7.0), both fix releases. Forge refuses an `output_name` that holds a path, and a training run ends when its launcher exits, even if a background process it started still holds the output open. Quarry tries the next address when a mirror copy can't be decoded. If your `.env` sets `FORGE_TAG` or `QUARRY_TAG`, move it up.
+- Compose runs argus-quarry 0.7.1 (was 0.7.0), a fix release, and the fixes from argus-forge 0.5.1. Forge refuses an `output_name` that holds a path, and a training run ends when its launcher exits, even if a background process it started still holds the output open. Quarry tries the next address when a mirror copy can't be decoded. If your `.env` sets `QUARRY_TAG`, move it up.
 - The docs gate takes its rules from [argus-cortex's npm package](https://www.npmjs.com/package/@dragonhound/argus-cortex) instead of a copy here (smk762/argus-ci#245). It now also refuses `/root/…` and `user@host`. `OPSEC_NO_DENYLIST=1` replaces `DOCS_OPSEC_DENYLIST_OPTIONAL`.
 
 ### Fixed
 
+- Curator and Darkroom event streams are read with [argus-cortex's npm package](https://www.npmjs.com/package/@dragonhound/argus-cortex) instead of a copy here (smk762/argus-ci#245). An error event that isn't JSON is now shown instead of skipped.
 - **Mask gets argus-echo's caller token under echo's current name.** `.env` takes `ARGUS_ECHO_API_TOKEN`, which used to be ignored here; `ECHO_API_TOKEN` is still read after it.
 - **`/atlas`'s New canvas** follows the OSM extract you pick: switching extracts replaces the area the last one filled in, unless you edited it. A size or sea level that isn't a number (`0,5`, `10m`) now blocks the build and says why, instead of being left out of the request.
 - **`/curate`** no longer starts captioning an export after its panel has closed. The page says the export finished without captions, and which folder to caption in Lens. Rows removed by one delete or move can't come back when an older refetch answers late.

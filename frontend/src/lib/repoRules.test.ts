@@ -579,6 +579,8 @@ describe("repo rules", () => {
     const train = composeServices(code(read(join(repo, "compose.train.yaml"))))["argus-forge"];
     expect(train).toContain("- forge-cache:/home/forge/.cache\n");
     expect(train).not.toContain("/root");
+    // Docker's init would be PID 1, holding forge's token in an environment the trainer can read (argus-forge ADR-0012).
+    for (const block of [blocks["argus-forge"], train]) expect(block).not.toMatch(/^\s*init:/m);
   });
 
   it.skipIf(!hasRepo)("every port compose publishes binds to loopback unless an operator opens it", () => {

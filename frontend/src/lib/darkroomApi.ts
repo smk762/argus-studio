@@ -15,12 +15,13 @@
  * rule all come from the record, and an image is fetched by record id only.
  */
 
+import { readSse } from "@dragonhound/argus-cortex/sse";
+
 import { asError } from "@/lib/apiError";
 import { capabilityOf, healthMemo, requireCapability, type Capability } from "@/lib/capabilities";
 import { spendConfirmation, type Confirmed } from "@/lib/confirmed";
 import { darkroomUrl } from "@/lib/curatorEnv";
 import type * as Wire from "@/lib/generated/darkroom";
-import { readSseFrames } from "@/lib/sse";
 import type { Filled } from "@/lib/wire";
 
 export type Outcome = Wire.GenerationRecord["outcome"];
@@ -385,7 +386,7 @@ export async function generate(
   if (!resp.body) throw new Error("Darkroom's response had no body.");
   let record: GenerationRecord | null = null;
   let failure: string | null = null;
-  await readSseFrames(resp.body, ({ event, data }) => {
+  await readSse(resp.body, ({ event, data }) => {
     if (event === "preflight") handlers.onPreflight(data as Preflight);
     else if (event === "queued") handlers.onQueued();
     else if (event === "progress") handlers.onProgress(data as ProgressEvent);

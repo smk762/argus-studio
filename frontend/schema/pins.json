@@ -26,10 +26,10 @@
   "forge": {
     "repo": "smk762/argus-forge",
     "branch": "dev",
-    "commit": "0b6fdc4c0304c23f2ad9e4c6024b020d2265413f",
-    "version": "0.5.2.dev73+g0b6fdc4",
+    "commit": "1a314b73e707322ecadf3dcecb508d2e61f59a34",
+    "version": "0.6.1.dev2+g1a314b7",
     "path": "schema/forge-wire.schema.json",
-    "sha256": "c8c5b9ac44366566332406f3d824a8f94746aa4ba74880f5cba193965b043bee"
+    "sha256": "45c3291652af16313c3f5da079539e59a655e80a822c5ede219fa0a689e0d23c"
   },
   "proof": {
     "repo": "smk762/argus-proof",
@@ -44,8 +44,8 @@
     "branch": "dev",
     "kind": "fixture",
     "path": "schema/forge-parity.json",
-    "commit": "0b6fdc4c0304c23f2ad9e4c6024b020d2265413f",
-    "version": "0.5.2.dev73+g0b6fdc4",
+    "commit": "1a314b73e707322ecadf3dcecb508d2e61f59a34",
+    "version": "0.6.1.dev2+g1a314b7",
     "sha256": "f56517f899f0ce669eb1ad6d064d19e5dd6b233b4f864b900c4d79e55d0485ac"
   },
   "darkroom-fixture": {
