@@ -760,10 +760,7 @@
           "propertyNames": {
             "enum": [
               "CUDA_VISIBLE_DEVICES",
-              "DIFFUSERS_SCRIPT",
-              "HF_HOME",
-              "HF_HUB_OFFLINE",
-              "SD_SCRIPTS_DIR"
+              "HF_HUB_OFFLINE"
             ]
           },
           "title": "Env",
@@ -813,6 +810,7 @@
             }
           ],
           "default": null,
+          "description": "Per-file SHA-256 hex digest map of the config files the trainer was launched with, keyed by path relative to the export (e.g. {'forge/kohya/config.toml': '<hex>'}). Null on a record saved before this field existed.",
           "title": "Config Sha256"
         },
         "cwd": {
@@ -946,9 +944,11 @@
       "else": {
         "properties": {
           "target_backend": {
+            "default": "sdxl",
             "type": "string"
           },
           "target_category": {
+            "default": "identity",
             "enum": [
               "identity",
               "wardrobe",
@@ -1000,7 +1000,6 @@
               "type": "null"
             }
           ],
-          "default": "sdxl",
           "title": "Target Backend"
         },
         "target_category": {
@@ -1025,7 +1024,6 @@
               "type": "string"
             }
           ],
-          "default": "identity",
           "title": "Target Category"
         },
         "target_style": {
@@ -1052,9 +1050,11 @@
                 ],
                 "type": "string"
               }
-            ]
+            ],
+            "default": null
           },
           "target_category": {
+            "default": "voice",
             "enum": [
               "voice",
               "accent",

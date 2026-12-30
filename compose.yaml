@@ -453,7 +453,7 @@ services:
     profiles: ["forge", "full"]
     # Demo-safe by default: the image refuses live POST /run training unless
     # explicitly enabled (needs a GPU + sd-scripts). See argus-halo#7.
-    image: ghcr.io/smk762/argus-forge:${FORGE_TAG:-0.5.1}
+    image: ghcr.io/smk762/argus-forge:${FORGE_TAG:-0.6.0}
     ports:
       # Loopback by default, like darkroom; writes also take ARGUS_FORGE_API_TOKEN. FORGE_PUBLISH=0.0.0.0:8103 (or a LAN IP) opens it.
       - "${FORGE_PUBLISH:-127.0.0.1:${FORGE_PORT:-8103}}:8103"
