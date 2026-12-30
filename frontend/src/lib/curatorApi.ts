@@ -1,5 +1,7 @@
 /** Thin client for the argus-curator API (:8101). */
 
+import { readSse } from "@dragonhound/argus-cortex/sse";
+
 import { curatorUrl, curatorWriteUrl } from "@/lib/curatorEnv";
 import {
   capabilityOf,
@@ -24,7 +26,6 @@ import type {
 } from "@/components/curator/types";
 import { buildScanBody, MANIFEST_VERSION, prefilterOn } from "@/components/curator/types";
 import { asError } from "@/lib/apiError";
-import { readSseFrames } from "@/lib/sse";
 import { readPolicyCatalog } from "@/lib/curatorGuard";
 import { isMinorExposed } from "@/lib/curatorSafety";
 import { deleteBatches, type DeleteOutcome } from "@/lib/scanDelete";
@@ -516,7 +517,7 @@ export async function readSseStream<TProgress, TComplete, TChunk = unknown>(
   onChunk?: (chunk: TChunk) => void,
 ): Promise<TComplete> {
   let complete: TComplete | undefined;
-  await readSseFrames(body, ({ event, data }) => {
+  await readSse(body, ({ event, data }) => {
     if (event === "progress") onProgress(data as TProgress);
     else if (event === "chunk") onChunk?.(data as TChunk);
     else if (event === "complete") complete = (data as TComplete) ?? complete;
