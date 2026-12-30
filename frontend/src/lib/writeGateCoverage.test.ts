@@ -122,16 +122,35 @@ function isRequest(expr: ts.Expression): expr is ts.NewExpression {
   return ts.isNewExpression(expr) && !!expr.expression && isRequestConstructor(expr.expression);
 }
 
-/** The method a `new Request(url, init)` sends. No init is GET; a spread or a named init could be anything. */
+/**
+ * The method a `new Request(input, init)` sends. A spread or a named init could be anything, and an init that
+ * sets no method leaves the input's own: GET for a URL, whatever it carries for a Request
+ * (audit pack-argus-studio-b4444197a3).
+ */
 function requestMethod(expr: ts.NewExpression): string | null {
   const args = expr.arguments;
   if (!args || args.some((arg) => ts.isSpreadElement(arg))) return null;
   const init = args[1];
-  if (!init) return "GET";
-  if (!ts.isObjectLiteralExpression(init)) return null;
-  // `new Request(url, { signal })` sends GET: the constructor's default, not a caller's Request.
-  const method = initMethod(init);
-  return method === undefined ? "GET" : method;
+  if (init && !ts.isObjectLiteralExpression(init)) return null;
+  const method = init && initMethod(init);
+  return method === undefined ? inputMethod(args[0]) : method;
+}
+
+/** The method fetch or `new Request` takes from its first argument when no init sets one; null when it can't be read. */
+function inputMethod(input: ts.Expression | undefined): string | null {
+  if (!input || ts.isSpreadElement(input)) return null;
+  if (provablyGet(input)) return "GET";
+  const expr = unwrap(input);
+  return isRequest(expr) ? requestMethod(expr) : null;
+}
+
+/** Helpers the clients pass to fetch that return a URL string. Any other call could return a Request. */
+const URL_BUILDERS = new Set(["demoAsset", "String"]);
+
+/** A call that returns a string: a known URL builder, or `x.toString()`. */
+function returnsUrl(call: ts.CallExpression): boolean {
+  if (URL_BUILDERS.has(calleeName(call) ?? "")) return true;
+  return ts.isPropertyAccessExpression(call.expression) && call.expression.name.text === "toString";
 }
 
 /**
@@ -143,10 +162,10 @@ function provablyGet(arg: ts.Expression | undefined): boolean {
   const expr = unwrap(arg);
   if (ts.isStringLiteral(expr) || ts.isNoSubstitutionTemplateLiteral(expr) || ts.isTemplateExpression(expr)) return true;
   if (isRequest(expr)) return requestMethod(expr) === "GET";
-  // A URL chosen by a conditional, or built by a call, is still a URL. An identifier could be a Request.
+  // A URL chosen by a conditional, or built by a known helper, is still a URL. An identifier could be a Request,
+  // and so could what any other call returns: `fetch(req.clone())` (audit pack-argus-studio-24c5a9fbbb).
   if (ts.isConditionalExpression(expr)) return provablyGet(expr.whenTrue) && provablyGet(expr.whenFalse);
-  if (ts.isCallExpression(expr)) return true;
-  return false;
+  return ts.isCallExpression(expr) && returnsUrl(expr);
 }
 
 /**
@@ -175,13 +194,7 @@ function methodOf(call: ts.CallExpression): string | null {
     const method = initMethod(init);
     if (method !== undefined) return method;
   }
-  const url = call.arguments[0];
-  if (url && !ts.isSpreadElement(url)) {
-    if (provablyGet(url)) return "GET";
-    const expr = unwrap(url);
-    if (isRequest(expr)) return requestMethod(expr);
-  }
-  return null;
+  return inputMethod(call.arguments[0]);
 }
 
 /**
@@ -356,13 +369,13 @@ describe("write gate coverage", () => {
       export async function quotedGet() { return fetch(u, { "method": "GET" }); }
       export async function viaRequest() { return fetch(new Request(u, { method: "DELETE" })); }
       export async function viaSpread(args) { return fetch(...args); }
-      export async function requestGet() { return fetch(new Request(u)); }
+      export async function requestGet() { return fetch(new Request("/u")); }
       export async function requestGetMethod() { return fetch(new Request(u, { method: "GET" })); }
       export async function requestPost() { return fetch(new Request(u, { method: "POST" })); }
       export async function byRequest(req) { return fetch(req); }
       export async function requestDeleteSignal() { return fetch(new Request(u, { method: "DELETE" }), { signal }); }
       export async function requestSignal(req) { return fetch(req, { signal }); }
-      export async function requestGetSignal() { return fetch(new Request(u), { signal }); }
+      export async function requestGetSignal() { return fetch(new Request("/u"), { signal }); }
       export async function requestDeleteThenGet() { return fetch(new Request(u, { method: "DELETE" }), { method: "GET" }); }
     `;
     expect(writersIn("x.ts", sample)).toEqual([
@@ -381,7 +394,7 @@ describe("write gate coverage", () => {
       { key: "x.ts computed", gated: false, confirmed: false },
       { key: "x.ts anyKey", gated: false, confirmed: false },
       // Audit pack-argus-studio-3aeca43c29: a Request or a spread argument can carry any method.
-      // `new Request(u)` and `new Request(u, { method: "GET" })` are GETs, so they are not writers.
+      // `new Request("/u")` and `new Request(u, { method: "GET" })` are GETs, so they are not writers.
       { key: "x.ts viaRequest", gated: false, confirmed: false },
       { key: "x.ts viaSpread", gated: false, confirmed: false },
       { key: "x.ts requestPost", gated: false, confirmed: null },
@@ -389,6 +402,43 @@ describe("write gate coverage", () => {
       // Audit pack-argus-studio-d908ad537f: an init that does not set method keeps the Request's method.
       { key: "x.ts requestDeleteSignal", gated: false, confirmed: false },
       { key: "x.ts requestSignal", gated: false, confirmed: false },
+    ]);
+  });
+
+  // Audit pack-argus-studio-b4444197a3: `new Request(input)` copies an input Request's method.
+  it("follows a Request built from another Request to the method it inherits", () => {
+    const sample = `
+      export async function copied(req) { return fetch(new Request(req)); }
+      export async function copiedSignal(req) { return fetch(new Request(req, { signal })); }
+      export async function nestedDelete() { return fetch(new Request(new Request("/u", { method: "DELETE" }), { signal })); }
+      export async function nestedPost() { return fetch(new Request(new Request("/u", { method: "POST" }))); }
+      export async function nestedGet() { return fetch(new Request(new Request("/u"), { signal })); }
+      export async function copiedAsGet(req) { return fetch(new Request(req, { method: "GET" })); }
+    `;
+    expect(writersIn("x.ts", sample)).toEqual([
+      { key: "x.ts copied", gated: false, confirmed: false },
+      { key: "x.ts copiedSignal", gated: false, confirmed: false },
+      { key: "x.ts nestedDelete", gated: false, confirmed: false },
+      { key: "x.ts nestedPost", gated: false, confirmed: null },
+    ]);
+  });
+
+  // Audit pack-argus-studio-24c5a9fbbb: a call can return a Request as well as a URL.
+  it("takes a call's result for a URL only when the helper is known to return one", () => {
+    const sample = `
+      export async function built(id) { return fetch(makeReq(id)); }
+      export async function cloned(req) { return fetch(req.clone(), { signal }); }
+      export async function eitherWay() { return fetch(DEMO ? demoAsset("a.json") : makeReq()); }
+      export async function wrapped() { return fetch(new Request(makeReq())); }
+      export async function asset() { return fetch(DEMO ? demoAsset("a.json") : "/a", { signal }); }
+      export async function stringified(url) { return fetch(String(url)); }
+      export async function urlToString(url) { return fetch(url.toString(), { signal }); }
+    `;
+    expect(writersIn("x.ts", sample)).toEqual([
+      { key: "x.ts built", gated: false, confirmed: false },
+      { key: "x.ts cloned", gated: false, confirmed: false },
+      { key: "x.ts eitherWay", gated: false, confirmed: false },
+      { key: "x.ts wrapped", gated: false, confirmed: false },
     ]);
   });
 
