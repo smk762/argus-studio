@@ -547,6 +547,7 @@ function SliceBar({
   };
 
   const land = async () => {
+    if (!ready || running) return;
     setError(null);
     setTokenAsk(null);
     setResult(null);
@@ -687,6 +688,7 @@ function SliceBar({
           aria-label="argus-quarry service token"
           onSubmit={(e) => {
             e.preventDefault();
+            if (!ready || running) return;
             saveQuarryToken(tokenDraft);
             setTokenDraft("");
             void land();
@@ -715,7 +717,7 @@ function SliceBar({
           </label>
           <button
             type="submit"
-            disabled={running}
+            disabled={!ready || running}
             className="cursor-pointer rounded-lg bg-accent-amber px-4 py-2 text-sm font-medium text-on-accent transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
           >
             Use token and fetch
