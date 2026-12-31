@@ -200,8 +200,16 @@ def main() -> None:
             (dst / "job.json").write_text(json.dumps(envelope))
             labels = store.labels_path(d.job_id) if hasattr(store, "labels_path") else None
             # The accessor names the path whether or not the job wrote any labels.
-            if labels is not None and Path(labels).is_file():
-                shutil.copy2(labels, dst / "labels.geojson")
+            if labels is not None:
+                labels_path = Path(labels)
+                if labels_path.is_symlink() or labels_path.exists():
+                    try:
+                        rel_labels = labels_path.relative_to(src)
+                    except ValueError as exc:
+                        raise ValueError(f"labels: {labels_path} is outside {src}") from exc
+                    safe_labels = safe_join(src, str(rel_labels), label="labels")
+                    if safe_labels.is_file():
+                        shutil.copy2(safe_labels, dst / "labels.geojson")
             kinds = dict(sidecar.controls)
             if sidecar.bake:
                 kinds["fantasy"] = sidecar.bake.image

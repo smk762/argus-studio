@@ -50,6 +50,9 @@ class FakeStore:
     def dir(self, job_id: str) -> Path:
         return self.root / job_id
 
+    def labels_path(self, job_id: str) -> Path:
+        return self.dir(job_id) / "labels.geojson"
+
     def load(self, job_id: str) -> Sidecar:
         if self.fail:
             raise RuntimeError("sidecar did not validate")
@@ -304,3 +307,23 @@ def test_converts_and_copies_what_is_inside_the_job(
     # Piped in as a PNG, so magick neither reads the name nor picks a decoder (an SVG can load host files).
     assert ran == [("png:-", b"png")]
     assert (out / "j1" / "fantasy.pmtiles").read_text() == "tiles"
+
+
+def test_a_labels_symlink_outside_the_job_is_refused(bundle, tmp_path: Path) -> None:
+    # Audit pack-argus-studio-76b9f76ca4: labels.geojson skipped safe_join and followed symlinks.
+    out = old_bundle(tmp_path)
+    src = job(tmp_path)
+    secret = tmp_path / "runs" / "secret.geojson"
+    secret.write_text('{"secret": true}')
+    (src / "labels.geojson").symlink_to(secret)
+    with pytest.raises(ValueError, match="outside its root|outside"):
+        bundle("--job", str(src), "--out", str(out))
+    assert (out / "jobs.json").read_text() == "old"
+
+
+def test_copies_labels_inside_the_job(bundle, tmp_path: Path) -> None:
+    out = tmp_path / "public" / "atlas"
+    src = job(tmp_path)
+    (src / "labels.geojson").write_text('{"type": "FeatureCollection", "features": []}')
+    bundle("--job", str(src), "--out", str(out))
+    assert (out / "j1" / "labels.geojson").read_text() == '{"type": "FeatureCollection", "features": []}'
