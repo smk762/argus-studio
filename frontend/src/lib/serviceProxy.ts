@@ -222,13 +222,20 @@ export function crossSiteRefusal(headers: Headers, env: Env): string | null {
   const origin = headers.get("origin");
   const host = headers.get("host")?.toLowerCase();
   if (!origin) return "a write through the studio needs an Origin header";
-  if (!host || origin.toLowerCase().split("://")[1] !== host) return `cross-site write from ${origin} is not allowed`;
-  let name: string;
+  const refusal = `cross-site write from ${origin} is not allowed`;
+  if (!host || /[/?#@\\\s]/.test(host)) return refusal;
+  let parsedOrigin: URL;
+  let parsedHost: URL;
   try {
-    name = bareHost(new URL(`http://${host}`).hostname);
+    parsedOrigin = new URL(origin);
+    parsedHost = new URL(`${parsedOrigin.protocol}//${host}`);
   } catch {
-    return `cross-site write from ${origin} is not allowed`;
+    return refusal;
   }
+  if (parsedOrigin.protocol !== "http:" && parsedOrigin.protocol !== "https:") return refusal;
+  if (parsedOrigin.origin !== origin.toLowerCase()) return refusal;
+  if (parsedOrigin.host !== parsedHost.host) return refusal;
+  const name = bareHost(parsedHost.hostname);
   if (name === "localhost" || isIpLiteral(name) || list(env[TRUSTED_HOSTS_VAR]).includes(name)) return null;
   return `the studio is reached as ${name}, which is not in ${TRUSTED_HOSTS_VAR}`;
 }

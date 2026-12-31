@@ -137,6 +137,16 @@ describe("crossSiteRefusal", () => {
     expect(crossSiteRefusal(h("http://localhost:3000", null), {})).toMatch(/cross-site/);
   });
 
+  it("refuses non-http(s) schemes and malformed Origins with extra components", () => {
+    expect(crossSiteRefusal(h("foo://localhost:3000", "localhost:3000"), {})).toMatch(/cross-site/);
+    expect(crossSiteRefusal(h("http://localhost:3000://evil.example", "localhost:3000"), {})).toMatch(/cross-site/);
+    expect(crossSiteRefusal(h("http://localhost:3000/", "localhost:3000"), {})).toMatch(/cross-site/);
+    expect(crossSiteRefusal(h("http://localhost:3000/path", "localhost:3000"), {})).toMatch(/cross-site/);
+    expect(crossSiteRefusal(h("http://localhost:3000?a=1", "localhost:3000"), {})).toMatch(/cross-site/);
+    expect(crossSiteRefusal(h("http://localhost:3000#frag", "localhost:3000"), {})).toMatch(/cross-site/);
+    expect(crossSiteRefusal(h("http://user@localhost:3000", "localhost:3000"), {})).toMatch(/cross-site/);
+  });
+
   it("refuses a DNS name unless ARGUS_STUDIO_TRUSTED_HOSTS lists it", () => {
     const rebound = h("https://studio.example", "studio.example");
     expect(crossSiteRefusal(rebound, {})).toMatch(/ARGUS_STUDIO_TRUSTED_HOSTS/);
