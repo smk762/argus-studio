@@ -121,4 +121,29 @@ describe("ArchiveBrowser", () => {
     fireEvent.click(next);
     expect((next as HTMLInputElement).checked).toBe(false);
   });
+
+  it("clears previous query rows and Load more when a new filter search fails", async () => {
+    let calls = 0;
+    searchArchive.mockImplementation(async (name: string, query: ArchiveQuery) => {
+      searches.push({ name, query });
+      calls += 1;
+      if (calls === 1) {
+        return { total: 10, offset: 0, limit: 48, items: [item("old-1"), item("old-2")] };
+      }
+      throw new Error("search boom");
+    });
+
+    render(<ArchiveBrowser />);
+    await screen.findByRole("checkbox", { name: "select old-1" });
+    expect(screen.getByRole("button", { name: /Load more/ })).toBeTruthy();
+
+    await waitFor(() => expect(screen.getAllByRole("combobox").some((el) => el.querySelector("option[value='CC0']"))).toBe(true));
+    const licence = screen.getAllByRole("combobox").find((el) => el.querySelector("option[value='CC0']"))!;
+    fireEvent.change(licence, { target: { value: "CC0" } });
+
+    await screen.findByText(/search boom/);
+    expect(screen.queryByRole("checkbox", { name: "select old-1" })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Load more/ })).toBeNull();
+    expect(screen.getByText("0 matches")).toBeTruthy();
+  });
 });
