@@ -105,10 +105,11 @@ export function ArchiveBrowser({
   const [facets, setFacets] = useState<ArchiveFacets | null>(null);
   const [form, setForm] = useState<Form>(EMPTY_FORM);
   const [query, setQuery] = useState<ArchiveQuery>(toQuery(EMPTY_FORM));
-  // The loaded rows carry the archive they came from: until the new archive's
-  // search answers, the old rows must not be drawn (or opened) against its name.
-  const [results, setResults] = useState<{ archive: string; items: ArchiveItem[]; total: number }>({
+  // The loaded rows carry the archive and query they came from: until a new
+  // search answers, stale rows must not be drawn, opened, or appended to.
+  const [results, setResults] = useState<{ archive: string; query: ArchiveQuery; items: ArchiveItem[]; total: number }>({
     archive: "",
+    query,
     items: [],
     total: 0,
   });
@@ -157,8 +158,9 @@ export function ArchiveBrowser({
     return () => ctrl.abort();
   }, []);
 
-  const items = results.archive === archive ? results.items : NO_ITEMS;
-  const total = results.archive === archive ? results.total : 0;
+  const matches = results.archive === archive && results.query === query;
+  const items = matches ? results.items : NO_ITEMS;
+  const total = matches ? results.total : 0;
 
   const current = listing?.archives.find((a) => a.name === archive);
   const ready = Boolean(current?.indexed);
@@ -194,7 +196,8 @@ export function ArchiveBrowser({
         if (signal.aborted) return;
         setResults((cur) => ({
           archive,
-          items: append && cur.archive === archive ? [...cur.items, ...page.items] : page.items,
+          query,
+          items: append && cur.archive === archive && cur.query === query ? [...cur.items, ...page.items] : page.items,
           total: page.total,
         }));
       } catch (err) {
@@ -544,6 +547,7 @@ function SliceBar({
   };
 
   const land = async () => {
+    if (!ready || running) return;
     setError(null);
     setTokenAsk(null);
     setResult(null);
@@ -684,6 +688,7 @@ function SliceBar({
           aria-label="argus-quarry service token"
           onSubmit={(e) => {
             e.preventDefault();
+            if (!ready || running) return;
             saveQuarryToken(tokenDraft);
             setTokenDraft("");
             void land();
@@ -712,7 +717,7 @@ function SliceBar({
           </label>
           <button
             type="submit"
-            disabled={running}
+            disabled={!ready || running}
             className="cursor-pointer rounded-lg bg-accent-amber px-4 py-2 text-sm font-medium text-on-accent transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
           >
             Use token and fetch
