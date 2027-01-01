@@ -2,10 +2,10 @@
   "cortex": {
     "repo": "smk762/argus-cortex",
     "branch": "dev",
-    "commit": "fbc0f07ae129dd1405d11b2641406bacad4903e4",
-    "version": "0.28.0",
+    "commit": "622d3c30dfe700ad0db9f7f4aec9c3f7d00ef294",
+    "version": "0.30.1.dev2+g622d3c3",
     "path": "taxonomy-schema.json",
-    "sha256": "b3e710dd87e6bc07272e13302136b89f6b21b03422641629d8264a6646dfe630"
+    "sha256": "6dcd36e7350806e6a410b3c62bd0cc34fe488c01e96eab74822dabf3b06516be"
   },
   "curator": {
     "repo": "smk762/argus-curator",
@@ -18,34 +18,34 @@
   "darkroom": {
     "repo": "smk762/argus-darkroom",
     "branch": "dev",
-    "commit": "1a601c755ad06004817d6feeda76072a9ab32e68",
-    "version": "0.6.1.dev33+g1a601c7",
+    "commit": "e9d46306fe33ecc0400b751572d1d16bb8e6b053",
+    "version": "0.6.1.dev46+ge9d4630",
     "path": "schema/darkroom-wire.schema.json",
     "sha256": "ef70afd811cbf300a8d6f9ff9c759b3b8e9a032c35e26ddb63d0292a74c84f53"
   },
   "forge": {
     "repo": "smk762/argus-forge",
     "branch": "dev",
-    "commit": "1a314b73e707322ecadf3dcecb508d2e61f59a34",
-    "version": "0.6.1.dev2+g1a314b7",
+    "commit": "58a593cf0a282303751aade583c5b35116abaa80",
+    "version": "0.6.1.dev16+g58a593c",
     "path": "schema/forge-wire.schema.json",
     "sha256": "45c3291652af16313c3f5da079539e59a655e80a822c5ede219fa0a689e0d23c"
   },
   "proof": {
     "repo": "smk762/argus-proof",
     "branch": "dev",
-    "commit": "8f99581bba5ebf55ff4f90f1e88d82c1617ef0bb",
-    "version": "0.11.1.dev8+g8f99581",
+    "commit": "7a1a40b879f7f261cbb6e9b6285c976f5118fe06",
+    "version": "0.11.1.dev29+g7a1a40b",
     "path": "schema/proof-wire.schema.json",
-    "sha256": "21efb8569d19b66ae439a3f3dd86599275a0e47d224d5bb1600ea7ccffabc41d"
+    "sha256": "7d4c4e71c298445367f5cee22e2ef620c5560f79f3f9e9d0a53fd64f1cb3ad57"
   },
   "forge-parity": {
     "repo": "smk762/argus-forge",
     "branch": "dev",
     "kind": "fixture",
     "path": "schema/forge-parity.json",
-    "commit": "1a314b73e707322ecadf3dcecb508d2e61f59a34",
-    "version": "0.6.1.dev2+g1a314b7",
+    "commit": "58a593cf0a282303751aade583c5b35116abaa80",
+    "version": "0.6.1.dev16+g58a593c",
     "sha256": "f56517f899f0ce669eb1ad6d064d19e5dd6b233b4f864b900c4d79e55d0485ac"
   },
   "darkroom-fixture": {
@@ -54,27 +54,27 @@
     "kind": "fixture",
     "path": "fixture",
     "dest": "src/lib/darkroom/fixture",
-    "commit": "eac1828e3fa24ba84a23ee1ab5409701f4afdd07",
-    "version": "0.5.1.dev5+geac1828",
+    "commit": "7b8840e3c55e4e9f5e15debd9f377921e470c353",
+    "version": "0.5.2.dev11+g7b8840e",
     "files": {
-      "darkroom.json": "c6ffdae381ad33aa7497e78fd96568bc8c0df394fb285666b1e47eb1e610ed20",
+      "darkroom.json": "1a8d6bbed7f6f86d9792a0bbe09bb2b0a04cf6c95b2b9b0675c9c641f9128937",
       "models.json": "c7b2971a5caf6ff39cf8e0e78cb01596a49be4453d4881e3eb9deeab2df8bd57",
       "policies.json": "c21c9e00905fd1043a161dcbd331fa93a61f911da324c7910f73ee167fe7095f",
-      "records/fx-deleted-illegal.json": "7b093baa62ae961fdc5b8f0b5b2ac21b1f27472ca05a275d03cdecf109d98449",
-      "records/fx-deleted-minor.json": "fc4328f2af6424dab997cb4ade3bb988e521d87d2d828d5dccedac222c6db51b",
-      "records/fx-deleted-unchecked.json": "e20b95c02dfd09436833854daff586e34f6a56e976c6a78804d47dd56c59802d",
-      "records/fx-failed.json": "bd3c816a4fd909aa6d8a9abcaee2a19f53d4e80ad6ac45e4e7fa196e4ee3142e",
-      "records/fx-img2img-passed.json": "71487750b66f5c32363b501c0b2915241cea3d273df0d64e7bd1e80e85eb3407",
-      "records/fx-inpaint-passed.json": "63046df8aadebbeee2a7660543bdff33cda956a2e2f37cc1801601036efb849a",
-      "records/fx-omitted-exposed.json": "77cfc54a01e7bad3f702644cc9f1a492201427ab5ea04eff8fd1c0d7f8689c31",
-      "records/fx-omitted-unchecked.json": "634fb1b414c6bd04bba12e7216c0f1d7eb4609c7ee201c910cf74a0bc21c2f9c",
-      "records/fx-passed-noage.json": "08e3a79ff6cfd86376fefd0703d596d8cab9fecc4b96bff124fb42290a04aa15",
-      "records/fx-passed.json": "3e01ece3691031d0205b122b35229752d0bff6445206207014516e1a6bd4a09d",
-      "records/fx-refused-illegal.json": "975cb39480e4c27bb97083c7e051f4d22d0bc29811ef8908158b863ab2a99171",
-      "records/fx-refused-input.json": "f88841ea16c9f5b435291ce6bdf1ecafd410cdb3970b70f240b951781f189cb4",
-      "records/fx-refused.json": "37d00bc23ac66ac4a06ea78c531937f0e6690681151a37f1c87095c923a2a511",
-      "records/fx-review-agree.json": "8e2ff872d442bd537e8f2725352146ab19ebf9d1bb11418f719600057be52eb2",
-      "records/fx-review-disagree.json": "6dc041718dffd2f81958723603ea0c7cb303b8d31b7e06be75144ef7517da3f7"
+      "records/fx-deleted-illegal.json": "a6092bbd56650346ebb80f4ccbb497645c7030b5229387e86a51a89f298c73bd",
+      "records/fx-deleted-minor.json": "3db18111d3b8a9646e616ed3a899e72025aefc5354c035bd7d108d4359fd06af",
+      "records/fx-deleted-unchecked.json": "a0740bdc8a67fe08eaacb96c680842d58cb0500d85cf8a99672316610d3b2b6b",
+      "records/fx-failed.json": "55165809c82397d959a7f60c14b80de6e284c81a6921f1d2ec08121b8e98e53d",
+      "records/fx-img2img-passed.json": "78c4761d955806dc277559f56548d16ead97424856614b16467ef69014883482",
+      "records/fx-inpaint-passed.json": "b1e8c1e091674b6bf9c03fdcf0946c7fa5aa55b8c84b9e5c168602429a44945a",
+      "records/fx-omitted-exposed.json": "8ff74ae8e11245b063daf9ece6c1fd041f32fc4109cd3f7c6e8824d1aae488f4",
+      "records/fx-omitted-unchecked.json": "950c82a4c32c103f95889656f1779266b81ac916a9791a9485686d90d493124f",
+      "records/fx-passed-noage.json": "b466db407b596bf02a417cf43b08356b16cae3b2dd372dfd810f1e014096896f",
+      "records/fx-passed.json": "08a3c7953200344a0f028c53df7f3689c571d7b4665754423155d824bc6cb786",
+      "records/fx-refused-illegal.json": "f7de76043e245bd96a14bc5e9af3ca9e54a16edd2dcbaab482a34c0eadd7dd17",
+      "records/fx-refused-input.json": "df9e949d8a37586ab8ac54136abc0592de2c4eb9f94a7fb81171da26e2916c72",
+      "records/fx-refused.json": "a4d2970997f6a30c48cb1dbb89a974e50c1e11b2ee3d3feccc34f5d21b71acad",
+      "records/fx-review-agree.json": "1dfca348de6be15084f2282a981ae28e49832d03529e7a72a1ce9fa7b0292b39",
+      "records/fx-review-disagree.json": "e18f82350a68f858add63fb677f8158520b8781834c5d13d75b831cc67e1db90"
     }
   }
 }
