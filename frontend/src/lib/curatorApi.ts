@@ -2,7 +2,7 @@
 
 import { readSse } from "@dragonhound/argus-cortex/sse";
 
-import { curatorUrl, curatorWriteUrl } from "@/lib/curatorEnv";
+import { curatorImageUrl, curatorUrl, curatorWriteUrl } from "@/lib/curatorEnv";
 import {
   capabilityOf,
   CapabilityRefused,
@@ -801,8 +801,8 @@ export async function exportSelectionStream(
   return normalizeExportResult(result);
 }
 
-/** Build a /thumb URL for a scanned image (live mode only). */
+/** The thumbnail URL for a scanned image (live mode only): the studio's own server, which adds curator's token. */
 export function thumbUrl(scanId: string, relPath: string): string {
   const params = new URLSearchParams({ scan_id: scanId, path: relPath });
-  return `${curatorUrl()}/thumb?${params.toString()}`;
+  return `${curatorImageUrl()}/thumb?${params.toString()}`;
 }

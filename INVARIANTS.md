@@ -27,6 +27,7 @@ here. [CLAUDE.md](CLAUDE.md) keeps only what no check catches, including the row
 | Paste a step output, an input or event text into a workflow's `run:` script (only fixed `github` values; the rest go through `env:`) | `repoRules.test.ts` (`runExpressions`) |
 | Deploy a `v*` tag to production without a passed `ci.yml` run on the tagged commit | `repoRules.test.ts` (the deploy job's gate step precedes its checkout) |
 | Hand-edit `src/lib/generated/` or pinned fixture copies (`schema/forge-parity.json`, `src/lib/darkroom/fixture/`) | CI `npm run wire:check` (`ci.yml`) |
+| Forward a read but curator's `/thumb` through `app/api/svc`, answer it for another site's page or in demo mode, or let curator's token into a URL, a reply or the log | `app/api/svc/[service]/[...path]/route.test.ts`; `curatorApi.test.ts` (`thumbUrl`) |
 | Leave dead exports or unused source files in `frontend/src/` | CI `npm run knip` (`ci.yml`) |
 | Hand-edit `frontend/vendor/dh/` | CI `dh-shared` job, `dhShared.test.ts` |
 | Hand-edit recorded demo output, or move curator's wire pin without its recording | `demoRecordings.test.ts` |

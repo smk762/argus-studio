@@ -7,7 +7,9 @@
  * must never hold that token, so it sends those writes to this server under
  * `WRITE_PROXY_PREFIX` (`/api/svc`), and `app/api/svc/[service]/[...path]/route.ts`
  * forwards them with the token added. Reads still go from the browser to each
- * service directly (ADR 0002).
+ * service directly (ADR 0002), except curator's thumbnails: curator takes its
+ * token on an image read too, and an `<img>` can't send a header, so
+ * `GET /api/svc/curator/thumb` is forwarded as well, and no other read (ADR 0021).
  *
  * Everything here is pure: the route passes `process.env` in, so the rules are
  * testable without a server.
@@ -84,6 +86,25 @@ export function proxyTarget(service: string, path: readonly string[], search: st
   if (url.protocol !== "http:" && url.protocol !== "https:") return bad;
   url.search = search;
   return { url };
+}
+
+/**
+ * Where a read goes. Only curator's `/thumb` does, with the two parameters the page sends: exactly one `scan_id`
+ * and one `path`, neither empty. Curator keeps the path inside that scan's folder. Nothing else the caller put in
+ * the query is passed on.
+ */
+export function readTarget(service: string, path: readonly string[], search: string, env: Env): Target {
+  if (service !== "curator" || path.length !== 1 || path[0] !== "thumb") {
+    return { status: 405, detail: "the studio server forwards no read but curator's /thumb" };
+  }
+  const given = new URLSearchParams(search);
+  const query = new URLSearchParams();
+  for (const name of ["scan_id", "path"]) {
+    const values = given.getAll(name);
+    if (values.length !== 1 || !values[0]) return { status: 400, detail: `a thumbnail needs one ${name}` };
+    query.set(name, values[0]);
+  }
+  return proxyTarget(service, path, query.toString(), env);
 }
 
 /** The first token set for `service`, as `peer_token` reads it; null when none is. */
@@ -210,19 +231,19 @@ export function plaintextCredentialHost(url: URL, env: Env): string | null {
   return host.includes(":") ? `[${host}]:${port}` : `${host}:${port}`;
 }
 
-/** The headers that authenticate a write to `service` at `url`: the bearer token, or nothing. */
+/** The headers that authenticate a call to `service` at `url`: the bearer token, or nothing. */
 export function authHeaders(service: string, url: URL, env: Env): Record<string, string> {
   const token = serviceToken(service, env);
   if (!token || plaintextCredentialHost(url, env)) return {};
   return { Authorization: `Bearer ${token}` };
 }
 
-/** Why the proxy won't forward a write with these request headers, or null when it will. */
-export function crossSiteRefusal(headers: Headers, env: Env): string | null {
+/** Why the proxy won't forward a write (or *what*) with these request headers, or null when it will. */
+export function crossSiteRefusal(headers: Headers, env: Env, what: "write" | "read" = "write"): string | null {
   const origin = headers.get("origin");
   const host = headers.get("host")?.toLowerCase();
-  if (!origin) return "a write through the studio needs an Origin header";
-  const refusal = `cross-site write from ${origin} is not allowed`;
+  if (!origin) return `a ${what} through the studio needs an Origin header`;
+  const refusal = `cross-site ${what} from ${origin} is not allowed`;
   if (!host || /[/?#@\\\s]/.test(host)) return refusal;
   let parsedOrigin: URL;
   let parsedHost: URL;
@@ -238,6 +259,26 @@ export function crossSiteRefusal(headers: Headers, env: Env): string | null {
   const name = bareHost(parsedHost.hostname);
   if (name === "localhost" || isIpLiteral(name) || list(env[TRUSTED_HOSTS_VAR]).includes(name)) return null;
   return `the studio is reached as ${name}, which is not in ${TRUSTED_HOSTS_VAR}`;
+}
+
+/**
+ * {@link crossSiteRefusal} for an `<img>` request, which carries no `Origin`. The browser says who asked in
+ * `Sec-Fetch-Site`, or, on plain http off localhost where it leaves that out, in `Referer`. With neither it is
+ * refused, as a write with no `Origin` is. The `Host` rule is the same one.
+ */
+export function crossSiteReadRefusal(headers: Headers, env: Env): string | null {
+  const site = headers.get("sec-fetch-site");
+  if (site !== null && site !== "same-origin") return `a ${site} read is not allowed`;
+  const host = headers.get("host") ?? "";
+  const from = headers.get("origin") ?? headers.get("referer") ?? (site === null ? null : `http://${host}`);
+  if (from === null) return "a read through the studio needs a Sec-Fetch-Site or Referer header";
+  let origin: string;
+  try {
+    origin = new URL(from).origin;
+  } catch {
+    return "cross-site read is not allowed";
+  }
+  return crossSiteRefusal(new Headers({ origin, host }), env, "read");
 }
 
 /** Request headers passed on to the service: the body's type and what the clients set, never cookies or the caller's auth. */
@@ -275,4 +316,32 @@ export function forwardResponseHeaders(upstream: Headers): Headers {
   });
   out.set("cache-control", "no-store, no-transform");
   return out;
+}
+
+/**
+ * Response headers for a curator image: its type and nothing else of curator's. No cache may show it again without
+ * asking curator, which may have blurred or refused it since; a `no-store` from curator is kept. The bytes come from
+ * someone's files and now sit on the studio's origin, so they are never sniffed or run as a document, and another
+ * site's page can't embed them.
+ */
+export function imageResponseHeaders(upstream: Headers): Headers {
+  const out = new Headers({
+    "cache-control": /\bno-store\b/i.test(upstream.get("cache-control") ?? "") ? "private, no-store" : "private, no-cache",
+    "content-security-policy": "default-src 'none'; sandbox",
+    "cross-origin-resource-policy": "same-origin",
+    "x-content-type-options": "nosniff",
+  });
+  const type = upstream.get("content-type");
+  if (type !== null) out.set("content-type", type);
+  return out;
+}
+
+/**
+ * What the server's log may say about a failed call: an error code or name, never the message. Node's error for a
+ * header it can't send quotes the header's value, and that is the token.
+ */
+export function failureReason(err: unknown): string {
+  const code = (e: unknown) => (e instanceof Error && "code" in e && typeof e.code === "string" ? e.code : null);
+  if (!(err instanceof Error)) return "unknown error";
+  return code(err.cause) ?? code(err) ?? err.name;
 }

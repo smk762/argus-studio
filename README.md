@@ -393,6 +393,8 @@ lens, curator, forge or proof goes to the studio's own server instead, at
 `/api/svc/<service>/…`, which forwards it to the service's server URL
 (`ARGUS_LENS_URL` and so on) with that service's token added, so the token never
 reaches the browser ([ADR 0016](docs/adr/0016-writes-to-token-guarded-services-go-through-the-studio-server.md)).
+Curator's thumbnails take the same way, because a newer curator asks for its
+token on images too ([ADR 0021](docs/adr/0021-curator-thumbnails-come-through-the-studio-server.md)).
 Darkroom and atlas writes go straight from the browser to those backends.
 Each of these services also refuses a cross-site write itself.
 
@@ -425,10 +427,10 @@ Each package's own README and `docs/*.md` pages, and the suite's setup guides, a
 | `ARGUS_DARKROOM_BROWSER_URL` | `http://localhost:8106` | URL the **browser** uses to reach argus-darkroom (the `/darkroom` generation view) |
 | `ARGUS_ATLAS_BROWSER_URL` | `http://localhost:8105` | URL the **browser** uses to reach argus-atlas (the `/atlas` map-bake view) |
 | `ARGUS_LIGHTBOX_URL`, `ARGUS_CULL_URL`, `ARGUS_SAFELIGHT_URL`, `ARGUS_SIGHTLINE_URL`, `ARGUS_MASK_UI_URL`, `ARGUS_ASSAY_URL`, `ARGUS_PUPPET_UI_URL` | _(empty)_ | Footer links to the standalone demo UIs, to argus-sightline (the `survey` profile, `:3107`), to argus-mask's viewer (the `mask` profile, `:8109`) to argus-assay, argus-mint's UI (`:3108`, also linked from `/darkroom`), and to argus-puppet's demo UI (also linked from `/curate` and `/proof`). A UI left empty gets no link |
-| `ARGUS_LENS_API_TOKEN` / `ARGUS_CURATOR_API_TOKEN` / `ARGUS_FORGE_API_TOKEN` / `ARGUS_PROOF_API_TOKEN` | _(unset)_ | Service tokens (argus-cortex ADR-0012). Compose gives each to its service and to the studio's server, which adds it to the writes the browser sends through `/api/svc/<service>`; the browser never holds it. Each service refuses every write with 503 while its token is unset, and with 401 when the studio doesn't send it. `LENS_API_TOKEN` is lens's older name. Set them in `.env`: the studio's server can't read the suite file |
-| `ARGUS_LENS_URL` / `ARGUS_CURATOR_URL` / `ARGUS_FORGE_URL` / `ARGUS_PROOF_URL` | `http://localhost:810x`; compose `http://argus-<service>:810x` | The **server** URL the studio's server forwards those writes to. Not the browser's URL |
+| `ARGUS_LENS_API_TOKEN` / `ARGUS_CURATOR_API_TOKEN` / `ARGUS_FORGE_API_TOKEN` / `ARGUS_PROOF_API_TOKEN` | _(unset)_ | Service tokens (argus-cortex ADR-0012). Compose gives each to its service and to the studio's server, which adds it to the writes the browser sends through `/api/svc/<service>`, and to curator's thumbnails; the browser never holds it. Each service refuses every write with 503 while its token is unset, and with 401 when the studio doesn't send it. `LENS_API_TOKEN` is lens's older name. Set them in `.env`: the studio's server can't read the suite file |
+| `ARGUS_LENS_URL` / `ARGUS_CURATOR_URL` / `ARGUS_FORGE_URL` / `ARGUS_PROOF_URL` | `http://localhost:810x`; compose `http://argus-<service>:810x` | The **server** URL the studio's server forwards those writes, and curator's thumbnails, to. Not the browser's URL |
 | `ARGUS_PLAIN_HTTP_KEY_HOSTS` | compose: the four services' names | Hosts the studio's server may send a token to over plain http, beyond loopback (`host` or `host:port`, comma-separated). Lens, curator, proof, atlas, darkroom and mask read it too: a GPU broker on plain http must be listed, or they send it no token and get no lease from it. Set it in `.env`: compose always gives darkroom and mask a list of their own, which hides the suite file's |
-| `ARGUS_STUDIO_TRUSTED_HOSTS` | _(empty)_ | Host names (no port) the studio is browsed by, when that isn't `localhost` or an IP address: the studio's server forwards a write only from its own page, and refuses a DNS name it isn't given here, against DNS rebinding |
+| `ARGUS_STUDIO_TRUSTED_HOSTS` | _(empty)_ | Host names (no port) the studio is browsed by, when that isn't `localhost` or an IP address: the studio's server forwards a write or a curator thumbnail only for its own page, and refuses a DNS name it isn't given here, against DNS rebinding |
 | `ARGUS_CSP` | `enforce` | The nonce-based Content-Security-Policy on every page: `enforce`, `report-only` (logs violations to the console) or `off`. X-Frame-Options, nosniff and Referrer-Policy are sent in every mode |
 | `DEVMODE` (or `ARGUS_DEVMODE`, which wins) | _(unset)_ | Offers SingGuard's `adult-*` policies on `/curate` and `/darkroom`, and lets curator and darkroom delete anything (darkroom's Delete record / Delete everything). Every delete still asks first. `ARGUS_DEVMODE` is read first, so `ARGUS_DEVMODE=0` turns off a `DEVMODE=1`. `ARGUS_CURATOR_DEVMODE=0` / `ARGUS_DARKROOM_DEVMODE=0` keep the policies without that service's deletes. `/proof`'s purge does not follow this switch: set `PROOF_DEVMODE=1` to open it ([ADR 0017](docs/adr/0017-proof-purge-does-not-follow-devmode.md)) |
 | `ARGUS_CURATOR_ALLOW_MOVE` / `ARGUS_CURATOR_ALLOW_DELETE` | _(commented out)_ | Let the curator `move` source images on export / delete any selected image. Uncomment them in `compose.yaml` |
@@ -526,15 +528,16 @@ from it. Two setups work:
   `*_PUBLISH` (and `FRONTEND_PUBLISH`) unset, so only the proxy reaches them,
   and set each `ARGUS_*_BROWSER_URL` to its prefix. Same origin means no CORS changes.
   Add the proxy's host name to `ARGUS_STUDIO_TRUSTED_HOSTS`, or the studio's
-  server refuses the lens, curator, forge and proof writes the page sends it, and keep
-  the proxy's prefixes off `/api/svc`, where the studio takes those writes.
+  server refuses the lens, curator, forge and proof writes the page sends it, and
+  curator's thumbnails, and keep the proxy's prefixes off `/api/svc`, where the studio takes those.
 - **A trusted LAN.** Publish the frontend and each backend on the host's LAN address
   (`FRONTEND_PUBLISH=203.0.113.10:3000`, `LENS_PUBLISH=203.0.113.10:8100`, and
   so on for `CURATOR_`, `QUARRY_SERVER_`, `FORGE_`, `PROOF_`, `ATLAS_` and
   `SURVEY_`), set each `ARGUS_*_BROWSER_URL` to `http://203.0.113.10:<port>`,
   and add the studio's origin to each `*_CORS_ORIGINS`. Anyone on that network can then call the backends directly,
   and write to lens, curator, forge and proof through the studio's `/api/svc`, which adds their tokens: its
-  `Origin` check stops other sites' pages, not a script, which can send any `Origin`.
+  `Origin` check stops other sites' pages, not a script, which can send any `Origin`. Curator's thumbnails
+  are served there too, token or not.
   Never set `DEVMODE` on such a stack. Leave `ARGUS_CURATOR_ALLOW_DELETE`, `ARGUS_CURATOR_ALLOW_MOVE` and `ARGUS_ATLAS_ALLOW_BAKE` off: with them on, anyone on the LAN can delete or move curator's files, or bake maps on the GPU. Set `ARGUS_ADMIN_TOKEN` before publishing `argus-lens` (lens refuses `POST /admin/unload` with 503 when it is unset; a `LENS_TAG` older than 0.18 leaves it open). Note that curator still permits **Delete under-18 exposed** (`POST /scan/{id}/delete`) even without `ARGUS_CURATOR_ALLOW_DELETE` or `DEVMODE` (images ≥ 0.26 require `ARGUS_CURATOR_API_TOKEN` for writes).
 
 Loopback stops the network, not a page in your own browser (ADR 0015). Lens,

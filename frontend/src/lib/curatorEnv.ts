@@ -62,7 +62,8 @@ export function lensUrl(): string {
 /**
  * Where the browser sends a write (any method but GET) to a service that takes
  * a service token: the studio's own server, which adds the token
- * (lib/serviceProxy.ts, ADR 0016). Reads still use {@link lensUrl} and friends.
+ * (lib/serviceProxy.ts, ADR 0016). Reads still use {@link lensUrl} and friends,
+ * curator's thumbnails excepted ({@link curatorImageUrl}).
  */
 export const WRITE_PROXY_PREFIX = "/api/svc";
 
@@ -73,6 +74,14 @@ export function lensWriteUrl(): string {
 
 /** Base for argus-curator writes, through the studio server. */
 export function curatorWriteUrl(): string {
+  return `${WRITE_PROXY_PREFIX}/curator`;
+}
+
+/**
+ * Base for argus-curator's thumbnails, through the studio server: curator takes
+ * its token on an image read too, and an `<img>` can't send one (ADR 0021).
+ */
+export function curatorImageUrl(): string {
   return `${WRITE_PROXY_PREFIX}/curator`;
 }
 

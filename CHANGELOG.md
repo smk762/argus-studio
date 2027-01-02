@@ -6,6 +6,11 @@ All notable changes to argus-studio are recorded here. The format follows [Keep 
 
 ### Security
 
+- **`/curate` loads curator's thumbnails through the studio's server**, which adds `ARGUS_CURATOR_API_TOKEN` (ADR 0021). The next curator asks for that token on images, and the browser must not hold it. Works with today's curator too. Thumbnails now need what writes already do:
+  - `ARGUS_CURATOR_URL`, if curator isn't the one compose runs (or, without compose, at `http://localhost:8101`).
+  - `ARGUS_STUDIO_TRUSTED_HOSTS`, if you open the studio by a DNS name.
+  - Anyone who can reach a studio in live mode can now fetch a thumbnail through it by scan id and path, even if curator's own port is closed to them.
+- A failed call through the studio's server logs an error code, not the error's text, which could quote a malformed token.
 - **Compose runs argus-forge 0.6.0** (was 0.5.1), and `compose.train.yaml` no longer sets `init: true`. Trainer code could read forge's API token from the container's first process; the 0.6.0 image starts its own init, which it can't read. Forge also refuses a `POST /run` whose `env` names the script to execute (`SD_SCRIPTS_DIR`, `DIFFUSERS_SCRIPT`) or `HF_HOME`, and passes the trainer only the variables a trainer uses. **If your `.env` sets `FORGE_TAG`, move it to 0.6.0:** an older image has no init of its own. If you add `init: true` to forge in an override file, remove it.
 
 ### Changed

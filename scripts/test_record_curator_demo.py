@@ -11,6 +11,7 @@ import importlib.util
 import io
 import json
 import struct
+import urllib.request
 from pathlib import Path
 
 import pytest
@@ -175,6 +176,23 @@ def test_scan_headers_send_the_token_only_when_set() -> None:
     assert rec.scan_headers(None) == {"Content-Type": "application/json"}
     assert rec.scan_headers("") == {"Content-Type": "application/json"}
     assert rec.scan_headers("t0k")["Authorization"] == "Bearer t0k"
+
+
+@pytest.mark.parametrize(("token", "sent"), [("t0k", "Bearer t0k"), ("", None), (None, None)])
+def test_a_thumbnail_is_fetched_with_the_token_when_one_is_set(monkeypatch: pytest.MonkeyPatch, token: str | None, sent: str | None) -> None:
+    requests: list[urllib.request.Request] = []
+
+    def fake_open(request: urllib.request.Request, timeout: float) -> io.BytesIO:
+        requests.append(request)
+        return io.BytesIO(b"webp")
+
+    monkeypatch.setattr(rec._HTTP_ONLY, "open", fake_open)
+    assert rec.fetch_thumb("http://127.0.0.1:8101", "s1", "set/a.jpg", token) == b"webp"
+    (request,) = requests
+    assert request.full_url == "http://127.0.0.1:8101/thumb?path=set%2Fa.jpg&scan_id=s1"  # no token in the URL
+    assert request.get_header("Authorization") == sent
+    followed = urllib.request.HTTPRedirectHandler().redirect_request(request, None, 302, "Found", {}, "http://other.example/")
+    assert followed.get_header("Authorization") is None
 
 
 def test_sse_events_reads_each_frame() -> None:

@@ -7,8 +7,9 @@ Point it at a running argus-curator whose image mount holds the sample set
 
     ARGUS_CURATOR_API_TOKEN=… python3 scripts/record_curator_demo.py --curator http://127.0.0.1:8100 --folder /data/images
 
-The scan is a write, so the token is the curator's own ARGUS_CURATOR_API_TOKEN
-(curator 0.26+ refuses it without one off loopback, which its Docker image is).
+The token is the curator's own ARGUS_CURATOR_API_TOKEN. It goes with the scan, a write
+(curator 0.26+ refuses it without one off loopback, which its Docker image is), and
+with each thumbnail, which a later curator guards the same way.
 
 It sends POST /scan/folder/stream with the scan options below (faces + MiVOLO at a
 0.8 clustering distance, Places365 scenes, Fashionpedia garments, NudeNet,
@@ -209,17 +210,31 @@ def open_http(url: str, timeout: float, *, data: bytes | None = None, headers: d
         raise ValueError(f"refusing a non-http(s) URL: {url!r}")
     if not parsed.netloc:
         raise ValueError(f"refusing a URL with no host: {url!r}")
-    request = urllib.request.Request(url, data=data, headers=headers or {})
+    request = urllib.request.Request(url, data=data)
+    for name, value in (headers or {}).items():
+        if name.lower() == "authorization":
+            request.add_unredirected_header(name, value)  # urllib copies the others to wherever a redirect points
+        else:
+            request.add_header(name, value)
     return _HTTP_ONLY.open(request, timeout=timeout)
+
+
+def auth_headers(token: str | None) -> dict[str, str]:
+    """Curator's service token as a bearer header, or nothing when none is set."""
+    return {"Authorization": f"Bearer {token}"} if token else {}
+
+
+def fetch_thumb(base: str, scan_id: str, rel: str, token: str | None) -> bytes:
+    """``GET /thumb`` for one row, with the token: curator ADR 0017 asks for it on image reads, and older ones ignore it."""
+    q = urllib.parse.urlencode({"path": rel, "scan_id": scan_id})
+    with open_http(f"{base}/thumb?{q}", timeout=120, headers=auth_headers(token)) as resp:
+        return resp.read()
 
 
 def scan_headers(token: str | None) -> dict[str, str]:
     """Headers for POST /scan/folder. Curator 0.26 takes a write only with its service token
     (``Authorization: Bearer``) when it isn't bound to loopback, as in its Docker image."""
-    headers = {"Content-Type": "application/json"}
-    if token:
-        headers["Authorization"] = f"Bearer {token}"
-    return headers
+    return {"Content-Type": "application/json", **auth_headers(token)}
 
 
 def sse_events(lines):
@@ -325,8 +340,9 @@ def main() -> None:
     with open_http(f"{base}/health", timeout=30) as resp:
         health = json.load(resp)
 
+    token = (os.environ.get("ARGUS_CURATOR_API_TOKEN") or "").strip()
     body = json.dumps({"folder": args.folder, **SCAN_OPTIONS}).encode()
-    summary = run_scan(base, body, scan_headers(os.environ.get("ARGUS_CURATOR_API_TOKEN")))
+    summary = run_scan(base, body, scan_headers(token))
     missing = missing_verdicts(summary)
     if missing:
         raise SystemExit(
@@ -335,9 +351,7 @@ def main() -> None:
         )
 
     def fetch(rel: str) -> bytes:
-        q = urllib.parse.urlencode({"path": rel, "scan_id": summary["scan_id"]})
-        with open_http(f"{base}/thumb?{q}", timeout=120) as resp:
-            return resp.read()
+        return fetch_thumb(base, summary["scan_id"], rel, token)
 
     # Thumbnails first, staged: scan.json, recording.json and the DIMS module
     # are written only once every thumbnail is in place.
