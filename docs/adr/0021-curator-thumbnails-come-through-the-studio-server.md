@@ -20,7 +20,8 @@ that curator every tile would fail.
 
 - The browser never holds a service token, in a URL included.
 - The page has to work with today's curator, which ignores the token on a read, and with the next one.
-- A server that adds a token must not hand curator's images to a page or a visitor that could not get them before.
+- A server that adds a token must not hand curator's images to another site's page, nor give out more than `/curate`
+  shows. Who can reach the studio's port is its real access boundary, as it is for writes (ADR 0016).
 
 ## Considered options
 
@@ -35,9 +36,9 @@ that curator every tile would fail.
   with the token, under ADR 0016's rules for the target, the token and plain http. Any other `GET` is still `405`.
   `/image` is not forwarded, because no page here shows it.
 - The query must hold exactly one `scan_id` and one `path`, and only those two go on.
-- Only the studio's own page is answered. A same-origin `<img>` sends no `Origin`, so the proof is
+- In a browser, only the studio's own page is answered. A same-origin `<img>` sends no `Origin`, so the route reads
   `Sec-Fetch-Site: same-origin`, or a same-origin `Referer` where the browser leaves that header out (plain http off
-  localhost). With neither it is refused. The `Host` rule is the writes' (`ARGUS_STUDIO_TRUSTED_HOSTS`).
+  localhost). With neither it is refused. This stops other sites' pages, not a script, which can send any header. The `Host` rule is the writes' (`ARGUS_STUDIO_TRUSTED_HOSTS`).
 - It answers only with `ARGUS_CURATOR_UI_MODE=live`. In demo mode the page shows the bundled sample, so a public demo
   must not serve curator's files.
 - Curator's status, body and content type come back unchanged, its under-18 blur and refusals included. The reply is
