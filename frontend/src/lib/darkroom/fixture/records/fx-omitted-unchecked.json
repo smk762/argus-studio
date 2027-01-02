@@ -2,7 +2,7 @@
   "record_version": "1.0",
   "id": "fx-omitted-unchecked",
   "created_at": "2026-10-20T10:03:00Z",
-  "darkroom_version": "0.1.4.dev179+g4bbca8f",
+  "darkroom_version": "0.1.4.dev251+g1a601c7",
   "outcome": "omitted",
   "outcome_reason": "sfw-unchecked",
   "critical": false,
