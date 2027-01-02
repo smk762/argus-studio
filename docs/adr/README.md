@@ -42,6 +42,6 @@ The records below were backfilled from `CLAUDE.md` and merged PRs (#318, #320), 
 | [0018](0018-the-public-curator-sample-omits-real-people.md) | The public curator sample omits photographs and biometric reads of real people | accepted | 2026-12-18 |
 | [0019](0019-the-drift-job-leaves-recorded-pins-to-the-re-recording.md) | The wire-drift job leaves a recorded package's pin to its re-recording | accepted | 2026-12-27 |
 | [0020](0020-keep-darkroom-stage-and-follow-safelight.md) | Keep `/darkroom` in Studio as stage 7 and follow Safelight deliberately | proposed | 2026-12-28 |
-| [0021](0021-curator-thumbnails-come-through-the-studio-server.md) | Curator's thumbnails come through the studio's server, which adds the token | proposed | 2027-01-02 |
+| [0021](0021-curator-thumbnails-come-through-the-studio-server.md) | Curator's thumbnails come through the studio's server, which adds the token | accepted | 2027-01-02 |
 
 `0000-template.md` is the template, not a decision.
