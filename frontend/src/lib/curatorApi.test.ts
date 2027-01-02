@@ -14,6 +14,7 @@ import {
   normalizeExportResult,
   speaksSupportedManifest,
   SUPPORTED_MANIFEST_MAJOR,
+  thumbUrl,
   type Health,
 } from "@/lib/curatorApi";
 
@@ -34,6 +35,14 @@ const health = (overrides: Partial<Health> = {}): Health => ({
   service: "argus-curator",
   version: "0.3.0",
   ...overrides,
+});
+
+describe("thumbUrl", () => {
+  it("names the studio's own server, never curator, and carries the scan and the path only", () => {
+    vi.stubEnv("ARGUS_CURATOR_API_TOKEN", "made-up-token");
+    expect(thumbUrl("s1", "set/a&b.jpg")).toBe("/api/svc/curator/thumb?scan_id=s1&path=set%2Fa%26b.jpg");
+    vi.unstubAllEnvs();
+  });
 });
 
 describe("image delete capabilities", () => {

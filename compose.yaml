@@ -95,7 +95,7 @@ services:
       # ADR-0012), which the browser must never hold. So the browser sends those
       # writes to this server (/api/svc/<service>/…), which forwards them to the
       # service's server URL below with the token added (ADR 0016); reads still go
-      # straight to the *_BROWSER_URLs above. Set each token in .env: the same
+      # straight to the *_BROWSER_URLs above, but for curator's thumbnails (ADR 0021). Set each token in .env: the same
       # line reaches the service and this server. Node can't read the suite file
       # (/etc/argus), so a token kept only there reaches the service but not
       # this server, and its writes get 401.
