@@ -1,5 +1,5 @@
 ---
-status: proposed
+status: accepted
 date: 2027-01-02
 deciders: [smk762]
 supersedes: []
@@ -49,9 +49,9 @@ that curator every tile would fail.
 ## Consequences
 
 - Good: thumbnails work whether or not curator asks for the token, and need no CORS.
-- Bad: whoever can reach a live studio's port can fetch a thumbnail by its scan id and path, even where curator's own
-  port is closed to them: a script can send any header. The studio's reach is what limits that, as it is for writes
-  (ADR 0014, 0015).
+- Bad: whoever can reach a live studio's port can fetch curator's thumbnails, even where curator's own port is closed to
+  them. A script can send any header, and can learn a scan id and path from a scan it starts through the studio, so
+  needing both is no limit. Only the studio's reach is, as it is for writes (ADR 0014, 0015).
 - Bad: each thumbnail takes an extra hop through Node and is fetched again on each view.
 - Bad: a studio whose curator is not the default one needs `ARGUS_CURATOR_URL`, and one opened by a DNS name needs
   `ARGUS_STUDIO_TRUSTED_HOSTS`, to show thumbnails as well as to write.
